@@ -30,6 +30,7 @@ from backend.engine.imported_training import ActivityRecord, ImportedDay, summar
 from backend.engine.nutrition_calc import CyclingIntensity
 from backend.engine.plan_adjustments import (
     KIND_CORE_DAILY,
+    KIND_DELOAD,
     KIND_STRENGTH_REDUCED,
     AdjustmentSpan,
     active_kinds,
@@ -61,7 +62,7 @@ from backend.models.events import event_spans
 from backend.models.exercise_swaps import exercise_swaps
 from backend.models.ftp_tests import FtpTest
 from backend.models.intervals import imported_records
-from backend.models.plan_adjustments import adjustment_spans
+from backend.models.plan_adjustments import PlanAdjustment, adjustment_spans
 from backend.models.strength_benchmarks import StrengthBenchmark, current_benchmark
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
@@ -410,12 +411,37 @@ def next_tests(profile: UserProfile, today: date) -> dict:
     }
 
 
+def _remaining_days(profile: UserProfile, day: date) -> list[date]:
+    """Tage der Woche von `day` ab heute und ab Programmstart; leer fuer vergangene Wochen."""
+    monday = week_start(day)
+    first = max(monday, date.today(), profile.program_start_date)
+    return [first + timedelta(days=i) for i in range((monday + timedelta(days=6) - first).days + 1)]
+
+
+def _manual_deloads(days: list[date]) -> list[PlanAdjustment]:
+    """Von Hand gestartete Erholungswochen (ohne Review-Befund), die einen der Tage abdecken."""
+    manual = PlanAdjustment.query.filter_by(kind=KIND_DELOAD, finding_key=None).all()
+    return [a for a in manual if any(a.to_span().covers(d) for d in days)]
+
+
+def _deload_state(profile: UserProfile, day: date, spans: list[AdjustmentSpan]) -> dict[str, bool]:
+    """Ob fuer die Woche von `day` eine Erholungswoche gestartet bzw. beendet werden kann."""
+    days = _remaining_days(profile, day)
+    blocked = any(
+        is_deload_week(phase.phase_id, week) or is_forced_deload(d, spans)
+        for d in days
+        for phase, week in [phase_week(profile.program_start_date, d)]
+    )
+    return {"can_start": bool(days) and not blocked, "can_stop": bool(_manual_deloads(days))}
+
+
 def _serialize_week(profile: UserProfile, rows: list[TrainingDay]) -> dict:
     ftp_watts, spans, stages = _latest_ftp(), adjustment_spans(), exercise_stages(current_benchmark())
     events = event_spans()
     return {
         "week_start": rows[0].day_date.isoformat(),
         "next_tests": next_tests(profile, date.today()),
+        "deload": _deload_state(profile, rows[0].day_date, spans),
         "days": [
             serialize_day(r, profile, rows, ftp_watts, full=False, spans=spans, stages=stages, events=events)
             for r in rows
@@ -714,3 +740,50 @@ def reset_week(day: str):
     db.session.commit()
     _push_best_effort(profile)
     return jsonify(_serialize_week(profile, rows)), 200
+
+
+@calendar_bp.post("/week/<day>/deload")
+def start_deload(day: str):
+    """Startet eine Erholungswoche fuer die Woche des Datums, ab heute bis Sonntag."""
+    profile, error = _profile_or_error()
+    if error:
+        return error
+    try:
+        parsed = _parse_date(day)
+    except ValueError:
+        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    days = _remaining_days(profile, parsed)
+    if not days:
+        return jsonify({"error": "nur für die laufende oder eine künftige Woche möglich"}), 400
+    if not _deload_state(profile, parsed, adjustment_spans())["can_start"]:
+        return jsonify({"error": "in dieser Woche ist bereits eine Erholungswoche aktiv"}), 409
+    db.session.add(PlanAdjustment(
+        kind=KIND_DELOAD, start_date=days[0], end_date=days[-1], label="Erholungswoche (manuell)",
+    ))
+    db.session.commit()
+    _push_best_effort(profile)
+    return jsonify(_serialize_week(profile, ensure_week(profile, parsed))), 200
+
+
+@calendar_bp.delete("/week/<day>/deload")
+def stop_deload(day: str):
+    """Beendet die von Hand gestartete Erholungswoche; vergangene Tage bleiben gekuerzt."""
+    profile, error = _profile_or_error()
+    if error:
+        return error
+    try:
+        parsed = _parse_date(day)
+    except ValueError:
+        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    adjustments = _manual_deloads(_remaining_days(profile, parsed))
+    if not adjustments:
+        return jsonify({"error": "keine selbst gestartete Erholungswoche in dieser Woche"}), 404
+    today = date.today()
+    for adjustment in adjustments:
+        if adjustment.start_date < today:
+            adjustment.end_date = today - timedelta(days=1)
+        else:
+            db.session.delete(adjustment)
+    db.session.commit()
+    _push_best_effort(profile)
+    return jsonify(_serialize_week(profile, ensure_week(profile, parsed))), 200

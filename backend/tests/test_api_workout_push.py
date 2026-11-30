@@ -72,6 +72,12 @@ def test_push_error_does_not_block_calendar_change(app, profile):
     assert profile.post("/api/intervals/sync").get_json()["push_error"] == "intervals.icu antwortet mit HTTP 500"
 
 
+def test_starting_deload_pushes_shortened_workouts(app, profile):
+    fake = _use_fake(app)
+    assert profile.post(f"/api/calendar/week/{THIS_MONDAY.isoformat()}/deload").status_code == 200
+    assert any("Erholungswoche" in e["name"] for e in fake.upserted)
+
+
 def test_calendar_change_without_api_key_does_not_push(profile):
     response = profile.patch(f"/api/calendar/day/{TOMORROW.isoformat()}", json={"status": "skipped"})
     assert response.status_code == 200
