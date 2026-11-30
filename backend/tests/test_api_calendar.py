@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from backend.extensions import db
+from backend.models.plan_adjustments import PlanAdjustment
 from backend.models.training_days import TrainingDay
 
 THIS_MONDAY = date.today() - timedelta(days=date.today().weekday())
@@ -258,3 +259,92 @@ def test_week_reports_next_ftp_test_and_benchmark_due(profile, app):
     assert tests["benchmark"]["due"] == date.today().isoformat()  # noch nie getestet: sofort faellig
     assert tests["benchmark"]["date"] is not None
     assert tests["benchmark"]["last_test"] is None
+
+
+# --- Erholungswoche von Hand ---------------------------------------------
+
+
+def _week_minutes(week) -> list[float | None]:
+    return [d["cycling"]["minutes"] if d["cycling"] else None for d in week["days"]]
+
+
+def _add_deload(start: date, end: date, finding_key: str | None = None) -> None:
+    db.session.add(PlanAdjustment(kind="deload", start_date=start, end_date=end, label="Test", finding_key=finding_key))
+    db.session.commit()
+
+
+def test_deload_shortens_selected_week_only(profile):
+    following = (NEXT_MONDAY + timedelta(weeks=1)).isoformat()
+    before = profile.get(f"/api/calendar/week/{_day(0)}").get_json()
+    following_before = _week_minutes(profile.get(f"/api/calendar/week/{following}").get_json())
+    assert before["deload"] == {"can_start": True, "can_stop": False}
+
+    response = profile.post(f"/api/calendar/week/{_day(3)}/deload")
+
+    assert response.status_code == 200
+    week = response.get_json()
+    assert week["deload"] == {"can_start": False, "can_stop": True}
+    assert all(d["phase"]["deload"] for d in week["days"])
+    pairs = [(a, b) for a, b in zip(_week_minutes(before), _week_minutes(week)) if a is not None]
+    assert pairs and all(after < planned for planned, after in pairs)
+    assert _week_minutes(profile.get(f"/api/calendar/week/{following}").get_json()) == following_before
+
+
+def test_deload_of_running_week_starts_today(profile):
+    response = profile.post(f"/api/calendar/week/{THIS_MONDAY.isoformat()}/deload")
+
+    assert response.status_code == 200
+    flags = [d["phase"]["deload"] for d in response.get_json()["days"]]
+    assert flags == [THIS_MONDAY + timedelta(days=i) >= date.today() for i in range(7)]
+    adjustment = PlanAdjustment.query.one()
+    assert (adjustment.start_date, adjustment.end_date) == (date.today(), THIS_MONDAY + timedelta(days=6))
+    assert adjustment.finding_key is None
+
+
+def test_deload_of_past_week_is_rejected(profile):
+    last_week = (THIS_MONDAY - timedelta(weeks=1)).isoformat()
+    assert profile.get(f"/api/calendar/week/{last_week}").get_json()["deload"] == {"can_start": False, "can_stop": False}
+    assert profile.post(f"/api/calendar/week/{last_week}/deload").status_code == 400
+    assert PlanAdjustment.query.count() == 0
+
+
+def test_deload_cannot_be_started_twice(profile):
+    profile.post(f"/api/calendar/week/{_day(0)}/deload")
+    assert profile.post(f"/api/calendar/week/{_day(0)}/deload").status_code == 409
+    assert PlanAdjustment.query.count() == 1
+
+
+def test_deload_is_rejected_in_scheduled_recovery_week(client):
+    start = NEXT_MONDAY - timedelta(weeks=12)  # naechste Woche = Build 1 Woche 3 (planmaessige Erholung)
+    client.post("/api/profile", json={"age": 49, "height_cm": 173, "program_start_date": start.isoformat(), "rest_weekday": 4})
+    assert client.get(f"/api/calendar/week/{_day(0)}").get_json()["deload"] == {"can_start": False, "can_stop": False}
+    assert client.post(f"/api/calendar/week/{_day(0)}/deload").status_code == 409
+
+
+def test_stopping_deload_restores_plan(profile):
+    before = _week_minutes(profile.get(f"/api/calendar/week/{_day(0)}").get_json())
+    profile.post(f"/api/calendar/week/{_day(0)}/deload")
+
+    response = profile.delete(f"/api/calendar/week/{_day(0)}/deload")
+
+    assert response.status_code == 200
+    assert _week_minutes(response.get_json()) == before
+    assert PlanAdjustment.query.count() == 0
+
+
+def test_stopping_deload_midweek_keeps_past_days(profile):
+    start = date.today() - timedelta(days=2)
+    _add_deload(start, THIS_MONDAY + timedelta(days=6))
+
+    assert profile.delete(f"/api/calendar/week/{THIS_MONDAY.isoformat()}/deload").status_code == 200
+
+    adjustment = PlanAdjustment.query.one()
+    assert (adjustment.start_date, adjustment.end_date) == (start, date.today() - timedelta(days=1))
+
+
+def test_stopping_leaves_deload_from_review_untouched(profile):
+    _add_deload(NEXT_MONDAY, NEXT_MONDAY + timedelta(days=6), finding_key="recovery_warning:x")
+
+    assert profile.get(f"/api/calendar/week/{_day(0)}").get_json()["deload"] == {"can_start": False, "can_stop": False}
+    assert profile.delete(f"/api/calendar/week/{_day(0)}/deload").status_code == 404
+    assert PlanAdjustment.query.count() == 1

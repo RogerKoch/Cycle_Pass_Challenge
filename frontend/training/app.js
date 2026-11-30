@@ -853,6 +853,9 @@ function renderWeek() {
   });
   renderTests();
   $("week-list").replaceChildren(...items);
+  const { can_start: canStart, can_stop: canStop } = state.week.deload;
+  $("week-deload-row").hidden = !canStart && !canStop;
+  $("week-deload").textContent = canStop ? "Erholungswoche beenden" : "Erholungswoche aktivieren";
 }
 
 // ---------------------------------------------------------------- Events
@@ -961,6 +964,13 @@ async function resetWeek() {
   await load();
 }
 
+async function toggleDeload() {
+  const method = state.week.deload.can_stop ? "DELETE" : "POST";
+  const { ok, data } = await api(method, `/api/calendar/week/${state.date}/deload`);
+  $("week-msg").textContent = ok ? "" : data.error;
+  if (ok) await load();
+}
+
 function bindEvents() {
   $("prev-day").addEventListener("click", () => shiftView(-1));
   $("next-day").addEventListener("click", () => shiftView(1));
@@ -973,6 +983,7 @@ function bindEvents() {
     renderWeek();
   });
   $("week-reset").addEventListener("click", resetWeek);
+  $("week-deload").addEventListener("click", toggleDeload);
   $("plan-slot").addEventListener("change", updateMinutesField);
   $("plan-form").addEventListener("submit", submitPlan);
   $("modified-form").addEventListener("submit", submitModified);

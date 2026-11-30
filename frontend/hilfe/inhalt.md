@@ -46,7 +46,11 @@ Trainings aus Garmin (über intervals.icu) zählen als Ist-Werte: sie ersetzen d
 ### Deload / Erholungswoche
 - **Was:** eine Woche mit deutlich weniger Training.
 - **Wozu:** der Körper wird in der Erholung stärker, nicht im Training.
-- **Wann:** planmässig in jeder Phase oder sofort, wenn die Erholung kippt (siehe [Regeln](#regeln)).
+- **Wann:** planmässig in Build 1 (jede 3. Woche), als Vorschlag im Review, wenn die Erholung kippt (siehe
+  [Regeln](#regeln)), oder selbst gestartet.
+- **Selbst starten:** Training → Woche → „Erholungswoche aktivieren“. Gilt ab heute bis Sonntag der angezeigten Woche:
+  jede Radeinheit wird 40 % kürzer bei gleicher Intensität (Ramp-Test bleibt), das kcal-Ziel sinkt mit. Kraft bleibt
+  unverändert, eine von Hand gesetzte Dauer hat Vorrang. „Erholungswoche beenden“ stellt heute und die Folgetage wieder her.
 
 <a id="defizit"></a>
 

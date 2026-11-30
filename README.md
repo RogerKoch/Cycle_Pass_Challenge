@@ -184,6 +184,7 @@ Ohne FTP-Test zeigt "Heute" statt der Zonen einen Hinweis.
 | PUT | `/api/calendar/day/<YYYY-MM-DD>/plan` | `cycling_slot`, `planned_minutes` (nur Ausdauerfahrten), `strength_session`; Regelverstoss → 409 |
 | PATCH | `/api/calendar/day/<YYYY-MM-DD>` | `status` planned/done/modified/skipped, `note`, `actual_minutes`, `actual_intensity`, `actual_strength_done` |
 | POST | `/api/calendar/week/<YYYY-MM-DD>/reset` | Heutige/künftige, nicht erledigte Tage auf Standard zurücksetzen |
+| POST / DELETE | `/api/calendar/week/<YYYY-MM-DD>/deload` | Erholungswoche ab heute bis Sonntag starten (Rad −40 %) / selbst gestartete beenden; vergangene Woche → 400, bereits aktiv → 409 |
 | GET / POST | `/api/signals` | Fragebögen listen / erfassen (`sleep`, `legs`, `hunger`, `back`, `effort` je 0–3, optional `resting_hr`, `date`), Upsert je Datum |
 | GET | `/api/review` | Kennzahlen, offene Befunde (Trigger) mit vorgeschlagener Aktion, Anpassungen |
 | POST | `/api/review/decisions` | `{key, decision: accepted\|dismissed}`; `accepted` legt die Anpassung ab heute an |
