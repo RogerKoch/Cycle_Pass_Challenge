@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr view:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(C:/dev/virtualenvs/cycle_pass_challenge/Scripts/python.exe -m pytest:*)",
+      "Bash(python -m flask --app main.py run:*)",
+      "Bash(ruff:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./instance/**)",
+      "Read(./instance2/**)",
+      "Read(**/*.pem)",
+      "Read(**/*credentials*)"
+    ]
+  }
+}

@@ -79,3 +79,15 @@ drei Recherche-Dokumenten).
 ## Kommunikationsstil (für generierte Texte/UI-Copy)
 
 Deutsch, kurz und direkt, tabellarisch/strukturiert statt Fliesstext.
+
+## Befehle
+
+- Setup: siehe README.md (venv `C:\devirtualenvs\cycle_pass_challenge`, Python 3.13)
+- Start lokal: `python -m flask --app main.py run --port 5057` → http://127.0.0.1:5057/ (auch `.claude/launch.json`)
+- Produktion: `python serve.py` (waitress, 127.0.0.1:8101, Deploy über `server-infra`, nur mit Rogers OK)
+- Tests: `python -m pytest backend/tests`
+
+## Doku
+
+- Stand & nächste Schritte: `docs/STATUS.md`
+- Entscheide: `docs/decisions/` · Specs: `docs/specs/`
