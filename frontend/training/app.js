@@ -98,8 +98,8 @@ async function load() {
     state.view === "monat" ? api("GET", `/api/calendar/month/${state.date.slice(0, 7)}`) : null,
   ]);
   if (!day.ok || !week.ok) {
-    $("page-msg").textContent = (day.data.error || week.data.error || "Laden fehlgeschlagen")
-      + " – Profil unter Profil anlegen.";
+    if (isMissingProfile(week)) return showProfileOnboarding(document.querySelector("main"), "../profil/");
+    $("page-msg").textContent = day.data.error || week.data.error || "Laden fehlgeschlagen";
     return;
   }
   $("page-msg").textContent = "";

@@ -69,6 +69,8 @@ alpenpaesse-app/
 │   │   ├── sport_products_import.py # Sport-Produkte (engine/sport_products.py) → foods (CLI import-sport-products)
 │   │   ├── open_food_facts.py       # Barcode-Lookup
 │   │   └── intervals_icu.py         # Garmin-Daten via intervals.icu-API (Aktivitäten, Wellness, Auto-Check-ins, Workout-Push → Zwift)
+│   ├── services/                    # Fachabläufe mit DB-Zugriff (zwischen engine/ und api/)
+│   │   └── training_calendar.py     # Wochen anlegen, Rad-Einheit auflösen, kcal-Parameter, Tests, Workout-Push
 │   └── api/                         # Flask-Endpunkte (REST)
 │       ├── profile_routes.py
 │       ├── checkin_routes.py

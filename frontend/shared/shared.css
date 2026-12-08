@@ -11,6 +11,13 @@
   --hero: #1d4e89;          /* dominante Karte, Schrift darauf immer weiss */
   --hero-muted: #d6e4f5;
   --hero-bar: #6d93c0;
+  --on-hero: #ffffff;                       /* Schrift auf --hero (beide Modi) */
+  --hero-badge: rgb(255 255 255 / 0.14);    /* Badge auf --hero */
+  --hero-track: rgb(255 255 255 / 0.18);    /* Fortschrittsbalken-Hintergrund auf --hero */
+  --cam-bg: #10151c;                        /* Kamera-Sucher, in beiden Modi dunkel */
+  --cam-text: #ffffff;
+  --cam-shadow: #000000;
+  --cam-overlay: rgb(0 0 0 / 0.6);
   --highlight: #ffb547;
   --on-highlight: #14202e;
   --ok: #1f6b45;            /* Status "erledigt/im Soll", unabhaengig von der Markenfarbe */
@@ -81,10 +88,14 @@ button {
 }
 button:not(.cell):not(.icon-btn):not(.date-label):hover:not(:disabled) { background: var(--accent-soft); }
 button:active:not(:disabled) { filter: brightness(0.94); }
-button.primary, button[type="submit"] {
+a.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px;
+  border-radius: var(--radius); border: 1px solid var(--border-strong); text-decoration: none;
+}
+button.primary, button[type="submit"], a.button.primary {
   background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600;
 }
-button.primary:hover:not(:disabled), button[type="submit"]:hover:not(:disabled) {
+button.primary:hover:not(:disabled), button[type="submit"]:hover:not(:disabled), a.button.primary:hover {
   background: color-mix(in srgb, var(--accent) 88%, #000);
 }
 button.danger, button[type="submit"].danger {
@@ -119,6 +130,8 @@ input[type="search"] { margin: 4px 0 8px; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
 details summary { color: var(--accent); cursor: pointer; padding: 8px 0; min-height: 44px; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 4px 0; }
+.offline-banner { margin: 8px 0; padding: 10px 14px; border-radius: var(--radius); background: var(--highlight); color: var(--on-highlight); font-weight: 600; }
+.offline-banner[hidden] { display: none; }
 .msg { color: var(--danger); font-size: 0.9rem; min-height: 1.2em; margin: 4px 0; }
 /* leere Meldungen brauchen oben auf der Seite keinen Platz (Wochenleiste auf allen Seiten gleich hoch) */
 #page-msg:empty, #summary-msg:empty { display: none; }

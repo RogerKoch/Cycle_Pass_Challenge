@@ -73,6 +73,6 @@ form.fields button[type="submit"] { grid-column: 1 / -1; justify-self: start; }
 .milestones .week { color: var(--muted); white-space: nowrap; }
 
 /* Dominante Karte (Check-in, Profil) */
-.big-card { background: var(--hero); color: #fff; padding: 20px; }
+.big-card { background: var(--hero); color: var(--on-hero); padding: 20px; }
 .big-card .label { margin: 0; color: var(--hero-muted); font-size: 0.85rem; }
 .big-card .big { margin: 2px 0 10px; font: 700 2.8rem/1.1 var(--font-head); }

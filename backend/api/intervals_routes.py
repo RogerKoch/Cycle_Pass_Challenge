@@ -7,7 +7,6 @@ from datetime import date, datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
-from backend.api.calendar_routes import push_planned_workouts
 from backend.extensions import db
 from backend.integrations.intervals_icu import (
     STATE_LAST_ERROR,
@@ -20,6 +19,7 @@ from backend.integrations.intervals_icu import (
 )
 from backend.models.intervals import IcuActivity, IcuWellness
 from backend.models.user_profile import UserProfile
+from backend.services.training_calendar import push_planned_workouts
 
 logger = logging.getLogger(__name__)
 

@@ -7,7 +7,6 @@ from datetime import date, timedelta
 from flask import Blueprint, jsonify, request
 
 from backend.api.baseline_routes import resolve_baseline
-from backend.api.calendar_routes import ensure_week, imported_day, resolve_cycling, training_params
 from backend.engine.baseline import calculate_energy_availability, calculate_target_weight_kg
 from backend.engine.checkin_triggers import (
     LOSS_TREND_WINDOW_DAYS,
@@ -39,6 +38,7 @@ from backend.models.strength_benchmarks import StrengthBenchmark
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
 from backend.models.wellbeing import WellbeingSignal
+from backend.services.training_calendar import ensure_week, imported_day, resolve_cycling, training_params
 
 logger = logging.getLogger(__name__)
 
