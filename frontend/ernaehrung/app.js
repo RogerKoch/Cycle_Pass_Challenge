@@ -538,7 +538,7 @@ function renderMeals() {
     const done = mealDone(meal, goal);
     const summary = el("summary", { class: "meal-head" },
       times[meal] ? el("span", { class: "meal-time" }, times[meal]) : null,
-      el("h2", {}, name),
+      el("h2", {}, name.replace("Zwischenmahlzeit", "Snack")), // Kopf soll einzeilig bleiben
       el("span", { class: "meal-kcal" }, planned.length && !eaten.length
         ? `${round(sumOf(planned, "kcal"))} geplant`
         : `${round(sumOf(eaten, "kcal"))}${goal ? ` / ${round(goal.kcal)}` : ""} kcal`),
