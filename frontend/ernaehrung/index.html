@@ -15,13 +15,17 @@
 <body data-nav="ernaehrung">
   <script src="../shared/nav.js" defer></script>
   <script src="../shared/inputs.js"></script>
-  <header class="topbar">
+  <header class="topbar page-head with-nav">
+    <div class="titles">
+      <p class="kicker" id="date-label"></p>
+      <h1><button type="button" id="today-btn" class="date-label" aria-label="Essen, zu heute springen">Essen</button></h1>
+    </div>
     <button id="prev-day" class="icon-btn" aria-label="Vorheriger Tag">‹</button>
-    <button id="date-label" class="date-label" aria-label="Zu heute springen"></button>
     <button id="next-day" class="icon-btn" aria-label="Nächster Tag">›</button>
   </header>
 
   <main>
+    <div id="strip"></div>
     <nav class="seg" id="view-seg" aria-label="Ansicht">
       <a href="#tag" data-view="tag">Tag</a>
       <a href="#woche" data-view="woche">Woche</a>
@@ -38,41 +42,66 @@
           </div>
         </section>
         <section class="card" id="week" hidden>
-          <ul id="week-list" class="list"></ul>
+          <div id="week-stats" class="stats"></div>
+          <div id="week-bars"></div>
         </section>
-        <section class="card" id="review-card" hidden></section>
       </div>
       <div class="cal-detail">
         <section class="card" id="summary">
+          <h2 id="summary-title" hidden></h2>
           <div id="totals"></div>
           <p class="msg" id="summary-msg"></p>
+          <button type="button" id="open-day" class="primary" hidden>Details zum Tag</button>
         </section>
-
-        <section class="card" id="plan-card" hidden></section>
 
         <div id="meals"></div>
 
+        <details class="card" id="plan-card" hidden>
+          <summary>Tagesplan &amp; Fueling</summary>
+          <div id="plan-body"></div>
+        </details>
+
         <section class="card" id="comment-card"></section>
       </div>
+      <section class="card" id="review-card" hidden></section>
     </div>
     <p class="footer">Nährwerte: Schweizer Nährwertdatenbank (BLV), Open Food Facts</p>
   </main>
 
-  <!-- Suche -->
-  <dialog id="search-dialog" class="sheet">
+  <!-- Hinzufuegen: Kamera, Suche, zuletzt verwendet -->
+  <dialog id="search-dialog" class="sheet full-screen">
     <div class="sheet-head">
       <button class="icon-btn" data-close aria-label="Schliessen">✕</button>
-      <h2 id="search-title">Hinzufügen</h2>
+      <div>
+        <p class="kicker" id="search-kicker"></p>
+        <h2 id="search-title">Hinzufügen</h2>
+      </div>
     </div>
-    <input id="search-input" type="search" placeholder="Lebensmittel suchen…" autocomplete="off" enterkeyhint="search">
-    <div class="row">
-      <button id="open-scan">Barcode</button>
-      <button id="open-quick">Schnelleintrag</button>
-      <button id="open-custom">Eigenes</button>
-      <button id="open-mine">Meine</button>
+    <section id="cam" hidden>
+      <video id="scan-video" playsinline muted></video>
+      <div class="cam-frame" aria-hidden="true"></div>
+      <p>Barcode in den Rahmen halten</p>
+      <button type="button" id="cam-torch" aria-pressed="false" hidden>Licht</button>
+    </section>
+    <button type="button" id="open-scan" hidden>Barcode scannen</button>
+    <p class="hint" id="scan-msg"></p>
+    <div class="search-line">
+      <input id="search-input" type="search" placeholder="Lebensmittel suchen…" autocomplete="off" enterkeyhint="search" aria-label="Lebensmittel suchen">
+      <button id="open-custom">Neu</button>
+    </div>
+    <div class="row search-modes">
+      <button id="open-quick" class="grow">Schnelleintrag</button>
+      <button id="open-mine" class="grow">Meine</button>
     </div>
     <p class="hint" id="search-hint"></p>
     <ul id="search-results" class="list"></ul>
+    <details>
+      <summary>Barcode-Ziffern eingeben</summary>
+      <form id="ean-form" class="row">
+        <input name="ean" class="grow" inputmode="numeric" pattern="\d{8,14}" placeholder="Ziffern unter dem Barcode" required>
+        <button type="submit">Suchen</button>
+      </form>
+    </details>
   </dialog>
 
   <!-- Menge -->
@@ -171,20 +200,8 @@
     <p class="msg" id="template-edit-msg"></p>
   </dialog>
 
-  <!-- Barcode -->
-  <dialog id="scan-dialog" class="sheet">
-    <div class="sheet-head">
-      <button class="icon-btn" data-close aria-label="Schliessen">✕</button>
-      <h2>Barcode</h2>
-    </div>
-    <video id="scan-video" playsinline muted></video>
-    <form id="ean-form" class="row">
-      <input name="ean" class="grow" inputmode="numeric" pattern="\d{8,14}" placeholder="oder Ziffern eingeben" required>
-      <button type="submit">Suchen</button>
-    </form>
-    <p class="msg" id="scan-msg"></p>
-  </dialog>
-
+  <script src="../shared/charts.js"></script>
+  <script src="../shared/week-strip.js"></script>
   <script src="../shared/day-comment.js"></script>
   <script src="app.js"></script>
 </body>

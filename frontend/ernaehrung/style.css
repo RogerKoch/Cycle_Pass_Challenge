@@ -9,11 +9,43 @@
 .legend .under { background: color-mix(in srgb, var(--warn) 30%, var(--card)); }
 .legend .empty { border-color: var(--line); }
 .legend .future { border-color: var(--muted); }
-#week-list li.current .name { font-weight: 700; }
-#week-list li.over .kcal { color: var(--danger); }
-#week-list li.under .kcal { color: var(--warn); }
-#week-list li.ok .kcal { color: var(--ok); }
-#week-list li.empty .name { color: var(--muted); }
+/* Wochenuebersicht: Kennzahlen und ein Balken je Tag */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.stats div { padding: 10px 6px; border-radius: var(--radius); background: var(--accent-soft); text-align: center; }
+.stats b { display: block; font: 700 1.3rem var(--font-head); color: var(--accent); }
+.stats span { color: var(--muted); font-size: 0.75rem; }
+#week-bars button.day-row { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) 6.2rem; align-items: center; gap: 8px; width: 100%; padding: 0 6px; border: 2px solid transparent; background: none; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#week-bars button.day-row.current { border-color: var(--accent); }
+.day-row .day { text-align: left; font-weight: 600; }
+.day-row.today .day { color: var(--accent); }
+.day-row .track { position: relative; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.day-row .track span { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; }
+.day-row .track .plan { background: var(--accent); opacity: 0.3; }
+.day-row .track .eaten { background: var(--accent); }
+.day-row.ok .track .eaten { background: var(--ok); }
+.day-row.under .track .eaten { background: var(--warn); }
+.day-row.over .track .eaten { background: var(--danger); }
+.day-row .value { text-align: right; color: var(--muted); }
+
+/* Wochenreview */
+#review-card .kicker, #review-card h2 { margin: 0; }
+#review-card .kicker { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+#review-card h3 { margin: 16px 0 4px; font-size: 0.95rem; }
+.average { margin: 8px 0; color: var(--muted); }
+.average b { font: 700 2rem var(--font-head); color: var(--text); }
+.findings { list-style: none; margin: 12px 0 0; padding: 0; }
+.findings li { margin-top: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--accent-soft); font-size: 0.85rem; }
+.findings li.warn { background: color-mix(in srgb, var(--warn) 14%, var(--card)); }
+.findings b, .findings span { display: block; }
+.slot { margin: 10px 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.slot-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.slot .sub { display: block; margin-top: 3px; color: var(--muted); font-size: 0.75rem; }
+
+/* Woche/Monat am Desktop: die Tageskarte ueber die ganze Breite */
+#open-day { width: 100%; margin-top: 10px; }
+.cal-layout.has-side .cal-detail { display: block; }
+#summary h2 { margin-bottom: 4px; }
+
 .diff { margin: 6px 0 0; font-size: 0.9rem; }
 .diff.over { color: var(--danger); }
 .diff.under { color: var(--warn); }
@@ -28,8 +60,41 @@
 .cell.has-plan::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .meal-actions { flex-wrap: wrap; }
 
-/* Suche: vier Aktionen passen nicht in eine Zeile */
-#search-dialog > .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Mahlzeitenkarten */
+.meal { border: 2px solid transparent; padding: 14px; }
+.meal.current { border-color: var(--accent); }
+.meal-time { color: var(--muted); font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.meal-head h2 { font-size: 1.05rem; }
+.meal summary { padding: 0; min-height: 32px; list-style: none; color: var(--text); }
+.meal summary::-webkit-details-marker { display: none; }
+.meal summary::after { content: "▾"; color: var(--muted); }
+.meal[open] summary::after { content: "▴"; }
+.meal summary .meal-kcal { font-size: 0.8rem; white-space: nowrap; }
+.meal[open] summary .meal-kcal, .meal.current summary .meal-kcal { display: none; } /* neben JETZT zu eng */
+.now { color: var(--accent); font-size: 0.75rem; font-weight: 700; }
+.meal-done { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+.goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.goals .label { display: block; color: var(--muted); font-size: 0.7rem; }
+.goals .value { display: block; margin: 2px 0 5px; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.goals .value b { color: var(--text); }
+.goals .bar { height: 4px; }
+.take { width: 100%; margin-top: 6px; }
+#plan-card > summary { font-weight: 600; min-height: 32px; }
+
+/* Hinzufuegen-Ansicht */
+#search-kicker { margin: 0; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+#cam { position: relative; height: 196px; margin: 8px 0; border-radius: 24px; background: #10151c; color: #fff; overflow: hidden; }
+#scan-video { width: 100%; height: 100%; object-fit: cover; }
+.cam-frame { position: absolute; inset: 34px 50px; border: 3px solid var(--highlight); border-radius: 10px; }
+.cam-frame::after { content: ""; position: absolute; left: 12px; right: 12px; top: 50%; height: 2px; background: var(--highlight); }
+#cam p { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font-size: 0.8rem; text-shadow: 0 1px 3px #000; }
+#cam button { position: absolute; top: 10px; right: 10px; background: rgb(0 0 0 / 0.6); border: 0; color: #fff; }
+#cam button[aria-pressed="true"] { background: var(--highlight); color: var(--on-highlight); }
+#open-scan { width: 100%; margin: 8px 0 0; }
+.search-line { display: flex; gap: 8px; align-items: center; }
+.search-line input { flex: 1; min-width: 0; margin: 4px 0; }
+.search-modes { margin-top: 4px; }
+.list button.add-last, .list button.add-last:hover { flex: none; width: 44px; padding: 0; border: 0; background: var(--accent-soft); color: var(--accent); font-size: 1.5rem; }
 
 .plan-meals { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .plan-meals td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -42,5 +107,3 @@
 .plan-meals.timeline tr.next td { border-bottom-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .plan-meals .sub.options { font-style: italic; }
 .plan-meals.collapsed .detail { display: none; }
-.finding.warn { border-left: 3px solid var(--danger, #c0392b); padding-left: 8px; }
-.finding.info { border-left: 3px solid var(--muted); padding-left: 8px; }
