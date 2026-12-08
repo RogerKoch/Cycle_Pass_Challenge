@@ -16,7 +16,7 @@ const FTP_HTML = `
     <button type="submit">Erfassen</button>
   </form>
   <p class="msg" data-msg></p>
-  <div data-history hidden></div>`;
+  <details class="history" data-history hidden><summary>Frühere Tests</summary><div class="scroll-x" data-rows></div></details>`;
 
 const BENCHMARK_HTML = `
   <div data-view></div>
@@ -45,7 +45,7 @@ const BENCHMARK_HTML = `
     <button type="submit">Erfassen</button>
   </form>
   <p class="msg" data-msg></p>
-  <div data-history hidden></div>
+  <details class="history" data-history hidden><summary>Frühere Tests</summary><div class="scroll-x" data-rows></div></details>
   <div data-milestones></div>`;
 
 const STAGE_TEXT = {
@@ -105,7 +105,7 @@ function mountFtp(box, { readOnly = false, history = false, onSaved = async () =
       chart.hidden = table.hidden = false;
       lineChart(chart, [...tests].reverse().map((t) => ({ date: t.test_date, value: t.ftp_watts })),
         { unit: "W", decimals: 0, label: "FTP" });
-      table.replaceChildren(makeTable(["Datum", "Beste 1 Min W", "Korrektur %", "FTP W", "Quelle"],
+      table.querySelector("[data-rows]").replaceChildren(makeTable(["Datum", "Beste 1 Min W", "Korrektur %", "FTP W", "Quelle"],
         tests.map((t) => [t.test_date, cell(t.best_1min_power_watts), cell(t.manual_correction_pct, 1), cell(t.ftp_watts),
           t.source === "intervals" ? "intervals.icu" : t.best_1min_power_watts ? "Ramp-Test" : "direkt eingetragen"])));
     }
@@ -229,12 +229,20 @@ function mountBenchmark(box, { readOnly = false, history = false, onSaved = asyn
       if (tests.length >= 2) renderChart();
       const rowLabels = Object.fromEntries(data.row_variants.map((v) => [v.id, v.label]));
       const rows = (t) => (t.row_reps === null ? "–" : `${t.row_reps} (${rowLabels[t.row_variant || "table"]})`);
-      table.replaceChildren(makeTable(["Datum", "Liegestütze", "Rudern", "Side Plank s", "SL-Bridge s", "Plank s"],
+      table.querySelector("[data-rows]").replaceChildren(makeTable(["Datum", "Liegestütze", "Rudern", "Side Plank s", "SL-Bridge s", "Plank s"],
         tests.map((t) => [t.test_date, cell(t.pushup_reps), rows(t), cell(t.side_plank_s), cell(t.sl_bridge_s), cell(t.plank_s)])));
     }
-    const mark = { true: "✓", false: "offen", null: "–" };
-    milestones.replaceChildren(makeTable(["Woche", "Meilenstein", "Status"],
-      data.milestones.map((m) => [`W${m.week}`, m.text, mark[m.achieved]])));
+    const mark = { true: "✓", false: "○", null: "–" };
+    const status = { true: "erreicht", false: "offen", null: "noch nicht bewertet" };
+    const list = el("ul", undefined, "milestones");
+    list.replaceChildren(...data.milestones.map((m) => {
+      const item = el("li", undefined, m.achieved ? "done" : "");
+      const icon = el("span", mark[m.achieved], "mark");
+      icon.title = status[m.achieved];
+      item.append(icon, el("span", m.text, "text"), el("span", `W${m.week}`, "week"));
+      return item;
+    }));
+    milestones.replaceChildren(el("h3", "Meilensteine"), list);
   }
 
   form.addEventListener("submit", async (event) => {
