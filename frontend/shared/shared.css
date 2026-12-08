@@ -130,6 +130,8 @@ input[type="search"] { margin: 4px 0 8px; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
 details summary { color: var(--accent); cursor: pointer; padding: 8px 0; min-height: 44px; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 4px 0; }
+.offline-banner { margin: 8px 0; padding: 10px 14px; border-radius: var(--radius); background: var(--highlight); color: var(--on-highlight); font-weight: 600; }
+.offline-banner[hidden] { display: none; }
 .msg { color: var(--danger); font-size: 0.9rem; min-height: 1.2em; margin: 4px 0; }
 /* leere Meldungen brauchen oben auf der Seite keinen Platz (Wochenleiste auf allen Seiten gleich hoch) */
 #page-msg:empty, #summary-msg:empty { display: none; }

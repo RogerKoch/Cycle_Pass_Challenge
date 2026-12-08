@@ -48,6 +48,13 @@
   const logoutForm = (className) => {
     const form = Object.assign(document.createElement("form"), { className, method: "post", action: new URL("logout", base).href });
     form.append(Object.assign(document.createElement("button"), { type: "submit", textContent: "Abmelden" }));
+    // Offline-Cache enthaelt persoenliche Daten: vor dem Abmelden leeren
+    form.addEventListener("submit", async (event) => {
+      if (!("caches" in window)) return;
+      event.preventDefault();
+      await Promise.all((await caches.keys()).map((key) => caches.delete(key))).catch(() => {});
+      form.submit();
+    });
     return form;
   };
 
@@ -78,6 +85,21 @@
 
   document.body.prepend(nav);
   document.body.append(sheet);
+
+  // Offline: Service Worker liefert den zuletzt geladenen Stand, Banner macht das sichtbar
+  const offline = Object.assign(document.createElement("p"), {
+    className: "offline-banner", hidden: navigator.onLine, textContent: "Offline – du siehst den zuletzt geladenen Stand.",
+  });
+  offline.setAttribute("role", "status");
+  (document.querySelector("main") || document.body).prepend(offline);
+  window.addEventListener("offline", () => { offline.hidden = false; });
+  window.addEventListener("online", () => { offline.hidden = true; });
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "offline") offline.hidden = false;
+    });
+    navigator.serviceWorker.register(new URL("sw.js", base)).catch(() => {}); // ohne SW laeuft die App normal
+  }
 
   // Offene Review-Hinweise (Check-in faellig, FTP-Test, Benchmark ...) als Zaehler am Check-ins-Eintrag,
   // damit sie auch auf dem Handy (Tab-Leiste) auffallen

@@ -136,3 +136,20 @@ def test_missing_profile_shows_onboarding_instead_of_an_error(key):
     assert "shared/onboarding.js" in html
     assert "showProfileOnboarding(" in script and "Profil anlegen unter Profil" not in script
     assert "Profil unter Profil anlegen" not in script
+
+
+def test_service_worker_is_served_from_the_app_root(client):
+    response = client.get("/sw.js")
+    assert response.status_code == 200 and "javascript" in response.content_type
+
+
+def test_navigation_registers_the_service_worker_and_clears_its_cache_on_logout():
+    nav = (FRONTEND / "shared" / "nav.js").read_text(encoding="utf-8")
+    assert 'navigator.serviceWorker.register(new URL("sw.js", base))' in nav
+    assert "caches.delete" in nav
+
+
+def test_service_worker_never_caches_writes_or_login():
+    sw = (FRONTEND / "heute" / "sw.js").read_text(encoding="utf-8")
+    assert 'request.method === "GET"' in sw
+    assert "(login|logout)" in sw
