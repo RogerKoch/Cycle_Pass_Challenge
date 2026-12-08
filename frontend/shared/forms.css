@@ -30,7 +30,7 @@ th:first-child, td:first-child { text-align: left; }
 .chips legend { padding: 0; margin-bottom: 6px; color: var(--muted); font-size: 0.85rem; }
 .chips .chip {
   position: relative; flex: 0 0 auto; flex-direction: row; align-items: center; gap: 6px;
-  padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: 999px;
+  min-width: 44px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: 999px;
   background: var(--card); color: var(--text); font-size: 0.9rem; cursor: pointer;
 }
 .chip input { position: absolute; opacity: 0; width: 0; min-height: 0; padding: 0; }
@@ -39,7 +39,7 @@ th:first-child, td:first-child { text-align: left; }
 
 /* Label-Text und Info-Symbol auf einer Zeile */
 .lbl { display: flex; align-items: center; gap: 4px; }
-.lbl .info { margin-left: 0; }
+.lbl .info { margin-left: -15px; }
 
 /* Eingabe pro Zeile in Tabellen (Messwerte) */
 table input { min-height: 36px; padding: 4px 8px; text-align: right; max-width: 8rem; }
@@ -61,7 +61,7 @@ form.fields button[type="submit"] { grid-column: 1 / -1; justify-self: start; }
 .sketch-grid figcaption { font-size: 0.85rem; color: var(--muted); }
 
 /* FTP/Benchmark (test-forms.js): Verlaufstabelle eingeklappt, Meilensteine als Liste */
-.history summary { min-height: 32px; font-weight: 600; }
+.history summary { min-height: 44px; font-weight: 600; }
 .scroll-x { overflow-x: auto; }
 .scroll-x td:first-child { white-space: nowrap; }
 .milestones { list-style: none; margin: 0; padding: 0; }

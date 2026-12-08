@@ -9,7 +9,7 @@ main { padding-top: 0; }
 .doc th, .doc td { border: 1px solid var(--line); padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
 .doc th { background: var(--accent-soft); }
 .doc a { color: var(--accent); }
-.fold > summary { min-height: 40px; }
+.fold > summary { min-height: 44px; }
 
 /* Begriffe A-Z: schlanke Zeilen innerhalb der Karte */
 .fold.term { border-top: 1px solid var(--line); }

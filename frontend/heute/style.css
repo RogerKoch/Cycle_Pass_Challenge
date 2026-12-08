@@ -28,4 +28,4 @@
 .timeline .kcal { white-space: nowrap; color: var(--muted); }
 .timeline li.next { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; font-weight: 600; }
 .timeline li.done .name { color: var(--muted); }
-#timeline-card summary { font-weight: 600; min-height: 32px; }
+#timeline-card summary { font-weight: 600; min-height: 44px; }

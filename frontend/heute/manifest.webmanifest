@@ -1,6 +1,6 @@
 {
-  "name": "Cycle Pass – Ernährung",
-  "short_name": "Ernährung",
+  "name": "PassForm",
+  "short_name": "PassForm",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
