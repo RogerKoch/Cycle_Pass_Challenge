@@ -3,7 +3,7 @@ Aktualisiert: 2026-12-08 · Branch: main
 
 ## Jetzt gerade
 App läuft produktiv auf dem Server unter `/cpc/` (Port 8101), zweite Instanz `/cpc2/` (8102) vorbereitet.
-UI-Überarbeitung (Mobile Heute/Profil, PR #56–#62) abgeschlossen. Backlog übernommen aus `docs/todo.md` (Stand 2026-10-13, ergänzt bis 2026-11-30).
+UI-Überarbeitung (Mobile Heute/Profil, PR #56–#62) abgeschlossen. Backlog übernommen aus dem ehemaligen `docs/todo.md` (entfernt 2026-12-08).
 
 ## Nächste Schritte
 1. FTP eintragen (todo #10): Ramp-Test → FTP erfassen, damit Zonen/Watt freigeschaltet werden.
@@ -14,7 +14,6 @@ UI-Überarbeitung (Mobile Heute/Profil, PR #56–#62) abgeschlossen. Backlog üb
 6. Kapitel Pässe-Planung (todo #9): **nicht vor 1.12.2026**, ausser explizit angefragt. Benötigt die Pass-Excel-Dateien.
 
 ## Offene Fragen / wartet auf Roger
-- `docs/todo.md` entfernen? Inhalt steht jetzt hier (erledigte Punkte siehe Git-Historie von `docs/todo.md`).
 - Mehrere User (todo #6): entschieden als eigene Instanz pro User (eigene DB/Passwort/Pfad, gleicher Code); Server-Setup pro neuem User. Als ADR in `docs/decisions/` festhalten?
 
 ## Stolpersteine (nicht vergessen)
