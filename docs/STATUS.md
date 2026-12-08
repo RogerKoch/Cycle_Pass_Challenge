@@ -10,11 +10,12 @@ UI-Überarbeitung (Mobile Heute/Profil, PR #56–#62) abgeschlossen. Backlog üb
 2. Waage/Wellness-Sync (todo #11): intervals.icu-Wellness inaktiv → keine automatischen Check-ins. Aktivieren oder manuell erfassen.
 3. Sport-Produkte (todo #30, Rest): ON-Nährwerte von der Dose eintragen, Melone-Werte prüfen.
 4. Erholungswoche (todo #31, Rest): in Base keine planmässige Erholungswoche, obwohl die Recherche alle 3 Wochen empfiehlt; Titel nennen die ungekürzte Dauer.
-5. kcal aus K/F/P berechnen, low prio (todo #19): fehlt kcal bei einem Eintrag → 4/9/4 kcal/g aus Kohlenhydraten/Fett/Protein.
-6. Kapitel Pässe-Planung (todo #9): **nicht vor 1.12.2026**, ausser explizit angefragt. Benötigt die Pass-Excel-Dateien.
+5. Multi-User (todo #6): Zielbild eine DB mit `user_id` + Login (ADR 0001), Instanz pro User nur Übergang. Eigenes Feature, noch nicht terminiert.
+6. kcal aus K/F/P berechnen, low prio (todo #19): fehlt kcal bei einem Eintrag → 4/9/4 kcal/g aus Kohlenhydraten/Fett/Protein.
+7. Kapitel Pässe-Planung (todo #9): **nicht vor 1.12.2026**, ausser explizit angefragt. Benötigt die Pass-Excel-Dateien.
 
 ## Offene Fragen / wartet auf Roger
-- Mehrere User (todo #6): entschieden als eigene Instanz pro User (eigene DB/Passwort/Pfad, gleicher Code); Server-Setup pro neuem User. Als ADR in `docs/decisions/` festhalten?
+- (keine)
 
 ## Stolpersteine (nicht vergessen)
 - `docs/research/*.md` sind massgeblich und werden nie gekürzt (siehe CLAUDE.md).
