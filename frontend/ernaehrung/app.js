@@ -229,7 +229,7 @@ function viewLabel() {
   }
   const phase = state.phase
     ? `${PHASE_NAMES[state.phase.phase_id] || state.phase.phase_id} · Woche ${state.phase.week_in_phase}` : null;
-  const date = fmtDate(state.date, { weekday: "short", day: "numeric", month: "short" });
+  const date = fmtDate(state.date, { day: "numeric", month: "short" }); // Wochentag zeigt die Wochenleiste
   return [isToday() ? (phase ? null : `Heute, ${date}`) : date, phase].filter(Boolean).join(" · ");
 }
 

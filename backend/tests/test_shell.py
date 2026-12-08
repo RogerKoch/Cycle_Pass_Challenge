@@ -70,13 +70,13 @@ def test_today_page_uses_the_shared_week_strip(client):
     assert "shared/week-strip.js" in (FRONTEND / PAGES["heute"]).read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("key", ["heute", "ernaehrung"])
+@pytest.mark.parametrize("key", ["heute", "ernaehrung", "training"])
 def test_pages_with_rings_use_the_shared_charts(client, key):
     assert client.get("/shared/charts.js").status_code == 200
     assert "shared/charts.js" in (FRONTEND / PAGES[key]).read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("key", ["ernaehrung"])
+@pytest.mark.parametrize("key", ["ernaehrung", "training"])
 def test_day_pages_start_with_the_same_head_and_week_strip(key):
     html = (FRONTEND / PAGES[key]).read_text(encoding="utf-8")
     assert "page-head" in html and "shared/week-strip.js" in html
