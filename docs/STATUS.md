@@ -32,6 +32,7 @@ App heisst jetzt überall „CPC“ und ist eine einzige PWA (ADR 0002). Produkt
 - Repo hat keine CI; Tests lokal: `python -m pytest backend/tests` (761 grün, 2026-12-08).
 
 ## Zuletzt erledigt
+- 2026-12-08: Nachaudit `docs/audits/2026-12-08-2.md` (0 High, 5 Medium, 3 Nit)
 - 2026-12-08: Cleanup: 13 gemergte lokale und 38 gemergte Remote-Branches gelöscht; sonst keine verwaisten Dateien
 - 2026-12-08: PR #67–#70 manuell auf den Server deployed (Roger)
 - 2026-12-08: Audit-Nits (PR #70): SEC-12 `force=True` entfernt (JSON nur noch mit `application/json`), UI-17 `aria-label`s; UI-10 und UI-20 im Audit akzeptiert
