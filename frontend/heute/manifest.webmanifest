@@ -1,6 +1,6 @@
 {
-  "name": "PassForm",
-  "short_name": "PassForm",
+  "name": "CPC",
+  "short_name": "CPC",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

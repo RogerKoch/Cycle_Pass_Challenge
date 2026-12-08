@@ -7,7 +7,7 @@ Homescreen entstanden zwei getrennte Apps, die Startseite Heute war nicht instal
 installierten Teil-App heraus lagen die anderen Seiten ausserhalb ihres `scope` (Audit 2026-12-08, UI-04).
 
 ## Entscheid
-PassForm ist **eine** App mit Unterbereichen (Heute, Training, Ernährung, Check-in, Profil, Hilfe). Es gibt
+CPC ist **eine** App mit Unterbereichen (Heute, Training, Ernährung, Check-in, Profil, Hilfe). Es gibt
 genau ein Manifest im App-Root (`frontend/heute/manifest.webmanifest`, ausgeliefert als
 `/manifest.webmanifest`, `start_url`/`scope` = `./`), das jede Seite verlinkt. Start ist immer Heute.
 
@@ -17,7 +17,7 @@ genau ein Manifest im App-Root (`frontend/heute/manifest.webmanifest`, ausgelief
 - Manifest nur auf Heute – Installation wäre nur von der Startseite aus möglich.
 
 ## Konsequenzen
-- Die alten Icons „Training“ und „Ernährung“ auf dem Homescreen einmal löschen und PassForm neu
+- Die alten Icons „Training“ und „Ernährung“ auf dem Homescreen einmal löschen und CPC neu
   hinzufügen.
 - Login-Ausnahme für Manifest/Icon gilt nur noch für die Root-Dateien (`backend/auth.py`, Endpoint `static`).
 - Relative Pfade (`./`, `../`) halten die App unter jedem Präfix lauffähig (`/cpc/`, `/cpc2/`).

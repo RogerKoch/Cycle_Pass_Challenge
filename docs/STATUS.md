@@ -27,11 +27,11 @@ Standards-Audit 2026-12-08 abgeschlossen (`docs/audits/2026-12-08.md`): 0 Blocke
 - Zwift-Export: einmalig intervals.icu → Settings → Zwift → Connect nötig.
 - Event-Vorbereitung: Quellenwerte in `docs/research/event-vorbereitung.md` stammen aus Zusammenfassungen, Primärquellen noch gegenprüfen.
 - CLAUDE.md sagt noch „Einzelperson, kein Multi-User-System“ – gilt bis zur Umsetzung von ADR 0001.
-- Nach Merge von ADR 0002: alte Homescreen-Icons Training/Ernährung löschen, PassForm neu hinzufügen.
+- Nach Merge von ADR 0002: alte Homescreen-Icons Training/Ernährung löschen, CPC neu hinzufügen.
 - Repo hat keine CI; Tests lokal: `python -m pytest backend/tests` (745 grün beim Audit).
 
 ## Zuletzt erledigt
-- 2026-12-08: Audit High UI-02/03/04: Touch-Ziele 44px, Inputs 16px, eine PWA „PassForm“ (ADR 0002)
+- 2026-12-08: Audit High UI-02/03/04: Touch-Ziele 44px, Inputs 16px, eine PWA „CPC“ (ADR 0002)
 - 2026-12-08: Standards-Audit (PR #66)
 - 2026-12-08: ADR 0001 Multi-User = eine DB mit Login (PR #65)
 - 2026-12-08: Repo mit kogu-core onboarded (PR #64)

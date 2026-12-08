@@ -120,4 +120,4 @@ def test_every_page_links_the_one_app_manifest(key):
 def test_app_manifest_starts_at_today(client):
     manifest = client.get("/manifest.webmanifest").get_json(force=True)
     assert manifest["start_url"] == "./" and manifest["scope"] == "./"
-    assert manifest["name"] == "PassForm"
+    assert manifest["name"] == "CPC"
