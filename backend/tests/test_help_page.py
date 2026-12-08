@@ -90,3 +90,11 @@ def test_help_event_numbers_match_engine_constants():
     assert f"| normal | normal | {_de(ep.CARBS_SHORT[1])} g/kg |" in CONTENT
     assert f"auf {_de(ep.LOAD_FAT_G_PER_KG)} g pro kg Gewicht" in CONTENT
     assert f"mindestens {ep.LOADING_MIN_MINUTES} min" in CONTENT
+
+
+def test_help_page_loads_marked_locally_not_from_a_cdn(client):
+    help_dir = REPO_ROOT / "frontend" / "hilfe"
+    sources = (help_dir / "index.html").read_text(encoding="utf-8") + (help_dir / "app.js").read_text(encoding="utf-8")
+    assert "cdn." not in sources
+    assert '<script src="../shared/vendor/marked.min.js"></script>' in sources
+    assert client.get("/shared/vendor/marked.min.js").status_code == 200
