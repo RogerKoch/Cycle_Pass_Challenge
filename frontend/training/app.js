@@ -23,6 +23,7 @@ const state = {
   events: [], // kommende Events
   swapMode: false,
   swapFirst: null, // im Tauschmodus der zuerst angetippte Tag
+  focus: 0, // Fokus-Modus: Index der Uebung
 };
 
 // Uebungsname -> {img | srcs, video}; die API ergaenzt die NEOLYMP-Bilder (nur auf dem Server), faellt die
@@ -116,9 +117,12 @@ async function load() {
 }
 
 function render() {
-  $("date-label").textContent = viewLabel();
+  renderHead();
   applyView();
+  renderStrip();
   renderDay();
+  renderBar();
+  if ($("focus-dialog").open) renderFocus();
   renderWeek();
   renderMonth();
   renderEvents();
@@ -150,8 +154,22 @@ function viewLabel() {
     const range = days ? `${fmtDate(days[0].date, { day: "numeric", month: "short" })}–${fmtDate(days[6].date, { day: "numeric", month: "short" })}` : "";
     return `KW ${isoWeek(state.date)}${range ? ` · ${range}` : ""}`;
   }
-  const label = fmtDate(state.date);
-  return state.date === today() ? `Heute, ${label}` : label;
+  const { day } = state;
+  const phase = day && day.started
+    ? `${PHASE_NAMES[day.phase.phase_id] || day.phase.phase_id} · Woche ${day.phase.week_in_phase}` : null;
+  const date = fmtDate(state.date, { day: "numeric", month: "short" }); // Wochentag zeigt die Wochenleiste
+  return [state.date === today() ? (phase ? null : `Heute, ${date}`) : date, phase].filter(Boolean).join(" · ");
+}
+
+function renderHead() {
+  $("date-label").replaceChildren(viewLabel(), ...(state.view === "tag" && state.day.started ? [" ", infoLink("phasen")] : []));
+}
+
+function renderStrip() {
+  const days = state.week.days.map((d) => ({
+    ...d, status: d.status === "planned" && d.started && hasImportedTraining(d) ? "done" : d.status,
+  }));
+  $("strip").replaceChildren(weekStrip(days, { selected: state.date, today: today(), onSelect: selectDay }));
 }
 
 function applyView() {
@@ -239,7 +257,7 @@ function renderMonth() {
       d.date === state.date ? "sel" : ""].join(" ");
     const parts = cellText(d);
     const title = [fmtDate(d.date, { weekday: "long", day: "numeric", month: "long" }), ...parts, ds.icon].filter(Boolean).join(" · ");
-    return el("button", { class: classes, type: "button", title, "aria-label": title, onclick: () => onMonthDay(d.date) },
+    return el("button", { class: classes, type: "button", title, "aria-label": title, onclick: () => selectDay(d.date) },
       el("span", { class: "num" }, String(Number(d.date.slice(8)))),
       // Symbole nebeneinander (umbrechen bei wenig Platz), Status-Haken eigene Zeile
       parts.length ? el("span", { class: "line parts" }, ...parts.map((text) => el("span", {}, text))) : null,
@@ -248,7 +266,7 @@ function renderMonth() {
   $("month-grid").replaceChildren(...head, ...cells);
 }
 
-async function onMonthDay(iso) {
+async function selectDay(iso) {
   state.date = iso;
   await load();
 }
@@ -269,7 +287,7 @@ async function loadReviewBanner() {
 function renderDay() {
   stopActiveTimer();
   const day = state.day;
-  const cards = [phaseLine(day)];
+  const cards = [phaseLine(day)].filter(Boolean);
   if (!day.started) {
     cards.push(el("section", { class: "card" }, el("p", { class: "hint" }, "Vor dem Programmstart ist nichts geplant.")));
     $("day").replaceChildren(...cards);
@@ -290,7 +308,6 @@ function renderDay() {
   else if (day.cycling && day.strength) {
     cards.push(el("p", { class: "hint" }, "Mobility entfällt heute: Rad + Kraft, das Aufwärmen der Krafteinheit deckt sie ab."));
   }
-  cards.push(actionsCard(day));
   const comment = el("section", { class: "card day-comment" });
   mountDayComment(comment, { base: "../", date: state.date });
   cards.push(comment);
@@ -306,14 +323,16 @@ function eventCard(event) {
     upcoming ? el("button", { onclick: () => openEventPrep(upcoming) }, "Countdown anzeigen") : null);
 }
 
+// Besonderheiten des Tages; Phase und Woche stehen in der Kopfzeile
 function phaseLine(day) {
-  return el("div", { class: "phase-line" },
-    el("span", { class: "badge" }, `${PHASE_NAMES[day.phase.phase_id] || day.phase.phase_id} · Woche ${day.phase.week_in_phase}`),
-    infoLink("phasen"),
+  if (!day.started) return null;
+  const badges = [
     day.phase.deload ? el("span", { class: "badge warn" }, "Erholungswoche") : null,
     hasImportedTraining(day)
       ? el("span", { class: "badge" }, "erledigt (Garmin)")
-      : day.status !== "planned" ? el("span", { class: "badge muted" }, STATUS_NAMES[day.status]) : null);
+      : day.status !== "planned" ? el("span", { class: "badge muted" }, STATUS_NAMES[day.status]) : null,
+  ].filter(Boolean);
+  return badges.length ? el("div", { class: "phase-line" }, ...badges) : null;
 }
 
 // ⓘ-Link auf einen Abschnitt der Erklaer-Seite
@@ -351,25 +370,28 @@ function importedCard(activities) {
 
 function cyclingCard(cycling) {
   const rows = cycling.segments.map((s) => {
-    const work = s.pct_ftp_low !== null && s.pct_ftp_low >= 76;
-    const target = s.watts_low !== null
-      ? el("span", {}, range(s.watts_low, s.watts_high, " W"), el("span", { class: "sub" }, range(s.pct_ftp_low, s.pct_ftp_high, " %")))
-      : range(s.pct_ftp_low, s.pct_ftp_high, " % FTP");
-    return el("tr", { class: work ? "work" : "" },
-      el("td", {}, s.label, s.cadence_rpm ? el("span", { class: "sub" }, `${s.cadence_rpm} rpm`) : null),
-      el("td", { class: "num" }, fmtMinutes(s.minutes)),
-      el("td", { class: "num" }, target));
+    const work = s.pct_ftp_high !== null && s.pct_ftp_high >= WORK_PCT;
+    const watts = s.watts_low !== null;
+    const sub = [watts ? range(s.pct_ftp_low, s.pct_ftp_high, " %") : null, s.cadence_rpm ? `${s.cadence_rpm} rpm` : null]
+      .filter(Boolean).join(" · ");
+    return el("li", { class: work ? "work" : "" },
+      el("span", { class: "stripe" }),
+      el("span", { class: "name" }, s.label, sub ? el("span", { class: "sub" }, sub) : null),
+      el("span", { class: "minutes" }, fmtMinutes(s.minutes)),
+      el("span", { class: "target" }, watts ? range(s.watts_low, s.watts_high, " W") : range(s.pct_ftp_low, s.pct_ftp_high, " % FTP")));
   });
+  const facts = ["Rad", fmtMinutes(cycling.minutes), cycling.adjusted ? "angepasst" : null,
+    cycling.ftp_watts ? `FTP ${cycling.ftp_watts} W` : null].filter(Boolean).join(" · ");
   return el("section", { class: "card" },
-    el("h2", {}, `🚴 ${cycling.title}`),
-    el("p", { class: "card-sub" }, `${fmtMinutes(cycling.minutes)}${cycling.adjusted ? " · angepasst" : ""}${cycling.ftp_watts ? ` · FTP ${cycling.ftp_watts} W` : ""} `,
-      infoLink("zonentabelle")),
+    el("p", { class: "card-kicker" }, `${facts} `, infoLink("zonentabelle")),
+    el("h2", {}, cycling.title),
     cycling.message ? el("p", { class: "warning" }, cycling.message) : null,
-    el("table", { class: "segments" }, el("tbody", {}, ...rows)),
+    profileBars(cycling.segments),
+    el("ul", { class: "intervals" }, ...rows),
     cycling.note ? el("p", { class: "hint" }, cycling.note) : null,
     cycling.zwift_hint ? el("p", { class: "hint" }, `Zwift: ${cycling.zwift_hint}`) : null,
-    el("p", { class: "hint" }, el("a", { href: `../api/calendar/day/${state.date}/zwo`, download: "" }, "⬇ Zwift-Workout (.zwo)"),
-      " · wird automatisch über intervals.icu an Zwift geschickt ", infoLink("zwift")));
+    el("a", { class: "button-link", href: `../api/calendar/day/${state.date}/zwo`, download: "" }, "Zwift-Workout laden (.zwo)"),
+    el("p", { class: "hint" }, "Wird automatisch über intervals.icu an Zwift geschickt ", infoLink("zwift")));
 }
 
 // "3" + "8–10 je Seite" -> "3 Sätze × 8–10 Wdh. je Seite"; Zeitangaben ("8 min") und Sonderformen bleiben unveraendert
@@ -384,24 +406,94 @@ function doseText(sets, reps) {
   return `${sets} ${sets === "1" ? "Satz" : "Sätze"} × ${repText}`;
 }
 
+const exerciseDone = (exercise) => ((state.sets || {})[exercise.name] || []).length >= requiredSets(exercise);
+
 function strengthCard(strength) {
-  const phase = strength.phase;
-  const items = strength.exercises.map((e) => el("li", {},
-    el("span", { class: "dose" }, doseText(displaySets(e), e.reps)),
-    e.name,
-    e.rest || e.note ? el("span", { class: "sub" }, [e.rest ? `Pause ${e.rest}` : null, e.note].filter(Boolean).join(" · ")) : null,
-    e.original ? el("span", { class: "sub" }, `Getauscht gegen: ${e.original}`) : null,
-    timerButton(e, (index) => markSetDone(e, index)),
-    setChecks(e),
-    swapControl(e),
-    illustration(e.name, strength.session_id)));
-  return el("section", { class: "card" },
-    el("h2", {}, `💪 ${strength.title}`),
-    el("p", { class: "card-sub" },
-      `${strength.duration_minutes} min · Phase ${phase.number}: ${phase.title} · Tempo ${phase.tempo} `,
-      infoLink("kraftphasen")),
+  const done = strength.exercises.filter(exerciseDone).length;
+  const total = strength.exercises.length;
+  const label = done === 0 ? "Start" : done < total ? "Weiter" : "Ansehen";
+  return el("section", { class: "card", id: "strength-card" },
+    el("p", { class: "card-kicker" }, `Kraft · Einheit ${strength.session_id} · ${strength.duration_minutes} min`),
+    el("h2", {}, strength.title),
+    el("p", { class: "card-sub" }, `${total} Übungen · ${done} erledigt`),
     strength.note ? el("p", { class: "warning" }, strength.note) : null,
-    el("ul", { class: "exercises" }, ...items));
+    el("ul", { class: "exercise-names" }, ...strength.exercises.map((e, index) => el("li", {},
+      el("button", { type: "button", class: exerciseDone(e) ? "done" : "", onclick: () => openFocus(index) },
+        el("span", {}, `${exerciseDone(e) ? "✓ " : ""}${e.name}`),
+        el("span", { class: "dose" }, doseText(displaySets(e), e.reps)))))),
+    el("button", { type: "button", class: "primary wide", onclick: () => openFocus() }, label),
+    el("p", { class: "card-sub" }, `Phase ${strength.phase.number}: ${strength.phase.title} · Tempo ${strength.phase.tempo} `,
+      infoLink("kraftphasen")));
+}
+
+// ---------------------------------------------------------------- Fokus-Modus
+
+// ohne Index: bei der ersten offenen Uebung
+function openFocus(index) {
+  const open = state.day.strength.exercises.findIndex((e) => !exerciseDone(e));
+  state.focus = index ?? Math.max(open, 0);
+  openDialog("focus-dialog");
+  renderFocus();
+}
+
+function showExercise(index) {
+  state.focus = index;
+  renderFocus();
+  $("focus-dialog").scrollTop = 0;
+}
+
+function renderFocus() {
+  stopActiveTimer();
+  const strength = state.day.strength;
+  if (!strength) {
+    $("focus-dialog").close();
+    return;
+  }
+  const { exercises } = strength;
+  state.focus = Math.min(state.focus, exercises.length - 1);
+  const e = exercises[state.focus];
+  const sketch = illustration(e.name, strength.session_id);
+  // einzelne Skizze offen zeigen; Bloecke mit mehreren Teiluebungen wuerden den Timer weit nach unten schieben
+  if (sketch && !sketch.querySelector("h4")) sketch.open = true;
+  $("focus-kicker").textContent = `Kraft · Einheit ${strength.session_id}`;
+  $("focus-title").textContent = `Übung ${state.focus + 1} / ${exercises.length}`;
+  $("focus-body").replaceChildren(
+    el("div", { id: "focus-progress", "aria-hidden": "true" }),
+    el("section", { class: "card focus-card" },
+      el("div", { class: "exercises" },
+        el("h3", {}, e.name),
+        el("p", { class: "card-sub" }, [doseText(displaySets(e), e.reps), e.rest ? `Pause ${e.rest}` : null, e.note]
+          .filter(Boolean).join(" · ")),
+        e.original ? el("p", { class: "card-sub" }, `Getauscht gegen: ${e.original}`) : null,
+        sketch,
+        timerButton(e, (set) => markSetDone(e, set)),
+        setChecks(e),
+        swapControl(e))),
+    el("div", { class: "actions-row" },
+      state.focus > 0 ? el("button", { type: "button", onclick: () => showExercise(state.focus - 1) }, "Zurück") : null,
+      state.focus < exercises.length - 1
+        ? el("button", { type: "button", class: "primary", onclick: () => showExercise(state.focus + 1) }, "Nächste Übung")
+        : el("button", { type: "button", class: "primary", onclick: () => $("focus-dialog").close() }, "Fertig")),
+    el("ul", { class: "exercise-names", id: "focus-list" }));
+  renderProgress();
+}
+
+// Fortschritt und Liste getrennt, damit ein laufender Timer beim Abhaken stehen bleibt
+function renderProgress() {
+  const { exercises } = state.day.strength;
+  $("focus-progress").replaceChildren(...exercises.map((e, index) =>
+    el("span", { class: [exerciseDone(e) ? "done" : "", index === state.focus ? "current" : ""].join(" ") })));
+  $("focus-list").replaceChildren(...exercises.map((e, index) => el("li", {},
+    el("button", { type: "button", class: [exerciseDone(e) ? "done" : "", index === state.focus ? "current" : ""].join(" "),
+      onclick: () => showExercise(index) },
+      el("span", {}, `${exerciseDone(e) ? "✓ " : ""}${e.name}`),
+      el("span", { class: "dose" }, doseText(displaySets(e), e.reps))))));
+}
+
+function refreshStrength() {
+  const card = $("strength-card");
+  if (card) card.replaceWith(strengthCard(state.day.strength));
+  if ($("focus-dialog").open) renderProgress();
 }
 
 // ---------------------------------------------------------------- Saetze abhaken
@@ -419,8 +511,10 @@ function requiredSets(exercise) {
 async function saveSet(exercise, index, done) {
   const { ok, data } = await api("PUT", "/api/exercises/sets",
     { date: state.date, exercise: exercise.name, set_index: index, done });
-  if (ok) state.sets = data;
-  else $("page-msg").textContent = data.error || "Speichern fehlgeschlagen";
+  if (ok) {
+    state.sets = data;
+    if (state.day.strength) refreshStrength();
+  } else $("page-msg").textContent = data.error || "Speichern fehlgeschlagen";
   return ok;
 }
 
@@ -686,30 +780,48 @@ function illustrationContent(name, entry) {
   ];
 }
 
-function actionsCard(day) {
+// Leiste unten: Hauptaktionen direkt, Rest unter "⋯"
+function renderBar() {
+  const day = state.day;
+  const bar = $("day-bar");
+  bar.hidden = !day.started;
+  if (!day.started) return;
   const isPast = day.date < today();
   const isFuture = day.date > today();
-  const buttons = [];
+  const main = [];
+  const more = [];
+  const adjust = ["Anpassen", openPlan];
   if (hasImportedTraining(day)) {
-    if (!isPast && day.status === "planned") buttons.push(el("button", { onclick: openPlan }, "Anpassen"));
+    if (!isPast && day.status === "planned") main.push(el("button", { type: "button", class: "grow", onclick: adjust[1] }, adjust[0]));
   } else if (day.status === "planned") {
-    if (!isPast) buttons.push(el("button", { onclick: openPlan }, "Anpassen"));
-    if (!isFuture) {
-      buttons.push(el("button", { class: "primary", onclick: () => setStatus({ status: "done" }) }, "✓ Erledigt"));
-      buttons.push(el("button", { onclick: openModified }, day.sport === "running" ? "✎ Lauf erfassen" : "✎ Angepasst"));
+    if (isFuture) {
+      main.push(el("button", { type: "button", class: "primary grow", onclick: openPlan }, "Anpassen"));
+    } else {
+      main.push(el("button", { type: "button", class: "highlight grow", onclick: () => setStatus({ status: "done" }) }, "Tag erledigt"),
+        el("button", { type: "button", onclick: openModified }, day.sport === "running" ? "Lauf erfassen" : "Angepasst"));
+      if (!isPast) more.push(adjust);
     }
-    buttons.push(el("button", { class: "danger", onclick: () => openDialog("cancel-dialog") }, isFuture ? "Absagen" : "✗ Ausgefallen"));
+    more.push([isFuture ? "Absagen" : "Ausgefallen", () => openDialog("cancel-dialog")]);
   } else {
-    buttons.push(el("button", { onclick: () => setStatus({ status: "planned" }) },
+    main.push(el("button", { type: "button", class: "grow", onclick: () => setStatus({ status: "planned" }) },
       day.status === "skipped" ? "Absage aufheben" : "Rückmeldung zurücksetzen"));
   }
-  const reschedule = day.reschedule_options.map((iso) =>
-    el("button", { onclick: () => swap(day.date, iso) }, `Auf ${fmtDate(iso, { weekday: "short" })} verschieben`));
-  return el("section", { class: "card" },
-    el("div", { class: "actions-row" }, ...buttons),
-    reschedule.length ? el("p", { class: "hint" }, "Schlüsseleinheit nachholen:") : null,
-    reschedule.length ? el("div", { class: "actions-row" }, ...reschedule) : null,
-    el("p", { class: "msg", id: "action-msg" }));
+  for (const iso of day.reschedule_options) {
+    more.push([`Auf ${fmtDate(iso, { weekday: "long" })} verschieben (Schlüsseleinheit nachholen)`, () => swap(day.date, iso)]);
+  }
+  if (more.length) {
+    main.push(el("button", { type: "button", class: main.length ? "more" : "grow", "aria-label": "Weitere Aktionen",
+      onclick: () => openMore(more) }, main.length ? "⋯" : "Weitere Aktionen"));
+  }
+  bar.hidden = !main.length;
+  bar.replaceChildren(el("p", { class: "msg", id: "action-msg" }), el("div", { class: "bar-buttons" }, ...main));
+}
+
+function openMore(actions) {
+  $("day-more-body").replaceChildren(...actions.map(([label, run]) => el("button", {
+    type: "button", class: "wide", onclick: () => { $("day-more-dialog").close(); run(); },
+  }, label)));
+  openDialog("day-more-dialog");
 }
 
 // ---------------------------------------------------------------- Aktionen
@@ -975,7 +1087,8 @@ function bindEvents() {
   $("prev-day").addEventListener("click", () => shiftView(-1));
   $("next-day").addEventListener("click", () => shiftView(1));
   window.addEventListener("hashchange", () => { state.view = viewFromHash(); load(); });
-  $("date-label").addEventListener("click", () => { state.date = today(); load(); });
+  $("today-btn").addEventListener("click", () => selectDay(today()));
+  $("focus-dialog").addEventListener("close", () => stopActiveTimer());
   $("swap-toggle").addEventListener("click", () => {
     state.swapMode = !state.swapMode;
     state.swapFirst = null;
