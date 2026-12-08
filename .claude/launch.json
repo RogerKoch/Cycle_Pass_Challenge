@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "flask",
+      "runtimeExecutable": "C:/dev/virtualenvs/cycle_pass_challenge/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "flask",
+        "--app",
+        "main.py",
+        "run",
+        "--port",
+        "5057"
+      ],
+      "port": 5057
+    }
+  ]
+}
