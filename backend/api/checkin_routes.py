@@ -69,7 +69,7 @@ def _carry_forward(weight_kg: float, checkin_date: date) -> tuple[float, float]:
 @checkins_bp.post("")
 def create_checkin():
     """Legt einen neuen Check-in an."""
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     weight_only = body.get("bodyfat_pct") is None and body.get("muscle_kg") is None
     try:
         weight_kg = float(body["weight_kg"])
@@ -122,7 +122,7 @@ def create_ftp_test():
 
     Body: `best_1min_power_watts` (+ optional `manual_correction_pct`) oder `ftp_watts` (direkt, ohne 1-Min-Wert).
     """
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         test_date = date.fromisoformat(body["test_date"]) if "test_date" in body else date.today()
         manual_correction_pct = (

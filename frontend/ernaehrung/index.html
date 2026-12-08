@@ -98,7 +98,7 @@
     <details>
       <summary>Barcode-Ziffern eingeben</summary>
       <form id="ean-form" class="row">
-        <input name="ean" class="grow" inputmode="numeric" pattern="\d{8,14}" placeholder="Ziffern unter dem Barcode" required>
+        <input name="ean" aria-label="Barcode-Ziffern" class="grow" inputmode="numeric" pattern="\d{8,14}" placeholder="Ziffern unter dem Barcode" required>
         <button type="submit">Suchen</button>
       </form>
     </details>
@@ -180,7 +180,7 @@
     <label class="check" id="template-planned-label" hidden><input id="template-planned" type="checkbox"> als geplant eintragen</label>
     <ul id="template-list" class="list"></ul>
     <form id="template-form" class="row">
-      <input name="name" class="grow" placeholder="Mahlzeit als Vorlage speichern…" required>
+      <input name="name" aria-label="Name der Vorlage" class="grow" placeholder="Mahlzeit als Vorlage speichern…" required>
       <button type="submit">Speichern</button>
     </form>
     <p class="msg" id="template-msg"></p>

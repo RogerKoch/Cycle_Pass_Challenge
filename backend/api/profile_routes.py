@@ -227,7 +227,7 @@ def create_profile():
     if UserProfile.query.first() is not None:
         return jsonify({"error": "Profil existiert bereits, PUT zum Aktualisieren verwenden"}), 409
 
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         profile = UserProfile(
             age=int(body["age"]),
@@ -259,7 +259,7 @@ def update_profile():
     if profile is None:
         return jsonify({"error": "kein Profil vorhanden"}), 404
 
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         if "age" in body:
             profile.age = int(body["age"])

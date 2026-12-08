@@ -35,7 +35,7 @@ def list_templates():
 def create_template():
     """Vorlage aus {name, meal, items: [{food_id, grams}]} oder aus einer erfassten Mahlzeit
     {name, meal, from_date} (Schnelleintraege werden dabei uebersprungen)."""
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         name = (body.get("name") or "").strip()
         if not name:
@@ -71,7 +71,7 @@ def update_template(template_id: int):
     template = db.session.get(MealTemplate, template_id)
     if template is None:
         return jsonify({"error": "Vorlage nicht gefunden"}), 404
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         name = template.name
         if "name" in body:
@@ -112,7 +112,7 @@ def apply_template(template_id: int):
     template = db.session.get(MealTemplate, template_id)
     if template is None:
         return jsonify({"error": "Vorlage nicht gefunden"}), 404
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         entry_date = date.fromisoformat(body["date"])
         meal = parse_meal(body.get("meal", template.meal))

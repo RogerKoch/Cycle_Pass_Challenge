@@ -44,7 +44,7 @@ def list_swaps():
 @exercises_bp.put("/swap")
 def set_swap():
     """Tauscht eine Uebung dauerhaft gegen eine Alternative. 400 bei unbekannter Alternative."""
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     original, alternative = body.get("original"), body.get("alternative")
     if alternative not in {a.name for a in alternatives_for(original)}:
         return jsonify({"error": f"keine Alternative '{alternative}' fuer '{original}'"}), 400
@@ -60,7 +60,7 @@ def set_swap():
 @exercises_bp.delete("/swap")
 def clear_swap():
     """Hebt den Tausch einer Uebung auf (zurueck zum Original)."""
-    original = (request.get_json(force=True, silent=True) or {}).get("original")
+    original = (request.get_json(silent=True) or {}).get("original")
     swap = ExerciseSwap.query.filter_by(original_name=original).first()
     if swap is not None:
         db.session.delete(swap)
@@ -99,7 +99,7 @@ def list_sets(day: str):
 @exercises_bp.put("/sets")
 def set_set_done():
     """Hakt einen Satz ab oder macht das rueckgaengig. Body: {date, exercise, set_index, done}."""
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     exercise, set_index = body.get("exercise"), body.get("set_index")
     try:
         day = date.fromisoformat(body.get("date", ""))

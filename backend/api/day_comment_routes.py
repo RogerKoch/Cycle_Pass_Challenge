@@ -34,7 +34,7 @@ def put_comment(day: str):
         parsed = date.fromisoformat(day)
     except ValueError as exc:
         return jsonify({"error": f"ungueltiges Datum: {exc}"}), 400
-    text = (request.get_json(force=True, silent=True) or {}).get("text")
+    text = (request.get_json(silent=True) or {}).get("text")
     if not isinstance(text, str) or len(text) > MAX_COMMENT_LENGTH:
         return jsonify({"error": f"text: Text mit max. {MAX_COMMENT_LENGTH} Zeichen erwartet"}), 400
     text = text.strip()

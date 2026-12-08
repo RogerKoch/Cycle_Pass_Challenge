@@ -11,6 +11,7 @@ async function mountDayComment(container, { base, date }) {
   area.rows = 3;
   area.maxLength = 2000;
   area.placeholder = "Wie war der Tag? Beine, Schlaf, Besonderes …";
+  area.setAttribute("aria-label", `Kommentar zum ${dayLabel}`);
   area.style.width = "100%";
   const save = document.createElement("button");
   save.type = "button";
