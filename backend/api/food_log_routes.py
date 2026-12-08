@@ -127,7 +127,7 @@ def get_day(entry_date: str):
 def create_entry():
     """Eintrag aus Lebensmittel {date, meal, food_id, grams} oder Schnelleintrag
     {date, meal, label?, kcal, protein_g, carbs_g, fat_g}."""
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         entry_date = date.fromisoformat(body["date"])
         meal = parse_meal(body.get("meal"))
@@ -162,7 +162,7 @@ def update_entry(entry_id: int):
         return jsonify({"error": "Eintrag nicht gefunden"}), 404
     if entry.food is None:
         return jsonify({"error": "Schnelleintraege haben keine Menge, bitte loeschen und neu erfassen"}), 400
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         grams = parse_grams(body.get("grams"))
     except (TypeError, ValueError) as exc:
@@ -208,7 +208,7 @@ def consume_entry(entry_id: int):
 @food_log_bp.post("/consume")
 def consume_planned():
     """Uebernimmt alle geplanten Eintraege eines Tages {date} bzw. einer Mahlzeit {date, meal} als gegessen."""
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         entry_date = date.fromisoformat(body["date"])
         meal = parse_meal(body["meal"]) if body.get("meal") is not None else None

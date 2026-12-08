@@ -116,7 +116,7 @@ def search_foods():
 @foods_bp.post("")
 def create_food():
     """Legt ein eigenes Lebensmittel an (Werte pro 100 g von der Packung, optional Portion und Barcode)."""
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         name = (body.get("name") or "").strip()
         if not name:
@@ -161,7 +161,7 @@ def update_food(food_id: int):
     food = db.session.get(Food, food_id)
     if food is None:
         return jsonify({"error": "Lebensmittel nicht gefunden"}), 404
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     content_keys = [key for key in ("name", *NUTRIENT_FIELDS) if key in body]
     if content_keys and food.source != "custom":
         return jsonify({"error": "Name/Naehrwerte nur bei eigenen Lebensmitteln aenderbar"}), 400

@@ -98,7 +98,7 @@ def set_measured_value(field: str):
     if field not in BASELINE_FIELDS:
         return jsonify({"error": f"unbekanntes Feld '{field}'", "allowed": list(BASELINE_FIELDS)}), 400
 
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         value = float(body["value"])
         if not math.isfinite(value) or value <= 0:

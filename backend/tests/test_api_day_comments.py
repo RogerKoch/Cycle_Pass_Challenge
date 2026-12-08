@@ -27,3 +27,11 @@ def test_rejects_invalid_date_type_and_length(client):
     assert client.put("/api/day-comments/gestern", json={"text": "x"}).status_code == 400
     assert client.put("/api/day-comments/2026-10-12", json={"text": 5}).status_code == 400
     assert client.put("/api/day-comments/2026-10-12", json={"text": "x" * 2001}).status_code == 400
+
+
+def test_ignores_json_body_sent_as_plain_text(client):
+    response = client.put(
+        "/api/day-comments/2026-10-12", data='{"text": "fremd"}', content_type="text/plain"
+    )
+    assert response.status_code == 400
+    assert client.get("/api/day-comments/2026-10-12").get_json()["text"] == ""

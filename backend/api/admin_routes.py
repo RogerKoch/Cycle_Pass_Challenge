@@ -53,7 +53,7 @@ def reset_all():
 
     Body: {"confirm": "ZURÜCKSETZEN"}. Schlaegt das Backup fehl, wird nichts geloescht.
     """
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     if body.get("confirm") != RESET_CONFIRMATION:
         return jsonify({"error": f"Bestätigung fehlt: '{RESET_CONFIRMATION}' eingeben"}), 400
     try:

@@ -28,7 +28,7 @@ def _serialize(day: IntakeDay) -> dict:
 @intake_bp.put("/<intake_date>")
 def upsert_intake(intake_date: str):
     """Legt die Tagessumme an oder ueberschreibt sie (idempotent, fuer wiederholte Import-Jobs)."""
-    body = request.get_json(force=True, silent=True) or {}
+    body = request.get_json(silent=True) or {}
     try:
         parsed_date = date.fromisoformat(intake_date)
         values = {key: float(body[key]) for key in ("kcal", "protein_g", "carbs_g", "fat_g")}
