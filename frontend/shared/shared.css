@@ -129,7 +129,7 @@ details summary { color: var(--accent); cursor: pointer; padding: 8px 0; }
 .meal-head h2 { flex: 1; }
 .meal-kcal { color: var(--muted); font-variant-numeric: tabular-nums; }
 .meal-actions { display: flex; gap: 8px; margin-top: 8px; }
-.meal-actions button { flex: 1; min-height: 40px; }
+.meal-actions button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; white-space: nowrap; }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li {
   display: flex; justify-content: space-between; gap: 12px; align-items: center;
