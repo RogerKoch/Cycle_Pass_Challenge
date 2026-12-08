@@ -309,3 +309,9 @@ button.highlight, button.highlight:not(.cell):not(.icon-btn):not(.date-label):ho
 .ring .small { font-size: 11px; fill: var(--muted); }
 .ring-row .macro { grid-template-columns: 1fr auto; gap: 4px 8px; margin: 8px 0; }
 .ring-row .macro .bar { grid-column: 1 / -1; grid-row: 2; height: 6px; }
+
+/* Kennzahl-Kacheln (Essen-Woche, Check-in) */
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.stats div { padding: 10px 6px; border-radius: var(--radius); background: var(--accent-soft); text-align: center; }
+.stats b { display: block; font: 700 1.3rem var(--font-head); color: var(--accent); }
+.stats span { display: block; color: var(--muted); font-size: 0.75rem; }

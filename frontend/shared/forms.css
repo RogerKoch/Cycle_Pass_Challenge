@@ -22,6 +22,7 @@ th:first-child, td:first-child { text-align: left; }
 .chart .target { stroke: var(--muted); stroke-dasharray: 4 4; }
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .chart .dot { fill: var(--accent); }
+.chart .area { fill: var(--accent); opacity: 0.12; }
 .chart text { fill: var(--muted); font-size: 11px; }
 
 /* Chips: Auswahl als Radio-/Checkbox-Gruppe (nur Farb-Variablen, Feinschliff im Design-Pass) */
@@ -59,8 +60,14 @@ form.fields button[type="submit"] { grid-column: 1 / -1; justify-self: start; }
 .sketch-grid img { display: block; width: 100%; height: auto; }
 .sketch-grid figcaption { font-size: 0.85rem; color: var(--muted); }
 
-/* Erfassen-Button auf der Linie der Felder (Check-in: Gewicht, KF, Muskel + Button) */
-@media (min-width: 700px) {
-  form.fields.inline-submit { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
-  form.fields.inline-submit button[type="submit"] { grid-column: auto; justify-self: stretch; min-height: 44px; }
-}
+/* FTP/Benchmark (test-forms.js): Verlaufstabelle eingeklappt, Meilensteine als Liste */
+.history summary { min-height: 32px; font-weight: 600; }
+.scroll-x { overflow-x: auto; }
+.scroll-x td:first-child { white-space: nowrap; }
+.milestones { list-style: none; margin: 0; padding: 0; }
+.milestones li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.milestones li:last-child { border-bottom: 0; }
+.milestones .mark { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--line); color: var(--muted); font-weight: 700; }
+.milestones li.done .mark { background: var(--ok-soft); color: var(--ok); }
+.milestones .text { flex: 1; }
+.milestones .week { color: var(--muted); white-space: nowrap; }

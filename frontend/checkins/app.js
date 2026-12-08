@@ -20,7 +20,24 @@ const SIGNAL_QUESTIONS = [
     ["normal", "etwas höher", "Z2 fühlt sich wie Tempo an", "gleiche Watt kaum haltbar"]],
 ];
 
-const state = { checkins: [], targetWeight: null, showAll: false };
+const state = { checkins: [], summary: null, targetWeight: null, showAll: false };
+
+const shortDate = (iso, options = { day: "numeric", month: "short" }) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString("de-CH", options);
+
+// Erfasst seit Montag dieser Woche?
+function thisWeek(iso) {
+  const today = new Date(`${localToday()}T12:00:00`);
+  today.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  return Boolean(iso) && new Date(`${iso}T12:00:00`) >= today;
+}
+
+// Erfassungskarte: diese Woche erledigt = zugeklappt mit Haken
+function markDone(id, done) {
+  const card = $(id);
+  card.querySelector(".check-mark").hidden = !done;
+  card.open = !done;
+}
 
 // ---------------------------------------------------------------- Reiter
 
@@ -38,7 +55,7 @@ function showTab() {
 // ---------------------------------------------------------------- Check-ins
 
 function renderChart() {
-  const key = $("chart-metric").value;
+  const key = $("chart-metric").querySelector("input:checked").value;
   const { label, unit } = METRICS[key];
   // Nur-Gewicht-Check-ins tragen abgeleitete KF-/Muskelwerte: dort nicht als Messpunkt zeichnen
   const points = [...state.checkins].reverse()
@@ -49,18 +66,44 @@ function renderChart() {
   });
 }
 
-function renderCheckinTable() {
+// Gewichtskarte: aktuell gross, Weg vom ersten Check-in zum Ziel, Trend
+function renderHero() {
+  const latest = state.checkins[0];
+  const card = $("weight-hero");
+  card.hidden = !latest;
+  $("kicker").textContent = latest ? `Letzter Check-in ${shortDate(latest.checkin_date)}` : "Noch kein Check-in";
+  if (!latest) return;
+  const start = state.checkins[state.checkins.length - 1].weight_kg;
+  const target = state.targetWeight;
+  const trend = state.summary?.trend_kg_per_week;
+  const nodes = [el("p", "Gewicht", "label"), el("p", `${fmt(latest.weight_kg, 1)} kg`, "big")];
+  if (target !== null && start > target) {
+    const share = Math.min(1, Math.max(0, (start - latest.weight_kg) / (start - target)));
+    const track = el("div", undefined, "progress");
+    const fill = el("span");
+    fill.style.width = `${share * 100}%`;
+    track.append(fill);
+    const ends = el("div", undefined, "ends");
+    ends.append(el("span", `Start ${fmt(start, 1)}`), el("span", `Ziel ${fmt(target, 1)} kg`));
+    nodes.push(track, ends);
+  }
+  nodes.push(el("p", trend === null || trend === undefined ? "Trend: noch zu wenig Werte"
+    : `Trend (2 Wochen): ${trend > 0 ? "+" : ""}${fmt(trend, 2)} kg/Woche (${fmt(state.summary.trend_pct_per_week, 2)} %)`, "label"));
+  card.replaceChildren(...nodes);
+}
+
+function renderCheckinList() {
   const shown = state.showAll ? state.checkins : state.checkins.slice(0, TABLE_ROWS);
-  const rows = shown.map((c) => [
-    c.checkin_date, fmt(c.weight_kg, 1),
-    c.weight_only ? `${fmt(c.bodyfat_pct, 1)}*` : fmt(c.bodyfat_pct, 1),
-    c.weight_only ? `${fmt(c.muscle_kg, 1)}*` : fmt(c.muscle_kg, 1),
-    fmt(c.ffm_kg, 1),
-    c.source === "intervals" ? "Garmin" : c.weight_only ? "nur Gewicht" : "manuell",
-  ]);
-  const table = makeTable(["Datum", "Gewicht kg", "KF %", "Muskel kg", "FFM kg", "Quelle"], rows);
-  table.id = "checkin-table";
-  $("checkin-table").replaceWith(table);
+  const items = shown.map((c) => {
+    const star = c.weight_only ? "*" : "";
+    const source = c.source === "intervals" ? "Garmin" : c.weight_only ? "nur Gewicht" : "manuell";
+    const name = el("span", shortDate(c.checkin_date, { day: "numeric", month: "short", year: "numeric" }), "name");
+    name.append(el("span", `KF ${fmt(c.bodyfat_pct, 1)}${star} % · Muskel ${fmt(c.muscle_kg, 1)}${star} kg · FFM ${fmt(c.ffm_kg, 1)} kg · ${source}`, "sub"));
+    const item = el("li");
+    item.append(name, el("span", `${fmt(c.weight_kg, 1)} kg`, "weight"));
+    return item;
+  });
+  $("checkin-list").replaceChildren(...items);
   $("checkin-more").hidden = state.checkins.length <= TABLE_ROWS;
   $("checkin-more").textContent = state.showAll ? "Weniger anzeigen" : `Alle anzeigen (${state.checkins.length})`;
 }
@@ -68,8 +111,10 @@ function renderCheckinTable() {
 async function loadCheckins() {
   const { data } = await api("GET", "/api/checkins");
   state.checkins = data || [];
-  renderCheckinTable();
+  renderCheckinList();
   renderChart();
+  renderHero();
+  markDone("checkin", thisWeek(state.checkins[0]?.checkin_date));
 }
 
 async function saveCheckin(event) {
@@ -87,11 +132,15 @@ async function saveCheckin(event) {
 async function loadSignals() {
   const { data } = await api("GET", "/api/signals");
   const rows = (data || []).slice(0, 8).map((s) => [
-    s.date, s.sleep, s.legs, s.hunger, s.back, s.effort, s.resting_hr ?? "–",
+    shortDate(s.date, { day: "numeric", month: "numeric" }), s.sleep, s.legs, s.hunger, s.back, s.effort, s.resting_hr ?? "–",
   ]);
-  const table = makeTable(["Datum", "Schlaf", "Beine", "Hunger", "Rücken", "Anstrengung", "Ruhe-HF"], rows);
+  const table = makeTable(["Datum", "Schlaf", "Beine", "Hunger", "Rücken", "Anstr.", "Ruhe-HF"], rows);
   table.id = "signals-table";
+  for (const row of [...table.rows].slice(1)) {
+    for (const cell of [...row.cells].slice(1, 6)) cell.className = `level-${cell.textContent}`;
+  }
   $("signals-table").replaceWith(table);
+  markDone("fragebogen", thisWeek(data?.[0]?.date));
 }
 
 function renderSignalQuestions() {
@@ -106,7 +155,7 @@ function renderSignalQuestions() {
       radio.value = level;
       radio.checked = level === 0;
       radio.addEventListener("change", () => { description.textContent = `${level}: ${text}`; });
-      const chip = el("label", undefined, "chip");
+      const chip = el("label", undefined, `chip level-${level}`);
       chip.title = text;
       chip.append(radio, ` ${level}`);
       group.append(chip);
@@ -141,43 +190,58 @@ async function loadReview() {
   }
   setMsg("review-msg", "");
   const s = data.summary;
+  state.summary = s;
   state.targetWeight = s.target_weight_kg ?? null;
-  document.querySelector('[data-tab="ftp"]').hidden = s.sport === "running";
+  const running = s.sport === "running";
+  document.querySelector('[data-tab="ftp"]').hidden = running;
   renderChart();
+  renderHero();
   const num = (v, d = 0, unit = "") => (v === null || v === undefined ? "–" : `${fmt(v, d)}${unit}`);
-  $("review-summary").replaceChildren(makeTable(["Kennzahl", "Wert"], [
-    ["Gewicht / Ziel", `${num(s.weight_kg, 1, " kg")} / ${num(s.target_weight_kg, 1, " kg")}`],
-    ["Trend (2 Wochen)", s.trend_kg_per_week === null ? "–" : `${num(s.trend_kg_per_week, 2, " kg")}/Woche (${num(s.trend_pct_per_week, 2, " %")})`],
-    ...(s.sport === "running" ? [] : [["FTP / W/kg", `${num(s.ftp_watts, 0, " W")} / ${num(s.watts_per_kg, 2)}`]]),
-    ["Defizit heute", num(s.deficit_kcal, 0, " kcal")],
-    ["Ø Energy Availability 7 Tage", num(s.energy_availability_avg, 1, " kcal/kg FFM")],
-  ]));
+  const tile = (value, label) => {
+    const node = el("div");
+    node.append(el("b", value), el("span", label));
+    return node;
+  };
+  $("review-tiles").replaceChildren(
+    ...(running ? [] : [tile(num(s.ftp_watts, 0, " W"), `FTP · ${num(s.watts_per_kg, 2)} W/kg`)]),
+    tile(num(s.deficit_kcal), "Defizit heute (kcal)"),
+    tile(num(s.energy_availability_avg, 1), "Ø EA 7 Tage (kcal/kg FFM)"));
+  $("ftp-hero").hidden = !s.ftp_watts;
+  $("ftp-hero").replaceChildren(el("p", "Aktuelle FTP", "label"), el("p", num(s.ftp_watts, 0, " W"), "big"),
+    el("p", num(s.watts_per_kg, 2, " W/kg"), "label"));
 
   const findings = data.findings.map((f) => {
     const box = el("div", undefined, `finding ${f.severity}`);
     box.append(el("strong", `${SEVERITY_LABEL[f.severity]}: ${f.title}`), el("p", f.detail), el("p", `Quelle: ${f.source}`, "source"));
+    const actions = el("div", undefined, "finding-actions");
     if (f.action) {
-      const accept = el("button", `Übernehmen: ${f.action.label}`);
+      box.append(el("p", `Vorschlag: ${f.action.label}`, "proposal"));
+      const accept = el("button", "Übernehmen", "primary");
       accept.addEventListener("click", () => decide(f.key, "accepted"));
-      box.append(accept);
+      actions.append(accept);
     }
     const dismiss = el("button", f.action ? "Verwerfen" : "Erledigt");
     dismiss.addEventListener("click", () => decide(f.key, "dismissed"));
-    box.append(dismiss);
+    actions.append(dismiss);
+    box.append(actions);
     return box;
   });
-  $("review-findings").replaceChildren(...(findings.length ? findings : [el("p", "Keine offenen Befunde.")]));
+  $("review-findings").replaceChildren(...(findings.length ? findings : [el("p", "Keine offenen Befunde.", "hint")]));
 
   const rows = data.adjustments.map((a) => {
-    const row = el("div");
+    const row = el("div", undefined, "adjustment");
     const period = a.end_date ? `${a.start_date} bis ${a.end_date}` : `ab ${a.start_date}`;
-    row.append(el("span", `${a.active ? "● aktiv" : "○ beendet"} · ${a.label} (${period}) `));
+    row.append(el("span", `${a.active ? "● aktiv" : "○ beendet"} · ${a.label} (${period})`));
     const undo = el("button", "Rückgängig");
     undo.addEventListener("click", () => undoAdjustment(a.id));
     row.append(undo);
     return row;
   });
-  $("review-adjustments").replaceChildren(...(rows.length ? rows : [el("p", "Keine Anpassungen.")]));
+  $("adjustments").hidden = !rows.length;
+  $("review-adjustments").replaceChildren(...rows);
+  // Sprung vom Banner (#review): erst jetzt steht der Inhalt darueber
+  if (!state.jumped && location.hash === "#review") $("review").scrollIntoView();
+  state.jumped = true;
 }
 
 async function decide(key, decision) {
@@ -199,7 +263,7 @@ $("signals-form").addEventListener("submit", saveSignals);
 $("chart-metric").addEventListener("change", renderChart);
 $("checkin-more").addEventListener("click", () => {
   state.showAll = !state.showAll;
-  renderCheckinTable();
+  renderCheckinList();
 });
 window.addEventListener("hashchange", showTab);
 

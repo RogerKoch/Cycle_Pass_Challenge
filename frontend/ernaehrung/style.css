@@ -9,11 +9,8 @@
 .legend .under { background: color-mix(in srgb, var(--warn) 30%, var(--card)); }
 .legend .empty { border-color: var(--line); }
 .legend .future { border-color: var(--muted); }
-/* Wochenuebersicht: Kennzahlen und ein Balken je Tag */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-.stats div { padding: 10px 6px; border-radius: var(--radius); background: var(--accent-soft); text-align: center; }
-.stats b { display: block; font: 700 1.3rem var(--font-head); color: var(--accent); }
-.stats span { color: var(--muted); font-size: 0.75rem; }
+#week-stats { margin-bottom: 10px; }
+/* Wochenuebersicht: ein Balken je Tag (Kennzahlen: .stats in shared.css) */
 #week-bars button.day-row { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) 6.2rem; align-items: center; gap: 8px; width: 100%; padding: 0 6px; border: 2px solid transparent; background: none; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #week-bars button.day-row.current { border-color: var(--accent); }
 .day-row .day { text-align: left; font-weight: 600; }

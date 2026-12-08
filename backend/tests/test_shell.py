@@ -80,3 +80,9 @@ def test_pages_with_rings_use_the_shared_charts(client, key):
 def test_day_pages_start_with_the_same_head_and_week_strip(key):
     html = (FRONTEND / PAGES[key]).read_text(encoding="utf-8")
     assert "page-head" in html and "shared/week-strip.js" in html
+
+
+def test_checkin_page_has_the_shared_page_head_and_short_tabs():
+    html = (FRONTEND / PAGES["checkins"]).read_text(encoding="utf-8")
+    assert "page-head" in html
+    assert re.findall(r'data-tab="\w+">([^<]+)<', html) == ["Woche", "FTP", "Kraft"]
