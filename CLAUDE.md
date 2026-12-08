@@ -90,4 +90,5 @@ Deutsch, kurz und direkt, tabellarisch/strukturiert statt Fliesstext.
 ## Doku
 
 - Stand & nächste Schritte: `docs/STATUS.md`
-- Entscheide: `docs/decisions/` · Specs: `docs/specs/`
+- Entscheide: `docs/decisions/` · Specs: `docs/specs/` · Audits: `docs/audits/`
+- Standards: core, security, ui, deploy-server (kogu-core, Prüfung mit `/kogu-core:audit`)
