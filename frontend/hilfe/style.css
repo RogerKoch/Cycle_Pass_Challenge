@@ -1,9 +1,16 @@
-.doc h1 { font-size: 1.4rem; }
-.doc h2 { margin-top: 2rem; border-bottom: 1px solid var(--line); padding-bottom: 0.25rem; }
-.doc h3 { margin: 1.5rem 0 0.25rem; }
+main { padding-top: 0; }
+.doc > p { color: var(--muted); font-size: 0.9rem; }
+.doc details { scroll-margin-top: 8px; }
+.doc a[id] { scroll-margin-top: 8px; }
+.doc h3 { margin: 1.5rem 0 0.25rem; font-size: 1rem; }
 .doc ul { padding-left: 1.2rem; }
 .doc li { margin: 0.2rem 0; }
-.doc table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.9rem; }
+.doc table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.85rem; }
 .doc th, .doc td { border: 1px solid var(--line); padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
 .doc th { background: var(--accent-soft); }
 .doc a { color: var(--accent); }
+.fold > summary { min-height: 40px; }
+
+/* Begriffe A-Z: schlanke Zeilen innerhalb der Karte */
+.fold.term { border-top: 1px solid var(--line); }
+.fold.term > summary { font-size: 1rem; padding: 6px 0; }
