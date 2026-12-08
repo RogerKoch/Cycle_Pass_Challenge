@@ -13,25 +13,8 @@
 .hero-title { font-size: 1.6rem; line-height: 1.2; }
 .hero-sub { margin: 4px 0; color: var(--muted); }
 .hero .hero-sub { color: var(--hero-muted); }
-.profile { display: flex; align-items: flex-end; gap: 3px; height: 56px; margin: 16px 0; }
-.profile span { min-width: 3px; border-radius: 4px; background: var(--hero-bar); }
-.profile span.work { background: var(--highlight); }
 .hero-action { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 14px; border-radius: var(--radius); font-weight: 700; text-decoration: none; background: var(--accent-soft); color: var(--accent); }
 .hero .hero-action { background: var(--highlight); color: var(--on-highlight); }
-
-/* Ernaehrung: Ring links, Makros rechts */
-.ring-row { display: flex; align-items: center; gap: 16px; margin: 8px 0; }
-.ring-row > div { flex: 1; min-width: 0; }
-.ring { width: 116px; height: 116px; flex: none; }
-.ring circle { fill: none; stroke-width: 11; stroke-linecap: round; }
-.ring .track { stroke: var(--line); }
-.ring .value { stroke: var(--accent); }
-.ring.over .value { stroke: var(--warn); }
-.ring text { text-anchor: middle; fill: var(--text); }
-.ring .big { font: 700 24px var(--font-head); }
-.ring .small { font-size: 11px; fill: var(--muted); }
-.ring-row .macro { grid-template-columns: 1fr auto; gap: 4px 8px; margin: 8px 0; }
-.ring-row .macro .bar { grid-column: 1 / -1; grid-row: 2; height: 6px; }
 
 /* Als Naechstes */
 #next-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

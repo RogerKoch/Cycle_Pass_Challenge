@@ -59,8 +59,8 @@ def _parse_portion(body: dict) -> tuple[str | None, float | None]:
     return label, grams
 
 
-def _recent_foods(limit: int) -> list[Food]:
-    """Zuletzt verwendete Lebensmittel (neuester Eintrag zuerst), ohne Duplikate."""
+def _recent_foods(limit: int) -> list[tuple[Food, float | None]]:
+    """Zuletzt verwendete Lebensmittel (neuester Eintrag zuerst) mit der zuletzt erfassten Menge."""
     last_used = (
         db.session.query(FoodLogEntry.food_id, func.max(FoodLogEntry.id).label("last_id"))
         .filter(FoodLogEntry.food_id.isnot(None))
@@ -68,7 +68,9 @@ def _recent_foods(limit: int) -> list[Food]:
         .subquery()
     )
     return (
-        Food.query.join(last_used, Food.id == last_used.c.food_id)
+        db.session.query(Food, FoodLogEntry.grams)
+        .join(last_used, Food.id == last_used.c.food_id)
+        .join(FoodLogEntry, FoodLogEntry.id == last_used.c.last_id)
         .order_by(last_used.c.last_id.desc())
         .limit(limit)
         .all()
@@ -79,7 +81,7 @@ def _recent_foods(limit: int) -> list[Food]:
 def search_foods():
     """Sucht Lebensmittel (?q=...&limit=20). Alle Woerter muessen vorkommen. Rangfolge: erstes Wort
     als ganzes Wort am Anfang ("Ei, ..."), dann Praefix, dann Wortanfang, dann Teiltreffer; innerhalb
-    gleicher Stufe haeufig genutzte zuerst. Ohne q: zuletzt verwendete Lebensmittel;
+    gleicher Stufe haeufig genutzte zuerst. Ohne q: zuletzt verwendete Lebensmittel (mit last_grams);
     `custom=1` beschraenkt auf eigene Lebensmittel (ohne q: alle alphabetisch)."""
     try:
         limit = min(max(int(request.args.get("limit", DEFAULT_LIMIT)), 1), MAX_LIMIT)
@@ -88,7 +90,7 @@ def search_foods():
     words = normalize_search(request.args.get("q", "")).split()
     custom_only = bool(request.args.get("custom"))
     if not words and not custom_only:
-        return jsonify([serialize_food(f) for f in _recent_foods(limit)]), 200
+        return jsonify([{**serialize_food(f), "last_grams": grams} for f, grams in _recent_foods(limit)]), 200
 
     query = Food.query.filter_by(source="custom") if custom_only else Food.query
     if not words:
