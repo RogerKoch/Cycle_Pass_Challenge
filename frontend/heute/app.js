@@ -24,7 +24,7 @@ async function api(path) {
   // relativ zur App-Wurzel aufloesen (Seite liegt direkt unter <praefix>/)
   const response = await fetch(path.replace(/^\//, ""));
   const data = await response.json().catch(() => ({}));
-  return { ok: response.ok, data };
+  return { ok: response.ok, status: response.status, data };
 }
 
 function localIso(date) {
@@ -213,7 +213,8 @@ async function load() {
     api(`/api/food-log/${iso}`),
   ]);
   if (!week.ok) {
-    $("page-msg").textContent = `${week.data.error || "Laden fehlgeschlagen"} – Profil anlegen unter Profil.`;
+    if (isMissingProfile(week)) return showProfileOnboarding(document.querySelector("main"), "profil/");
+    $("page-msg").textContent = week.data.error || "Laden fehlgeschlagen";
     return;
   }
   const day = week.data.days.find((d) => d.date === iso);

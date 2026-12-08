@@ -88,10 +88,14 @@ button {
 }
 button:not(.cell):not(.icon-btn):not(.date-label):hover:not(:disabled) { background: var(--accent-soft); }
 button:active:not(:disabled) { filter: brightness(0.94); }
-button.primary, button[type="submit"] {
+a.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px;
+  border-radius: var(--radius); border: 1px solid var(--border-strong); text-decoration: none;
+}
+button.primary, button[type="submit"], a.button.primary {
   background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600;
 }
-button.primary:hover:not(:disabled), button[type="submit"]:hover:not(:disabled) {
+button.primary:hover:not(:disabled), button[type="submit"]:hover:not(:disabled), a.button.primary:hover {
   background: color-mix(in srgb, var(--accent) 88%, #000);
 }
 button.danger, button[type="submit"].danger {

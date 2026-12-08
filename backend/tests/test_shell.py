@@ -127,3 +127,12 @@ def test_page_styles_use_color_tokens_instead_of_raw_values():
     raw = re.compile(r"#[0-9a-f]{3,8}\b|rgba?\(", re.IGNORECASE)
     styles = [p for p in FRONTEND.rglob("*.css") if p != FRONTEND / "shared" / "shared.css"]
     assert [p.name for p in styles if raw.search(p.read_text(encoding="utf-8"))] == []
+
+
+@pytest.mark.parametrize("key", ["heute", "training"])
+def test_missing_profile_shows_onboarding_instead_of_an_error(key):
+    html = (FRONTEND / PAGES[key]).read_text(encoding="utf-8")
+    script = (FRONTEND / key / "app.js").read_text(encoding="utf-8")
+    assert "shared/onboarding.js" in html
+    assert "showProfileOnboarding(" in script and "Profil anlegen unter Profil" not in script
+    assert "Profil unter Profil anlegen" not in script
