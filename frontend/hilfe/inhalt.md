@@ -1,10 +1,5 @@
-# Wie rechnet die App?
-
 Alle Werte, Abkürzungen und Formeln – kurz erklärt. Beispiele rechnen mit 49 Jahren, 173 cm, 74 kg,
 20 % Körperfett.
-
-**Inhalt:** [1 · So funktioniert die App](#ablauf) · [2 · Begriffe A–Z](#begriffe) · [3 · Rad](#rad) ·
-[4 · Kraft](#kraft) · [5 · Ernährung](#ernaehrung) · [6 · Check-in-Regeln](#regeln) · [7 · Quellen](#quellen)
 
 <a id="ablauf"></a>
 
@@ -27,7 +22,7 @@ Trainings aus Garmin (über intervals.icu) zählen als Ist-Werte: sie ersetzen d
 <a id="alltag"></a>
 
 ### Alltagsfaktor (Alltag/Beruf)
-- **Was:** wie viel du dich im Alltag bewegst – ohne Sport. Einstellbar im Profil.
+- **Was:** wie viel du dich im Alltag bewegst – ohne Sport. Einstellbar unter Profil → Training.
 - **Wozu:** Grundumsatz × Alltagsfaktor = Tagesbedarf ohne Training. Das Training rechnet die App separat dazu,
   darum hier **nicht** mitzählen.
 
@@ -249,7 +244,7 @@ Die Radeinheiten der nächsten 7 Tage landen automatisch als Workout in Zwift.
 - **FTP:** Vorgaben sind % FTP – Zwift rechnet mit seiner eigenen FTP. FTP in Zwift und intervals.icu gleich halten.
 - **%-Bereiche** (z. B. Sweet Spot 88–94 %) werden als Mittelwert vorgegeben (ERG-Modus).
 - Abgesagte Tage werden in intervals.icu wieder entfernt; erledigte Tage bleiben unverändert.
-- **Fallback:** In der Tagesansicht „⬇ Zwift-Workout (.zwo)“ herunterladen und nach
+- **Fallback:** In der Tagesansicht „Zwift-Workout laden (.zwo)“ antippen und die Datei nach
   `Dokumente\Zwift\Workouts\<Zwift-ID>\` kopieren (nur PC/Mac).
 
 ### Trainings-kcal
@@ -293,7 +288,7 @@ Die Kraftphase folgt der Rad-Phase (Tabelle [Phasen](#phasen)). Neue Übungen ko
 <a id="kraft-fokus"></a>
 
 ### Kraft-Fokus
-Im Profil wählbar. Der Fokus kommt **obendrauf** (ca. +10 min pro Einheit), der Rest bleibt wie geplant.
+Wählbar unter Profil → Training. Der Fokus kommt **obendrauf** (ca. +10 min pro Einheit), der Rest bleibt wie geplant.
 
 | Fokus | Krafteinheiten | Mobility |
 |---|---|---|
@@ -305,10 +300,11 @@ Im Profil wählbar. Der Fokus kommt **obendrauf** (ca. +10 min pro Einheit), der
 
 - **Beine schonen:** Der Bein-Fokus pausiert in Peak/Taper, in der Passsaison und solange „Beine platt“ aktiv ist –
   dann zählt das Radtraining.
+
 <a id="uebungen-tauschen"></a>
 
 ### Übungen tauschen
-Im Profil unter „Kraft-Material“ wählst du, was du hast: **Nur Körpergewicht**, **Einfache Bänder** oder **NEOLYMP-Set**. Jedes Profil hat seine eigenen Übungen (z. B. Brustpresse und Rudern mit Bänderstange statt Liegestütz und Tischrudern, mit Fotos aus dem NEOLYMP-Plan). Core-Übungen bleiben immer Körpergewicht. Danach lassen sich einzelne Übungen durch Alternativen ersetzen. Sätze, Pause und Phasenfenster bleiben wie beim Original.
+Unter Profil → Training → „Kraft-Material“ wählst du, was du hast: **Nur Körpergewicht**, **Einfache Bänder** oder **NEOLYMP-Set**. Jedes Profil hat seine eigenen Übungen (z. B. Brustpresse und Rudern mit Bänderstange statt Liegestütz und Tischrudern, mit Fotos aus dem NEOLYMP-Plan). Core-Übungen bleiben immer Körpergewicht. Danach lassen sich einzelne Übungen durch Alternativen ersetzen. Sätze, Pause und Phasenfenster bleiben wie beim Original.
 
 - **Pro Übung** im Training („Übung tauschen“): Alternative wählen oder zurück zum Original.
 - Ein Tausch gilt **dauerhaft**, bis du ihn wieder änderst – nicht nur für einen Tag. Beim Wechsel des Material-Profils werden alle Tausche zurückgesetzt.
@@ -317,7 +313,7 @@ Im Profil unter „Kraft-Material“ wählst du, was du hast: **Nur Körpergewic
 <a id="kraft-benchmark"></a>
 
 ### Kraft-Benchmark
-Kurzer Test (ca. 10 min) unter Check-ins erfassen – Standard alle 4 Wochen, im Profil auf 2–8 Wochen einstellbar.
+Kurzer Test (ca. 10 min) unter Check-in → Kraft erfassen – Standard alle 4 Wochen, unter Profil → Training auf 2–8 Wochen einstellbar.
 Ist er fällig, erinnert das Check-in-Review. Teiltests sind erlaubt; es zählt der neueste Wert je Test.
 
 | Test | So testen | Was die App daraus macht |
@@ -387,7 +383,7 @@ Protein richtet sich nach der FFM, damit es beim Abnehmen nicht mitsinkt.
 
 Im Ernährungs-Tagebuch zeigt jede Mahlzeit Ist / Soll (kcal, Protein, KH und Fett) aus dieser Tabelle, in derselben Reihenfolge.
 
-**Training nach der Arbeit:** Im Profil lassen sich die Wochentage markieren (Standard Di–Fr), an denen du nach der Arbeit und vor dem Abendessen trainierst. An solchen Tagen mit Training entfällt Snack 2: Snack 1 ist das Pre-Workout am Nachmittag, das Abendessen die Post-Workout-Mahlzeit (kcal und Protein von Snack 2 wandern ins Abendessen). Das Tagesziel bleibt gleich.
+**Training nach der Arbeit:** Unter Profil → Training lassen sich die Wochentage markieren (Standard Di–Fr), an denen du nach der Arbeit und vor dem Abendessen trainierst. An solchen Tagen mit Training entfällt Snack 2: Snack 1 ist das Pre-Workout am Nachmittag, das Abendessen die Post-Workout-Mahlzeit (kcal und Protein von Snack 2 wandern ins Abendessen). Das Tagesziel bleibt gleich.
 
 <a id="tagesablauf"></a>
 
@@ -410,7 +406,7 @@ Sind im Profil die **Basis-Tageswerte** (kcal, Eiweiss, KH, Fett) eingetragen, z
 - **Training am Vormittag (10:00):** Der Vormittags-Snack entfällt, seine kcal gehen ins Mittagessen. Der Post-Shake ist eine eigene Mahlzeit direkt nach dem Training, das Mittagessen folgt frühestens 45 min später.
 - **Max. kcal pro Mahlzeit (Profil, Standard 800):** Ist eine Mahlzeit grösser, wird der Rest anteilig auf andere Mahlzeiten verteilt (zuerst die späteren). Tagesziel und Makros bleiben gleich. Leer lassen = kein Limit.
 - Rad und Kraft laufen im selben Block (Rad, dann Kraft); Pre/Post gibt es einmal pro Tag.
-- Die Wochenübersicht im Ernährungs-Tagebuch bewertet jeden Slot gegen diese Mengen. Toleranz: bis +10 % bei kcal, KH und Fett.
+- **Wochenreview** (Essen → Woche, die 7 Tage vor dem gewählten Tag): vergleicht jede Mahlzeit gegen diese Mengen. Hinweise gibt es unter anderem über 110 % (kcal, KH) und unter 90 % (kcal, Eiweiss, Fett).
 
 <a id="fueling"></a>
 

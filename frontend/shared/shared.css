@@ -208,7 +208,9 @@ dialog.sheet.full-screen .sheet-head { background: var(--bg); }
 }
 
 @media (min-width: 900px) {
-  body[data-nav] { padding-left: 208px; }
+  /* Spalte in Fensterhoehe: die Leiste unten (Training, Profil) bleibt auch bei kurzem Inhalt am Rand */
+  body[data-nav] { padding-left: 208px; display: flex; flex-direction: column; min-height: 100vh; }
+  body[data-nav] > main { flex: 1 0 auto; width: 100%; }
   body[data-nav] main { max-width: 880px; }
   body[data-nav] .topbar { padding-inline: max(8px, calc((100% - 880px) / 2 + 8px)); }
   .nav {
@@ -315,3 +317,10 @@ button.highlight, button.highlight:not(.cell):not(.icon-btn):not(.date-label):ho
 .stats div { padding: 10px 6px; border-radius: var(--radius); background: var(--accent-soft); text-align: center; }
 .stats b { display: block; font: 700 1.3rem var(--font-head); color: var(--accent); }
 .stats span { display: block; color: var(--muted); font-size: 0.75rem; }
+
+/* Eingeklappte Karten */
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0; color: var(--text); font: 700 1.15rem var(--font-head); list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > span:first-child { flex: 1; }
+.fold > summary::after { content: "▾"; color: var(--muted); }
+.fold[open] > summary::after { content: "▴"; }

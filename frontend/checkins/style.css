@@ -1,9 +1,6 @@
 /* Ergaenzt shared/shared.css und shared/forms.css */
 main { padding-top: 0; }
 .block-title { margin: 16px 0 4px; }
-.big-card { background: var(--hero); color: #fff; padding: 20px; }
-.big-card .label { margin: 0; color: var(--hero-muted); font-size: 0.85rem; }
-.big-card .big { margin: 2px 0 10px; font: 700 2.8rem/1.1 var(--font-head); }
 .progress { height: 10px; border-radius: 5px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
 .progress span { display: block; height: 100%; border-radius: 5px; background: var(--highlight); }
 .ends { display: flex; justify-content: space-between; margin: 4px 0 10px; color: var(--hero-muted); font-size: 0.8rem; }
@@ -22,12 +19,7 @@ main { padding-top: 0; }
 .adjustment:last-child { border-bottom: 0; }
 .adjustment button { flex: none; }
 
-/* Eingeklappte Karten; diese Woche erfasst = Haken */
-.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0; color: var(--text); font: 700 1.15rem var(--font-head); list-style: none; }
-.fold > summary::-webkit-details-marker { display: none; }
-.fold > summary > span:first-child { flex: 1; }
-.fold > summary::after { content: "▾"; color: var(--muted); }
-.fold[open] > summary::after { content: "▴"; }
+/* Diese Woche erfasst = Haken */
 .check-mark { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-size: 0.9rem; }
 
 /* Gewicht erfassen */

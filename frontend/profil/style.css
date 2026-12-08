@@ -1,0 +1,26 @@
+/* Ergaenzt shared/shared.css und shared/forms.css */
+main { padding-top: 0; }
+#profile-tiles { margin: 12px 0; }
+#profile-form { display: block; margin: 0; }
+.fold > summary small { display: block; color: var(--muted); font: 400 0.85rem system-ui, -apple-system, "Segoe UI", sans-serif; }
+.fold > summary small:empty { display: none; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; margin-top: 12px; }
+.grid2 .full { grid-column: 1 / -1; }
+
+/* Leiste unten wie beim Training */
+#save-bar { position: sticky; bottom: 0; flex: none; padding: 8px 16px; background: var(--bg); border-top: 1px solid var(--line); }
+#save-bar[hidden] { display: none; }
+#save-bar .msg:empty { display: none; }
+#save-bar button { display: block; width: 100%; max-width: 560px; min-height: 48px; margin: 0 auto; }
+
+/* Messwerte */
+#baseline-view ul { list-style: none; margin: 0; padding: 0; }
+#baseline-view li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+#baseline-view li:last-child { border-bottom: 0; }
+#baseline-view .name { flex: 1; min-width: 0; }
+#baseline-view .sub { display: block; color: var(--muted); font-size: 0.75rem; }
+#baseline-view input { width: 5.5rem; text-align: right; }
+#baseline-view button { flex: none; }
+
+#today-result td:not(:first-child) { white-space: nowrap; }
+#reset-form button { white-space: nowrap; }
