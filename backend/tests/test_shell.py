@@ -153,3 +153,9 @@ def test_service_worker_never_caches_writes_or_login():
     sw = (FRONTEND / "heute" / "sw.js").read_text(encoding="utf-8")
     assert 'request.method === "GET"' in sw
     assert "(login|logout)" in sw
+
+
+def test_no_script_is_loaded_from_a_cdn(client):
+    sources = [p for p in FRONTEND.rglob("*") if p.suffix in {".js", ".html"} and "vendor" not in p.parts]
+    assert [p.name for p in sources if "cdn." in p.read_text(encoding="utf-8")] == []
+    assert client.get("/shared/vendor/zxing-browser.min.js").status_code == 200

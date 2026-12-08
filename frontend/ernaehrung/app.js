@@ -25,7 +25,7 @@ const PHASE_NAMES = {
   peak_taper: "Peak/Taper",
   passsaison: "Passsaison",
 };
-const ZXING_URL = "https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js";
+const ZXING_URL = "../shared/vendor/zxing-browser.min.js"; // erst beim Scannen geladen (~440 KB)
 
 const state = {
   date: localIso(new Date()),
