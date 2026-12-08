@@ -15,21 +15,25 @@
 <body data-nav="training">
   <script src="../shared/nav.js" defer></script>
   <script src="../shared/inputs.js"></script>
-  <header class="topbar">
-    <button id="prev-day" class="icon-btn" aria-label="Vorheriger Tag">‹</button>
-    <button id="date-label" class="date-label" aria-label="Zu heute springen"></button>
-    <button id="next-day" class="icon-btn" aria-label="Nächster Tag">›</button>
+  <header class="topbar page-head with-nav">
+    <div class="titles">
+      <p class="kicker" id="date-label"></p>
+      <h1><button type="button" id="today-btn" class="date-label" aria-label="Training, zu heute springen">Training</button></h1>
+    </div>
     <button id="sync-icu" class="icon-btn" aria-label="Mit intervals.icu abgleichen" title="Mit intervals.icu abgleichen">⟳</button>
+    <button id="prev-day" class="icon-btn" aria-label="Vorheriger Tag">‹</button>
+    <button id="next-day" class="icon-btn" aria-label="Nächster Tag">›</button>
   </header>
 
   <main>
     <p class="msg" id="page-msg"></p>
-    <a id="review-banner" class="card banner" href="../checkins/#review" hidden></a>
+    <div id="strip"></div>
     <nav class="seg" id="view-seg" aria-label="Ansicht">
       <a href="#tag" data-view="tag">Tag</a>
       <a href="#woche" data-view="woche">Woche</a>
       <a href="#monat" data-view="monat">Monat</a>
     </nav>
+    <a id="review-banner" class="card banner" href="../checkins/#review" hidden></a>
 
     <div class="cal-layout" id="cal-layout">
     <div class="cal-side">
@@ -70,6 +74,30 @@
     </section>
 
   </main>
+
+  <!-- Aktionen zum gewaehlten Tag: klebt ueber der Tab-Leiste -->
+  <div id="day-bar" hidden></div>
+
+  <!-- Weitere Aktionen -->
+  <dialog id="day-more-dialog" class="sheet">
+    <div class="sheet-head">
+      <button class="icon-btn" data-close aria-label="Schliessen">✕</button>
+      <h2>Weitere Aktionen</h2>
+    </div>
+    <div id="day-more-body"></div>
+  </dialog>
+
+  <!-- Kraft: Fokus-Modus -->
+  <dialog id="focus-dialog" class="sheet full-screen">
+    <div class="sheet-head">
+      <button class="icon-btn" data-close aria-label="Schliessen">✕</button>
+      <div>
+        <p class="kicker" id="focus-kicker"></p>
+        <h2 id="focus-title"></h2>
+      </div>
+    </div>
+    <div id="focus-body"></div>
+  </dialog>
 
   <!-- Einheit anpassen -->
   <dialog id="plan-dialog" class="sheet">
@@ -165,6 +193,8 @@
     <div id="event-prep-body"></div>
   </dialog>
 
+  <script src="../shared/charts.js"></script>
+  <script src="../shared/week-strip.js"></script>
   <script src="../shared/day-comment.js"></script>
   <script src="app.js"></script>
 </body>

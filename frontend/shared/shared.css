@@ -72,7 +72,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .date-label { flex: 1; background: none; border: 0; font-size: 1.3rem; font-weight: 700; color: var(--text); }
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 /* Buttons: Standard = Nebenaktion (Outline); Hauptaktion = .primary und explizite Submit-Buttons (gefuellt);
    Gefahr = .danger (rote Outline). Flache Sonderformen: .icon-btn, .date-label, .cell. */
 button {
@@ -101,7 +101,7 @@ button.danger:hover:not(:disabled), button[type="submit"].danger:hover:not(:disa
 }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 .icon-btn { min-width: 44px; padding: 0; font-size: 1.4rem; background: none; border: 0; }
-input, select {
+input, select, textarea {
   width: 100%; min-height: 44px; padding: 8px 10px;
   border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--card);
 }
@@ -120,6 +120,8 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; col
 details summary { color: var(--accent); cursor: pointer; padding: 8px 0; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 4px 0; }
 .msg { color: var(--danger); font-size: 0.9rem; min-height: 1.2em; margin: 4px 0; }
+/* leere Meldungen brauchen oben auf der Seite keinen Platz (Wochenleiste auf allen Seiten gleich hoch) */
+#page-msg:empty, #summary-msg:empty { display: none; }
 .footer { color: var(--muted); font-size: 0.8rem; text-align: center; margin-top: 24px; }
 
 /* Summen */
@@ -154,12 +156,12 @@ dialog.sheet {
   border: 0; border-radius: 24px 24px 0 0; background: var(--card); color: var(--text); overflow-y: auto;
 }
 dialog.sheet::backdrop { background: rgb(0 0 0 / 0.45); }
-#search-dialog { height: 92dvh; }
+dialog.sheet.full-screen { height: 100dvh; max-height: 100dvh; border-radius: 0; background: var(--bg); padding-top: calc(8px + env(safe-area-inset-top)); }
+dialog.sheet.full-screen .sheet-head { background: var(--bg); }
 .sheet-head { display: flex; align-items: center; gap: 4px; position: sticky; top: -8px; background: var(--card); padding: 4px 0; z-index: 1; }
 .unit { padding-bottom: 12px; color: var(--muted); }
 .preview { font-weight: 600; margin: 8px 0; }
 .actions { margin-top: 16px; }
-#scan-video { width: 100%; max-height: 50dvh; border-radius: 12px; background: #000; object-fit: cover; }
 .info { text-decoration: none; margin-left: 0.2em; }
 
 /* App-Shell: Navigation (Sidebar ab 900px, darunter Tab-Leiste unten) */
@@ -206,7 +208,9 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.45); }
 }
 
 @media (min-width: 900px) {
-  body[data-nav] { padding-left: 208px; }
+  /* Spalte in Fensterhoehe: die Leiste unten (Training, Profil) bleibt auch bei kurzem Inhalt am Rand */
+  body[data-nav] { padding-left: 208px; display: flex; flex-direction: column; min-height: 100vh; }
+  body[data-nav] > main { flex: 1 0 auto; width: 100%; }
   body[data-nav] main { max-width: 880px; }
   body[data-nav] .topbar { padding-inline: max(8px, calc((100% - 880px) / 2 + 8px)); }
   .nav {
@@ -262,6 +266,14 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.45); }
 .page-head { margin: 16px 0 8px; }
 .page-head .kicker { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .page-head h1 { margin: 2px 0 0; }
+/* mit Pfeilen: Titel links, Tag/Woche/Monat vor und zurueck rechts */
+.topbar.page-head { margin: 0; gap: 4px; padding-top: calc(12px + env(safe-area-inset-top)); padding-inline: 16px; }
+.page-head.with-nav .titles { flex: 1; min-width: 0; }
+.page-head.with-nav .date-label { padding: 0; min-height: 0; font-size: inherit; }
+.page-head.with-nav .icon-btn { background: var(--card); border-radius: var(--radius); }
+button.highlight, button.highlight:not(.cell):not(.icon-btn):not(.date-label):hover {
+  background: var(--highlight); border-color: var(--highlight); color: var(--on-highlight); font-weight: 700;
+}
 
 /* Wochenleiste (shared/week-strip.js) */
 .week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0 12px; }
@@ -278,3 +290,37 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.45); }
 .week-strip a.skipped .dom { text-decoration: line-through; }
 .week-strip a[aria-current="date"] { border-color: var(--accent); }
 .week-strip a.today { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+/* Intensitaetsprofil (shared/charts.js), auf der blauen Heute-Karte und auf weissen Karten */
+.profile { display: flex; align-items: flex-end; gap: 3px; height: 56px; margin: 16px 0; }
+.profile span { min-width: 3px; border-radius: 4px; background: var(--border-strong); }
+.profile span.work { background: var(--accent); }
+.hero .profile span { background: var(--hero-bar); }
+.hero .profile span.work { background: var(--highlight); }
+
+/* Ernaehrung: Ring links, Makros rechts */
+.ring-row { display: flex; align-items: center; gap: 16px; margin: 8px 0; }
+.ring-row > div { flex: 1; min-width: 0; }
+.ring { width: 116px; height: 116px; flex: none; }
+.ring circle { fill: none; stroke-width: 11; stroke-linecap: round; }
+.ring .track { stroke: var(--line); }
+.ring .value { stroke: var(--accent); }
+.ring.over .value { stroke: var(--warn); }
+.ring text { text-anchor: middle; fill: var(--text); }
+.ring .big { font: 700 24px var(--font-head); }
+.ring .small { font-size: 11px; fill: var(--muted); }
+.ring-row .macro { grid-template-columns: 1fr auto; gap: 4px 8px; margin: 8px 0; }
+.ring-row .macro .bar { grid-column: 1 / -1; grid-row: 2; height: 6px; }
+
+/* Kennzahl-Kacheln (Essen-Woche, Check-in) */
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.stats div { padding: 10px 6px; border-radius: var(--radius); background: var(--accent-soft); text-align: center; }
+.stats b { display: block; font: 700 1.3rem var(--font-head); color: var(--accent); }
+.stats span { display: block; color: var(--muted); font-size: 0.75rem; }
+
+/* Eingeklappte Karten */
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0; color: var(--text); font: 700 1.15rem var(--font-head); list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > span:first-child { flex: 1; }
+.fold > summary::after { content: "▾"; color: var(--muted); }
+.fold[open] > summary::after { content: "▴"; }

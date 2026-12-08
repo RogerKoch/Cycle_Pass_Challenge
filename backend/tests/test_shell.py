@@ -68,3 +68,43 @@ def test_no_old_green_brand_colors_remain():
 def test_today_page_uses_the_shared_week_strip(client):
     assert client.get("/shared/week-strip.js").status_code == 200
     assert "shared/week-strip.js" in (FRONTEND / PAGES["heute"]).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("key", ["heute", "ernaehrung", "training"])
+def test_pages_with_rings_use_the_shared_charts(client, key):
+    assert client.get("/shared/charts.js").status_code == 200
+    assert "shared/charts.js" in (FRONTEND / PAGES[key]).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("key", ["ernaehrung", "training"])
+def test_day_pages_start_with_the_same_head_and_week_strip(key):
+    html = (FRONTEND / PAGES[key]).read_text(encoding="utf-8")
+    assert "page-head" in html and "shared/week-strip.js" in html
+
+
+def test_checkin_page_has_the_shared_page_head_and_short_tabs():
+    html = (FRONTEND / PAGES["checkins"]).read_text(encoding="utf-8")
+    assert "page-head" in html
+    assert re.findall(r'data-tab="\w+">([^<]+)<', html) == ["Woche", "FTP", "Kraft"]
+
+
+def test_profile_page_has_the_shared_page_head_and_collapsed_cards():
+    html = (FRONTEND / PAGES["profil"]).read_text(encoding="utf-8")
+    assert "page-head" in html
+    titles = re.findall(r'<summary><span>([^<]+)<', html)
+    assert titles == ["Persönliches", "Ziel", "Training", "Basis-Tageswerte", "Messwerte", "Testwerte",
+                      "Tagesberechnung", "Zurücksetzen"]
+    assert html.index('id="today"') < html.index('id="intervals"') < html.index('id="reset"')
+
+
+def test_help_page_has_the_shared_page_head():
+    assert "page-head" in (FRONTEND / PAGES["hilfe"]).read_text(encoding="utf-8")
+
+
+def test_every_help_link_points_to_an_existing_anchor():
+    anchors = set(re.findall(r'<a id="([\w-]+)">', (FRONTEND / "hilfe" / "inhalt.md").read_text(encoding="utf-8")))
+    sources = [p for p in FRONTEND.rglob("*") if p.suffix in {".js", ".html", ".md"}]
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sources)
+    linked = set(re.findall(r'hilfe/#([\w-]+)', text)) | set(re.findall(r'infoLink\("([\w-]+)"\)', text))
+    linked |= set(re.findall(r'\]\(#([\w-]+)\)', (FRONTEND / "hilfe" / "inhalt.md").read_text(encoding="utf-8")))
+    assert linked - anchors == set()

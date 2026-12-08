@@ -7,6 +7,58 @@ const GOAL_MODES = {
   weight: { label: "Zielgewicht (kg)", placeholder: "68", field: "target_weight_kg" },
 };
 
+const FORM_CARDS = ["personal", "goal-card", "training", "base"];
+
+const tiles = { kcal: null, rmr: null, ftp: null, wkg: null, running: false };
+
+const shown = (value, digits = 0, unit = "") => (value === null || value === undefined ? "–" : `${fmt(value, digits)}${unit}`);
+
+function renderTiles() {
+  const tile = (value, label) => {
+    const node = el("div");
+    node.append(el("b", value), el("span", label));
+    return node;
+  };
+  $("profile-tiles").replaceChildren(
+    tile(shown(tiles.kcal), "kcal-Ziel heute"),
+    tile(shown(tiles.rmr), "Ruheumsatz (kcal)"),
+    ...(tiles.running ? [] : [tile(shown(tiles.ftp, 0, " W"), `FTP · ${shown(tiles.wkg, 2)} W/kg`)]));
+}
+
+async function loadFtpTile() {
+  const { ok, data } = await api("GET", "/api/review");
+  tiles.ftp = ok ? data.summary.ftp_watts : null;
+  tiles.wkg = ok ? data.summary.watts_per_kg : null;
+  renderTiles();
+}
+
+// Kopf, Zielkarte und die Zeile unter jedem Kartentitel
+function renderSummary(data) {
+  const start = new Date(`${data.program_start_date}T12:00:00`)
+    .toLocaleDateString("de-CH", { day: "numeric", month: "short", year: "numeric" });
+  $("kicker").textContent = `Programmstart ${start}`;
+
+  const byId = (options, id) => options.find((o) => o.id === id)?.label ?? "–";
+  const byWeight = data.target_weight_kg !== null;
+  const goal = byWeight ? shown(data.target_weight_kg, 1, " kg") : shown(data.target_bodyfat_pct, 1, " %");
+  const goalName = byWeight ? "Zielgewicht" : "Ziel-Körperfett";
+  const hasGoal = byWeight || data.target_bodyfat_pct !== null;
+  $("goal-hero").hidden = !hasGoal;
+  $("goal-hero").replaceChildren(el("p", goalName, "label"), el("p", goal, "big"),
+    el("p", `${data.age} Jahre · ${data.height_cm} cm`, "label"));
+
+  $("sum-personal").textContent = `${data.age} Jahre · ${data.height_cm} cm · ${byId(data.sex_options, data.sex)}`;
+  $("sum-goal").textContent = hasGoal ? `${goalName} ${goal}` : "Noch offen";
+  $("sum-training").textContent = [
+    byId(data.sport_options, data.sport),
+    byId(data.activity_levels, data.activity_level),
+    `Ruhetag ${byId(data.weekday_options, data.rest_weekday)}`,
+    ...(data.strength_focus === "none" ? [] : [byId(data.focus_options, data.strength_focus)]),
+  ].join(" · ");
+  const fixed = ["base_kcal", "base_protein_g", "base_carbs_g", "base_fat_g"].every((key) => data[key] !== null);
+  $("sum-base").textContent = fixed ? `${data.base_kcal} kcal fest` : "Formelberechnung";
+}
+
 function setGoalMode(mode) {
   const form = $("profile-form");
   form.elements.goal_mode.value = mode;
@@ -82,19 +134,22 @@ async function loadProfile() {
   $("evening-days").replaceChildren(
     $("evening-days").querySelector("legend"),
     ...checkboxLabels(data.weekday_options, current.evening_training_days));
+  tiles.running = ok && data.sport === "running";
+  renderTiles();
+  if (!ok) $("goal-hero").hidden = true;
   if (ok) {
-    const level = data.activity_levels.find((l) => l.id === data.activity_level);
-    const focus = data.focus_options.find((f) => f.id === data.strength_focus);
     $("ftp-heading").hidden = $("ftp-box").hidden = data.sport === "running";
-    $("profile-view").textContent =
-      `Alter ${data.age}, Grösse ${data.height_cm} cm, Programmstart ${data.program_start_date}, Alltag ${level.label} (× ${level.factor}), Kraft-Fokus ${focus.label}`;
+    renderSummary(data);
     for (const key of ["age", "height_cm", "program_start_date", "activity_level", "sex", "sport", "strength_focus", "benchmark_interval_weeks"]) {
       form.elements[key].value = data[key];
     }
     for (const key of BASE_FIELDS) form.elements[key].value = data[key] ?? "";
   } else {
-    $("profile-view").textContent = "Noch kein Profil angelegt.";
+    $("kicker").textContent = "Noch kein Profil";
+    for (const id of ["sum-personal", "sum-goal", "sum-training", "sum-base"]) $(id).textContent = "";
+    for (const id of FORM_CARDS) $(id).open = true; // neues Profil: alles ausfuellbar
   }
+  $("save-bar").hidden = ok;
   const weightGoal = ok && data.target_weight_kg !== null;
   setGoalMode(weightGoal ? "weight" : "bodyfat");
   const goal = weightGoal ? data.target_weight_kg : ok ? data.target_bodyfat_pct : null;
@@ -117,7 +172,7 @@ async function saveProfile(event) {
   body.evening_training_days = [...form.querySelectorAll("#evening-days input:checked")].map((box) => Number(box.value));
   const { ok, data } = await api(method, "/api/profile", body);
   setMsg("profile-msg", ok ? "" : data.error);
-  if (ok) await Promise.all([loadProfile(), loadBaseline(), loadToday()]);
+  if (ok) await Promise.all([loadProfile(), loadBaseline(), loadToday(), loadFtpTile()]);
 }
 
 const BASELINE_LABELS = {
@@ -146,6 +201,8 @@ async function loadBaseline() {
   const { ok, data } = await api("GET", "/api/baseline");
   const view = $("baseline-view");
   if (!ok) {
+    tiles.rmr = null;
+    renderTiles();
     view.textContent = data.error || "Messwerte nicht verfügbar.";
     return;
   }
@@ -158,16 +215,19 @@ async function loadBaseline() {
     link.href = "../checkins/";
     hint.replaceChildren("Initialer Check-in fehlt: Schätzwerte entstehen aus dem ersten Check-in. ", link);
   }
-  const table = document.createElement("table");
-  const head = table.insertRow();
-  for (const title of ["Feld", "Wert", "Quelle", ""]) head.append(el("th", title));
+  tiles.rmr = data.fields.rmr_kcal.value;
+  renderTiles();
+  const list = el("ul");
+  const nameCell = (label, source) => {
+    const name = el("span", label, "name");
+    name.append(el("span", source, "sub"));
+    return name;
+  };
   const names = [...Object.keys(BASELINE_LABELS), ...Object.keys(data.fields)];
   for (const name of new Set(names)) {
     const f = data.fields[name];
     if (!f) continue;
     const [label, digits] = BASELINE_LABELS[name] || [name, 1];
-    const row = table.insertRow();
-    row.insertCell().textContent = label;
     const input = el("input");
     input.type = "number";
     input.step = "any";
@@ -175,25 +235,25 @@ async function loadBaseline() {
     input.value = f.value === null ? "" : fmt(f.value, digits);
     input.placeholder = "–";
     input.setAttribute("aria-label", label);
-    row.insertCell().append(input);
-    row.insertCell().textContent = f.source ? SOURCE_LABEL[f.source] : "–";
-    const save = el("button", "Speichern");
+    const save = el("button", "Speichern", "primary");
     save.type = "button";
+    save.hidden = true;
+    input.addEventListener("input", () => { save.hidden = false; });
     save.addEventListener("click", () => saveBaselineField(name, input));
-    row.insertCell().append(save);
+    const item = el("li");
+    item.append(nameCell(label, f.source ? SOURCE_LABEL[f.source] : "–"), input, save);
+    list.append(item);
   }
   const derived = [
-    ["Verhältnis RMR (abgeleitet)", data.derived.rmr_ratio === null ? "–" : fmt(data.derived.rmr_ratio, 2)],
-    ["Zielgewicht (abgeleitet)", data.derived.target_weight_kg === null ? "–" : `${fmt(data.derived.target_weight_kg, 1)} kg`],
+    ["Verhältnis RMR (abgeleitet)", shown(data.derived.rmr_ratio, 2)],
+    ["Zielgewicht (abgeleitet)", shown(data.derived.target_weight_kg, 1, " kg")],
   ];
   for (const [label, value] of derived) {
-    const row = table.insertRow();
-    row.insertCell().textContent = label;
-    row.insertCell().textContent = value;
-    row.insertCell().textContent = "berechnet";
-    row.insertCell();
+    const item = el("li");
+    item.append(nameCell(label, "berechnet"), el("b", value));
+    list.append(item);
   }
-  view.replaceChildren(table);
+  view.replaceChildren(list);
 }
 
 function renderToday(plan) {
@@ -259,7 +319,7 @@ function renderToday(plan) {
     return;
   }
   const rows = plan.zones.zones.map((z) => [
-    z.zone_id,
+    z.zone_id.replace(/_/g, " "),
     z.pct_ftp_max === null ? `>${z.pct_ftp_min}%` : `${z.pct_ftp_min}–${z.pct_ftp_max}%`,
     z.watts_max === null ? `>${z.watts_min} W` : `${z.watts_min}–${z.watts_max} W`,
   ]);
@@ -272,11 +332,18 @@ function renderToday(plan) {
 async function loadToday() {
   const { ok, data } = await api("GET", "/api/plan/today");
   setMsg("today-msg", ok ? "" : data.error);
+  tiles.kcal = ok ? data.nutrition.target_kcal : null;
+  renderTiles();
   if (ok) renderToday(data);
   else $("today-result").replaceChildren();
 }
 
 $("profile-form").addEventListener("submit", saveProfile);
+for (const type of ["input", "change"]) {
+  $("profile-form").addEventListener(type, () => { $("save-bar").hidden = false; });
+}
+// Pflichtfeld in einer zugeklappten Karte: aufklappen, damit der Browser es zeigen kann
+$("profile-form").addEventListener("invalid", (event) => { event.target.closest("details").open = true; }, true);
 $("today-refresh").addEventListener("click", loadToday);
 for (const radio of $("profile-form").elements.goal_mode) {
   radio.addEventListener("change", () => setGoalMode(radio.value));
@@ -289,6 +356,7 @@ function loadAll() {
   loadProfile();
   loadBaseline();
   loadToday();
+  loadFtpTile();
   mountFtp($("ftp-box"), startwerte);
   mountBenchmark($("benchmark-box"), startwerte);
 }

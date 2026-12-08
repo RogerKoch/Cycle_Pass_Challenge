@@ -8,69 +8,87 @@
   <title>Check-ins</title>
   <link rel="stylesheet" href="../shared/shared.css">
   <link rel="stylesheet" href="../shared/forms.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body data-nav="checkins">
   <script src="../shared/nav.js" defer></script>
   <script src="../shared/inputs.js"></script>
   <main>
+    <header class="page-head">
+      <p class="kicker" id="kicker"></p>
+      <h1>Check-in</h1>
+    </header>
     <nav class="seg" aria-label="Bereich">
-      <a href="#woechentlich" data-tab="woechentlich">Wöchentlich</a>
+      <a href="#woechentlich" data-tab="woechentlich">Woche</a>
       <a href="#ftp" data-tab="ftp">FTP</a>
-      <a href="#benchmark" data-tab="benchmark">Kraft-Benchmark</a>
+      <a href="#benchmark" data-tab="benchmark">Kraft</a>
     </nav>
 
     <div id="woechentlich" class="tab" hidden>
-      <section id="review">
-        <h2>Check-in-Review <a class="info" href="../hilfe/#regeln" aria-label="Erklärung">ⓘ</a></h2>
-        <div id="review-summary"></div>
+      <section id="weight-hero" class="big-card" hidden></section>
+      <div class="stats" id="review-tiles"></div>
+
+      <div id="review">
+        <h2 class="block-title">Hinweise <a class="info" href="../hilfe/#regeln" aria-label="Erklärung">ⓘ</a></h2>
         <div id="review-findings"></div>
-        <h3>Anpassungen</h3>
-        <div id="review-adjustments"></div>
         <p class="msg" id="review-msg"></p>
+      </div>
+
+      <section id="adjustments" hidden>
+        <h2>Anpassungen</h2>
+        <div id="review-adjustments"></div>
       </section>
 
-      <section id="verlauf">
-        <h2>Verlauf</h2>
-        <label>Wert
-          <select id="chart-metric">
-            <option value="weight_kg">Gewicht (kg)</option>
-            <option value="bodyfat_pct">Körperfett (%)</option>
-            <option value="muscle_kg">Muskelmasse (kg)</option>
-          </select>
-        </label>
-        <div class="chart" id="checkin-chart"></div>
-      </section>
-
-      <section id="checkin">
-        <h2>Check-in <a class="info" href="../hilfe/#ffm" aria-label="Erklärung">ⓘ</a></h2>
-        <p class="hint">Nur Gewicht reicht: Körperfett und Muskelmasse werden vom letzten Check-in übernommen
-          (fettfreie Masse bleibt konstant, in der Tabelle mit * markiert). Ohne Körperfettwaage schätzt die App
-          den ersten Wert aus Alter und Grösse (Profil nötig); echte Werte ersetzen die Schätzung später.</p>
-        <form id="checkin-form" class="fields inline-submit">
-          <label>Gewicht (kg) <input name="weight_kg" type="number" step="0.1" required></label>
+      <details class="card fold" id="checkin">
+        <summary><span>Gewicht erfassen</span><span class="check-mark" hidden>✓</span></summary>
+        <form id="checkin-form">
+          <label class="full">Gewicht (kg) <input name="weight_kg" type="number" step="0.1" required></label>
           <label>Körperfett (%) <input name="bodyfat_pct" type="number" step="0.1"></label>
           <label>Muskelmasse (kg) <input name="muscle_kg" type="number" step="0.1"></label>
-          <button type="submit">Erfassen</button>
+          <button type="submit" class="full">Erfassen</button>
         </form>
         <p class="msg" id="checkin-msg"></p>
-        <table id="checkin-table"></table>
-        <button id="checkin-more" type="button" hidden>Alle anzeigen</button>
-      </section>
+        <p class="hint">Nur Gewicht reicht: Körperfett und Muskelmasse werden vom letzten Check-in übernommen
+          (fettfreie Masse bleibt konstant, in der Liste mit * markiert). Ohne Körperfettwaage schätzt die App
+          den ersten Wert aus Alter und Grösse (Profil nötig); echte Werte ersetzen die Schätzung später.
+          <a class="info" href="../hilfe/#ffm" aria-label="Erklärung">ⓘ</a></p>
+      </details>
 
-      <section id="fragebogen">
-        <h2>Fragebogen (wöchentlich)</h2>
-        <p>Wie war die letzte Woche? 0 = kein Problem … 3 = starkes Problem; ab 2 prüft die App eine Regel. <a class="info" href="../hilfe/#skala" aria-label="Erklärung">ⓘ</a></p>
+      <details class="card fold" id="fragebogen">
+        <summary><span>Fragebogen</span><span class="check-mark" hidden>✓</span></summary>
+        <p class="hint">Wie war die letzte Woche? 0 = kein Problem … 3 = starkes Problem; ab 2 prüft die App eine Regel. <a class="info" href="../hilfe/#skala" aria-label="Erklärung">ⓘ</a></p>
         <form id="signals-form" class="fields">
           <div id="signals-questions" class="signal-questions"></div>
           <label>Ruhe-HF (optional) <input name="resting_hr" type="number" min="30" max="120" step="1"></label>
           <button type="submit">Erfassen</button>
         </form>
         <p class="msg" id="signals-msg"></p>
-        <table id="signals-table"></table>
+      </details>
+
+      <section id="verlauf">
+        <h2>Verlauf</h2>
+        <div class="chips pick" id="chart-metric" role="radiogroup" aria-label="Wert">
+          <label class="chip"><input type="radio" name="metric" value="weight_kg" checked> Gewicht</label>
+          <label class="chip"><input type="radio" name="metric" value="bodyfat_pct"> Fett</label>
+          <label class="chip"><input type="radio" name="metric" value="muscle_kg"> Muskel</label>
+        </div>
+        <div class="chart" id="checkin-chart"></div>
       </section>
+
+      <details class="card fold">
+        <summary><span>Frühere Check-ins</span></summary>
+        <ul class="list" id="checkin-list"></ul>
+        <button id="checkin-more" type="button" hidden>Alle anzeigen</button>
+      </details>
+
+      <details class="card fold">
+        <summary><span>Frühere Fragebogen</span></summary>
+        <div class="scroll-x"><table id="signals-table"></table></div>
+      </details>
     </div>
 
     <div id="ftp" class="tab" hidden>
+      <section id="ftp-hero" class="big-card" hidden></section>
       <section>
         <h2>FTP-Test <a class="info" href="../hilfe/#ftp" aria-label="Erklärung">ⓘ</a></h2>
         <div id="ftp-box"></div>

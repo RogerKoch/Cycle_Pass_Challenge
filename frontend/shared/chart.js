@@ -60,6 +60,10 @@ function lineChart(container, points, options = {}) {
     svg.append(node("line", { class: "target", x1: left, x2: W - right, y1: y(target), y2: y(target) }),
       node("text", { x: W - right, y: y(target) - 4, "text-anchor": "end" }, `Ziel ${num(target)}`));
   }
+  if (points.length > 1) {
+    const line = points.map((p, i) => `${x(times[i])},${y(p.value)}`).join(" ");
+    svg.append(node("polygon", { class: "area", points: `${x(t0)},${H - bottom} ${line} ${x(t1)},${H - bottom}` }));
+  }
   svg.append(node("polyline", { class: "line", points: points.map((p, i) => `${x(times[i])},${y(p.value)}`).join(" ") }));
   points.forEach((p, i) => {
     const dot = node("circle", { class: "dot", cx: x(times[i]), cy: y(p.value), r: 3.5 });

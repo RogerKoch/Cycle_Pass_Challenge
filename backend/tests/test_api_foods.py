@@ -47,6 +47,13 @@ def test_search_without_query_returns_recently_used_foods(client):
     assert names(client.get("/api/foods")) == ["Brot", "Banane"]
 
 
+def test_recently_used_foods_carry_the_last_logged_amount(client):
+    food = add_blv("Banane")
+    for grams in (50, 120):
+        client.post("/api/food-log", json={"date": "2026-10-04", "meal": "snack", "food_id": food.id, "grams": grams})
+    assert client.get("/api/foods").get_json()[0]["last_grams"] == 120
+
+
 def test_creates_custom_food_with_portion(client):
     response = client.post("/api/foods", json={**CUSTOM, "portion_label": "Riegel", "portion_g": 45})
     assert response.status_code == 201

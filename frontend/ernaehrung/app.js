@@ -17,20 +17,32 @@ const MEAL_NAMES = {
 // Ohne Tagesablauf (Formelmodus): die fuenf klassischen Mahlzeiten
 const FORMULA_MEALS = ["fruehstueck", "snack", "mittag", "training", "abend"];
 const FORMULA_NAMES = { snack: "Snack 1", training: "Snack 2" };
+const PHASE_NAMES = {
+  phase0_wiedereinstieg: "Wiedereinstieg",
+  base: "Base",
+  build1: "Build 1",
+  build2: "Build 2",
+  peak_taper: "Peak/Taper",
+  passsaison: "Passsaison",
+};
 const ZXING_URL = "https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js";
 
 const state = {
   date: localIso(new Date()),
   day: null,
   view: "tag", // tag | woche | monat
-  overview: [], // /api/plan/days (Woche/Monat): [{date, target, eaten}]
+  overview: [], // /api/plan/days (Woche bzw. Monat): [{date, target, eaten}]
+  phase: null, // Phase des Tages fuer die Kopfzeile
   target: null, // {kcal, protein_g, carbs_g, fat_g} fuer den gewaehlten Tag
   plan: null, // /api/plan/<datum> (Mahlzeiten, Fueling, Hinweise) oder null
   meal: "fruehstueck",
   planned: false, // Dialoge legen geplante statt gegessene Eintraege an
   amount: null, // {food, entry?}
   scanControls: null,
+  openMeals: {}, // "datum:mahlzeit" -> vom Nutzer auf- bzw. zugeklappt
 };
+let scanRun = 0; // zaehlt Starts/Stopps der Kamera: veraltete Starts brechen ab
+let scanQueue = Promise.resolve();
 
 async function api(method, path, body) {
   const options = { method, headers: {} };
@@ -98,52 +110,60 @@ function resetZoom() {
 // Tag (Tagebuch + Soll) und je nach Ansicht die Uebersicht; jede Aenderung laedt ueber diese Funktion neu
 async function loadDay() {
   const range = overviewRange();
-  const [log, plan, overview] = await Promise.all([
+  const [log, plan, overview, calendar] = await Promise.all([
     api("GET", `/api/food-log/${state.date}`),
     api("GET", `/api/plan/${state.date}`),
-    range ? api("GET", `/api/plan/days?from=${range[0]}&to=${range[1]}`) : null,
+    api("GET", `/api/plan/days?from=${range[0]}&to=${range[1]}`),
+    api("GET", `/api/calendar/day/${state.date}`),
   ]);
   if (!log.ok) {
     $("summary-msg").textContent = log.data.error || "Tag konnte nicht geladen werden";
     return;
   }
   state.day = log.data;
-  state.overview = overview && overview.ok ? overview.data.days : [];
+  state.overview = overview.ok ? overview.data.days : [];
+  state.phase = calendar.ok && calendar.data.started ? calendar.data.phase : null;
   applyTarget(plan);
   render();
   if (state.view === "woche") loadReview();
   else $("review-card").hidden = true;
 }
 
-// Wochenreview: Ø Ist gegen Soll je Slot der letzten 7 abgeschlossenen Tage, mit Hinweisen
+// Wochenreview: Ø Ist gegen Soll je Slot der 7 Tage vor dem ausgewaehlten Tag (nie ueber gestern hinaus), mit Hinweisen
 async function loadReview() {
-  const { ok, data } = await api("GET", "/api/nutrition/review");
+  const end = shiftDate(state.date < today() ? state.date : today(), -1);
+  const { ok, data } = await api("GET", `/api/nutrition/review?to=${end}`);
   const card = $("review-card");
   card.hidden = false;
   if (!ok) {
     card.replaceChildren(el("h2", {}, "Wochenreview"), el("p", { class: "hint" }, data.error));
     return;
   }
+  const short = { day: "numeric", month: "short" };
+  const period = `${fmtDate(data.from, short)}–${fmtDate(data.to, short)}`;
   if (!data.days_logged) {
-    card.replaceChildren(el("h2", {}, "Wochenreview"), el("p", { class: "hint" }, "Keine erfassten Tage im Zeitraum."));
+    card.replaceChildren(el("h2", {}, "Wochenreview"), el("p", { class: "hint" }, `Keine erfassten Tage vom ${period}.`));
     return;
   }
   const findings = data.findings.map((f) => el("li", { class: `finding ${f.severity}` },
-    el("span", { class: "name" }, `${f.severity === "warn" ? "⚠ " : "ℹ "}${f.title}`, el("span", { class: "sub" }, f.detail))));
-  const rows = data.slots.map((s) => el("tr", {},
-    el("td", {}, s.label, el("span", { class: "sub" }, `${s.days_with_entry} von ${data.days_logged} Tagen erfasst`)),
-    el("td", { class: "num" }, `${round(s.eaten.kcal)} / ${round(s.plan.kcal)} kcal`,
-      el("span", { class: "sub" }, s.pct_kcal === null ? "" : `${s.pct_kcal} %`))));
+    el("b", {}, `${f.severity === "warn" ? "⚠ " : "ℹ "}${f.title}`), el("span", {}, f.detail)));
+  const slots = data.slots.map((s) => el("div", { class: "slot" },
+    el("div", { class: "slot-head" }, el("span", {}, s.label), el("span", {}, `${round(s.eaten.kcal)} / ${round(s.plan.kcal)} kcal`)),
+    bar(s.eaten.kcal, s.plan.kcal),
+    el("span", { class: "sub" }, [`${s.days_with_entry} von ${data.days_logged} Tagen erfasst`,
+      s.pct_kcal === null ? null : `${s.pct_kcal} %`].filter(Boolean).join(" · "))));
   const d = data.daily;
-  const macro = (label, key) => `${label} ${round(d[key].eaten)} / ${round(d[key].plan)} g (${d[key].pct} %)`;
-  card.replaceChildren(
-    el("h2", {}, `Wochenreview · ${fmtDate(data.from, { day: "numeric", month: "short" })}–${fmtDate(data.to, { day: "numeric", month: "short" })}`),
-    el("p", { class: "hint" }, `Ø pro Tag, ${data.days_logged} erfasste Tage: ${round(d.kcal.eaten)} / ${round(d.kcal.plan)} kcal (${d.kcal.pct} %)`),
-    el("p", { class: "hint" }, [macro("Eiweiss", "protein_g"), macro("KH", "carbs_g"), macro("Fett", "fat_g")].join(" · ")),
-    findings.length ? el("ul", { class: "list" }, ...findings) : el("p", { class: "hint" }, "Keine Auffälligkeiten."),
-    el("table", { class: "plan-meals" }, el("tbody", {}, ...rows)),
+  card.replaceChildren(...[
+    el("p", { class: "kicker" }, `${period} · ${data.days_logged} erfasste Tage`),
+    el("h2", {}, "Wochenreview"),
+    el("p", { class: "average" }, el("b", {}, String(round(d.kcal.eaten))), ` / ${round(d.kcal.plan)} kcal pro Tag (${d.kcal.pct} %)`),
+    ...[["Protein", "protein_g"], ["KH", "carbs_g"], ["Fett", "fat_g"]]
+      .map(([label, key]) => macroRow(label, d[key].eaten, d[key].plan, "g")),
+    findings.length ? el("ul", { class: "findings" }, ...findings) : el("p", { class: "hint" }, "Keine Auffälligkeiten."),
+    el("h3", {}, "Je Mahlzeit"),
+    ...slots,
     ...data.notes.map((note) => el("p", { class: "hint" }, note)),
-  );
+  ]);
 }
 
 function applyTarget(plan) {
@@ -176,11 +196,8 @@ function mondayOf(iso) {
   return shiftDate(iso, -((date.getDay() + 6) % 7));
 }
 
+// Tag und Woche laden die Woche (Wochenleiste), Monat das ganze Raster
 function overviewRange() {
-  if (state.view === "woche") {
-    const monday = mondayOf(state.date);
-    return [monday, shiftDate(monday, 6)];
-  }
   if (state.view === "monat") {
     const first = `${state.date.slice(0, 7)}-01`;
     const next = new Date(`${first}T12:00:00`);
@@ -188,7 +205,8 @@ function overviewRange() {
     const last = shiftDate(localIso(next), -1);
     return [mondayOf(first), shiftDate(mondayOf(last), 6)];
   }
-  return null;
+  const monday = mondayOf(state.date);
+  return [monday, shiftDate(monday, 6)];
 }
 
 function isoWeek(iso) {
@@ -209,8 +227,20 @@ function viewLabel() {
     const range = `${fmtDate(monday, { day: "numeric", month: "short" })}–${fmtDate(shiftDate(monday, 6), { day: "numeric", month: "short" })}`;
     return `KW ${isoWeek(state.date)} · ${range}`;
   }
-  const label = fmtDate(state.date, { weekday: "short", day: "numeric", month: "short" });
-  return isToday() ? `Heute, ${label}` : label;
+  const phase = state.phase
+    ? `${PHASE_NAMES[state.phase.phase_id] || state.phase.phase_id} · Woche ${state.phase.week_in_phase}` : null;
+  const date = fmtDate(state.date, { day: "numeric", month: "short" }); // Wochentag zeigt die Wochenleiste
+  return [isToday() ? (phase ? null : `Heute, ${date}`) : date, phase].filter(Boolean).join(" · ");
+}
+
+// Wochenleiste: Haken = Tag im Soll
+function renderStrip() {
+  const monday = mondayOf(state.date);
+  const sunday = shiftDate(monday, 6);
+  const days = state.overview.filter((d) => d.date >= monday && d.date <= sunday)
+    .map((d) => ({ date: d.date, status: dayState(d).cls === "ok" ? "done" : "" }));
+  $("strip").replaceChildren(weekStrip(days,
+    { selected: state.date, today: today(), onSelect: selectDay, statusNames: { done: "im Soll" } }));
 }
 
 function applyView() {
@@ -269,20 +299,42 @@ function renderMonth() {
   $("month-grid").replaceChildren(...head, ...cells);
 }
 
+function statTile(value, label) {
+  return el("div", {}, el("b", {}, value), el("span", {}, label));
+}
+
+// Kennzahlen der abgeschlossenen Tage und ein Balken je Tag (Ist gegen Soll, geplant heller)
 function renderWeek() {
-  const items = state.overview.map((d) => {
+  const closed = state.overview.filter((d) => d.date < today() && d.eaten && d.target);
+  const average = (pick) => (closed.length ? String(round(closed.reduce((sum, d) => sum + pick(d), 0) / closed.length)) : "–");
+  $("week-stats").replaceChildren(
+    statTile(average((d) => d.eaten.kcal), "Ø gegessen"),
+    statTile(average((d) => d.target.kcal), "Ø Soll"),
+    statTile(closed.length ? `${closed.filter((d) => dayState(d).cls === "ok").length}/${closed.length}` : "–", "im Soll"));
+  const rows = state.overview.map((d) => {
     const ds = dayState(d);
-    const detail = d.target
-      ? `${d.eaten ? `Ist ${round(d.eaten.kcal)}` : "Ist –"} · Soll ${round(d.target.kcal)} kcal`
-        + (d.planned ? ` · geplant ${round(d.planned.kcal)} (${round(d.planned.carbs_g)} g KH)` : "")
-      : "kein Soll";
-    const classes = [ds.cls, d.date === state.date ? "current" : ""].join(" ");
-    return el("li", { class: classes, onclick: () => selectDay(d.date) },
-      el("span", { class: "name" }, fmtDate(d.date, { weekday: "short", day: "numeric", month: "short" }),
-        el("span", { class: "sub" }, detail)),
-      el("span", { class: "kcal" }, ds.diff === null ? "" : `${signed(ds.diff)} kcal`));
+    const goal = d.target ? d.target.kcal : 0;
+    const fill = (kcal, cls) => {
+      const node = el("span", { class: cls });
+      node.style.width = `${goal ? Math.min(100, (kcal / goal) * 100) : 0}%`;
+      return node;
+    };
+    const eaten = d.eaten ? d.eaten.kcal : 0;
+    const planned = d.planned ? d.planned.kcal : 0;
+    const value = !d.target ? "kein Soll"
+      : eaten ? `${round(eaten)} / ${round(goal)}`
+        : planned ? `≈${round(planned)} / ${round(goal)}` : `${round(goal)}`;
+    const title = [fmtDate(d.date, { weekday: "long", day: "numeric", month: "long" }),
+      d.eaten ? `Ist ${round(eaten)} kcal` : null, d.target ? `Soll ${round(goal)} kcal` : null,
+      planned ? `geplant ${round(planned)} kcal (${round(d.planned.carbs_g)} g KH)` : null,
+      ds.diff === null ? null : `${signed(ds.diff)} kcal`].filter(Boolean).join(" · ");
+    const classes = ["day-row", ds.cls, d.date === state.date ? "current" : "", d.date === today() ? "today" : ""].join(" ");
+    return el("button", { type: "button", class: classes, title, "aria-label": title, onclick: () => selectDay(d.date) },
+      el("span", { class: "day" }, `${fmtDate(d.date, { weekday: "short" }).replace(".", "")} ${Number(d.date.slice(8))}`),
+      el("span", { class: "track" }, planned ? fill(eaten + planned, "plan") : null, fill(eaten, "eaten")),
+      el("span", { class: "value" }, value));
   });
-  $("week-list").replaceChildren(...items);
+  $("week-bars").replaceChildren(...rows);
 }
 
 async function selectDay(iso) {
@@ -293,12 +345,19 @@ async function selectDay(iso) {
 function render() {
   $("date-label").textContent = viewLabel();
   applyView();
+  renderStrip();
   if (state.view === "monat") renderMonth();
   if (state.view === "woche") renderWeek();
   renderTotals();
+  const isDayView = state.view === "tag";
+  $("summary-title").hidden = isDayView;
+  $("summary-title").textContent = fmtDate(state.date, { weekday: "long", day: "numeric", month: "long" });
+  $("open-day").hidden = isDayView;
+  $("meals").hidden = !isDayView;
+  $("comment-card").hidden = !isDayView;
   renderPlan();
   renderMeals();
-  mountDayComment($("comment-card"), { base: "../", date: state.date });
+  if (isDayView) mountDayComment($("comment-card"), { base: "../", date: state.date });
 }
 
 // Sichtbare Log-Mahlzeiten: Slots des Tagesablaufs in Uhrzeit-Reihenfolge, dazu Schluessel mit Eintraegen
@@ -359,7 +418,7 @@ async function setTrainingBlock(block) {
 // Verteilung des Tagessolls auf Mahlzeiten, Fueling waehrend der Fahrt und Timing-Hinweise
 function renderPlan() {
   const plan = state.plan;
-  $("plan-card").hidden = !plan;
+  $("plan-card").hidden = !plan || state.view !== "tag";
   if (!plan) return;
   const m = plan.macros;
   const meals = plan.meals.map((meal) => el("tr", {},
@@ -370,7 +429,7 @@ function renderPlan() {
       + `(gesamt ${round(plan.fueling.carbs_g_total_min)}–${round(plan.fueling.carbs_g_total_max)} g). ${plan.fueling.note}`
     : plan.fueling ? `Während der Fahrt: ${plan.fueling.note}` : null;
   // replaceChildren schreibt null als Text "null": nur echte Knoten uebergeben
-  $("plan-card").replaceChildren(...[
+  $("plan-body").replaceChildren(...[
     el("h2", {}, `Soll: ${round(plan.nutrition.target_kcal)} kcal`),
     el("p", { class: "hint" }, `Protein ${round(m.protein_g)} g · KH ${round(m.carbs_g)} g · Fett ${round(m.fat_g)} g`),
     renderBlockSwitch(plan),
@@ -386,21 +445,13 @@ function renderPlan() {
 function renderTotals() {
   const totals = state.day.totals;
   const target = state.target;
-  const rows = [
-    ["Protein", "protein_g"],
-    ["KH", "carbs_g"],
-    ["Fett", "fat_g"],
-  ].map(([name, key]) => macroRow(name, totals[key], target ? target[key] : null, "g"));
-  const kcalText = target ? `/ ${round(target.kcal)} kcal` : "kcal";
-  const remaining = target && state.date >= today() ? el("span", { class: "hint" }, `noch ${round(target.kcal - totals.kcal)} kcal`) : null;
-  $("totals").replaceChildren(
-    el("div", { class: "kcal-head" },
-      el("div", {}, el("span", { class: "kcal-big" }, String(round(totals.kcal))), ` ${kcalText}`),
-      remaining),
-    ...(target ? [bar(totals.kcal, target.kcal)] : []),
-    ...rows,
-    ...[diffLine(totals, target), plannedLine(target)].filter(Boolean),
-  );
+  const rows = [["Protein", "protein_g"], ["KH", "carbs_g"], ["Fett", "fat_g"]]
+    .map(([name, key]) => macroRow(name, totals[key], target ? target[key] : null, "g"));
+  const head = target
+    ? [el("p", { class: "hint" }, `${round(totals.kcal)} von ${round(target.kcal)} kcal gegessen`),
+      el("div", { class: "ring-row" }, kcalRing(totals.kcal, target.kcal), el("div", {}, ...rows))]
+    : [el("div", {}, el("span", { class: "kcal-big" }, String(round(totals.kcal))), " kcal"), ...rows];
+  $("totals").replaceChildren(...head, ...[diffLine(totals, target), plannedLine(target)].filter(Boolean));
 }
 
 const macroText = (m) => `${round(m.protein_g)} g P · ${round(m.carbs_g)} g KH · ${round(m.fat_g)} g F`;
@@ -462,42 +513,83 @@ function mealTargets() {
   return targets;
 }
 
+// Ein Ziel der Mahlzeit: ist / soll mit kleinem Balken (orange ab 110 %)
+function goalCell(label, value, goal) {
+  const pct = goal > 0 ? Math.min(100, (value / goal) * 100) : 0;
+  const fill = el("span");
+  fill.style.width = `${pct}%`;
+  return el("div", {},
+    el("span", { class: "label" }, label),
+    el("span", { class: "value" }, el("b", {}, String(round(value))), goal === null ? "" : ` / ${round(goal)}`),
+    goal === null ? null : el("div", { class: goal > 0 && value > goal * 1.1 ? "bar over" : "bar" }, fill));
+}
+
+const sumOf = (entries, field) => entries.reduce((sum, e) => sum + (e[field] || 0), 0);
+const eatenOf = (meal) => state.day.meals[meal].filter((e) => e.status === "eaten");
+const mealDone = (meal, goal) => Boolean(goal && goal.kcal > 0 && sumOf(eatenOf(meal), "kcal") >= goal.kcal * 0.8);
+
+// Heute: die naechste noch offene Mahlzeit des Tagesablaufs
+function currentMeal(targets) {
+  if (!isToday() || !(state.plan && state.plan.timeline)) return null;
+  const nowTime = new Date().toTimeString().slice(0, 5);
+  const slot = state.plan.timeline.find((s) => s.slot !== "intra" && s.kcal > 0 && s.time >= nowTime
+    && !mealDone(s.slot, targets[s.slot]));
+  return slot ? slot.slot : null;
+}
+
+// Offen: heute die naechste und verpasste Mahlzeiten, an vergangenen Tagen alle ohne Haken.
+// Erfasste und spaetere sind zugeklappt; was der Nutzer selbst auf-/zuklappt, bleibt so.
+function mealOpen(meal, { done, current, time }) {
+  const chosen = state.openMeals[`${state.date}:${meal}`];
+  if (chosen !== undefined) return chosen;
+  if (done || state.date > today()) return false;
+  return meal === current || !(isToday() && time && time > new Date().toTimeString().slice(0, 5));
+}
+
 function renderMeals() {
   const future = state.date > today();
   const past = state.date < today();
   const targets = mealTargets();
+  const current = currentMeal(targets);
+  const times = Object.fromEntries(((state.plan && state.plan.timeline) || []).map((s) => [s.slot, s.time]));
   const sections = visibleMeals().map(([meal, name]) => {
     const entries = state.day.meals[meal];
-    const eaten = entries.filter((e) => e.status === "eaten");
+    const eaten = eatenOf(meal);
     const planned = entries.filter((e) => e.status === "planned");
-    const kcal = eaten.reduce((sum, e) => sum + e.kcal, 0);
-    const sumOf = (field) => eaten.reduce((sum, e) => sum + (e[field] || 0), 0);
     const goal = targets[meal];
-    const plannedKcal = planned.reduce((sum, e) => sum + e.kcal, 0);
-    const plannedSum = (field) => planned.reduce((sum, e) => sum + (e[field] || 0), 0);
-    const items = entries.map((entry) =>
-      el("li", { class: entry.status === "planned" ? "planned-entry" : "", onclick: () => openEntry(entry) },
-        el("span", { class: "name" }, entry.label, el("span", { class: "sub" },
-          [entry.status === "planned" ? "geplant" : null, entryAmount(entry)].filter(Boolean).join(" · "))),
-        el("span", { class: "kcal" }, `${round(entry.kcal)} kcal`)));
+    const goals = [["kcal", "kcal"], ["KH g", "carbs_g"], ["Eiweiss g", "protein_g"], ["Fett g", "fat_g"]]
+      .map(([label, field]) => goalCell(label, sumOf(eaten, field), goal ? goal[field] : null));
+    const items = entries.map((entry) => {
+      const details = [entry.status === "planned" ? "geplant" : null, entryAmount(entry)].filter(Boolean).join(" · ");
+      return el("li", { class: entry.status === "planned" ? "planned-entry" : "", onclick: () => openEntry(entry) },
+        el("span", { class: "name" }, entry.label, details ? el("span", { class: "sub" }, details) : null),
+        el("span", { class: "kcal" }, `${round(entry.kcal)} kcal`));
+    });
     const buttons = [];
     if (!future) buttons.push(el("button", { class: "primary", onclick: () => openSearch(meal) }, "+ Hinzufügen"));
     if (!past) buttons.push(el("button", { class: future ? "primary" : "", onclick: () => openSearch(meal, true) }, future ? "+ Planen" : "Planen"));
     buttons.push(el("button", { onclick: () => openTemplates(meal) }, "Vorlagen"));
-    if (planned.length && !future) buttons.push(el("button", { onclick: () => consumePlanned(meal) }, "Alles übernehmen"));
-    return el("section", { class: "card" },
-      el("div", { class: "meal-head" },
-        el("h2", {}, name),
-        el("span", { class: "meal-kcal" },
-          [eaten.length || goal ? `${round(kcal)}${goal ? ` / ${round(goal.kcal)}` : ""} kcal` : "",
-            planned.length ? `+ ${round(plannedKcal)} geplant` : ""].filter(Boolean).join(" ")),
-      ),
-      goal ? el("p", { class: "hint" }, [["Protein", "protein_g"], ["KH", "carbs_g"], ["Fett", "fat_g"]]
-        .map(([label, field]) => `${label} ${round(sumOf(field))} / ${round(goal[field])} g`).join(" · ")) : null,
-      planned.length ? el("p", { class: "hint" }, `Geplant: ${macroText({
-        protein_g: plannedSum("protein_g"), carbs_g: plannedSum("carbs_g"), fat_g: plannedSum("fat_g") })}`) : null,
+    const done = mealDone(meal, goal);
+    const summary = el("summary", { class: "meal-head" },
+      times[meal] ? el("span", { class: "meal-time" }, times[meal]) : null,
+      el("h2", {}, name.replace("Zwischenmahlzeit", "Snack")), // Kopf soll einzeilig bleiben
+      el("span", { class: "meal-kcal" }, planned.length && !eaten.length
+        ? `${round(sumOf(planned, "kcal"))} geplant`
+        : `${round(sumOf(eaten, "kcal"))}${goal ? ` / ${round(goal.kcal)}` : ""} kcal`),
+      meal === current ? el("span", { class: "now" }, "JETZT") : null,
+      done ? el("span", { class: "meal-done", role: "img", "aria-label": "erfasst" }, "✓") : null);
+    const card = el("details", { class: meal === current ? "card meal current" : "card meal" }, summary,
+      goal || eaten.length ? el("div", { class: "goals" }, ...goals) : null,
+      planned.length ? el("p", { class: "hint" }, `Geplant: ${round(sumOf(planned, "kcal"))} kcal · ${macroText({
+        protein_g: sumOf(planned, "protein_g"), carbs_g: sumOf(planned, "carbs_g"), fat_g: sumOf(planned, "fat_g") })}`) : null,
       items.length ? el("ul", { class: "list" }, ...items) : null,
+      planned.length && !future
+        ? el("button", { type: "button", class: "highlight take", onclick: () => consumePlanned(meal) }, "Geplantes übernehmen") : null,
       el("div", { class: "meal-actions" }, ...buttons));
+    card.open = mealOpen(meal, { done, current, time: times[meal] });
+    // Klick kommt vor dem Umschalten
+    summary.addEventListener("click", () => { state.openMeals[`${state.date}:${meal}`] = !card.open; });
+    return card;
   });
   $("meals").replaceChildren(...sections);
 }
@@ -519,28 +611,55 @@ let searchSeq = 0;
 let mineOnly = false; // "Meine": nur eigene Lebensmittel (editier-/loeschbar)
 
 function openSearch(meal, planned = false) {
+  state.openMeals[`${state.date}:${meal}`] = true;
   state.meal = meal;
   state.planned = planned;
-  $("search-title").textContent = `${mealName(meal)} – ${planned ? "planen" : "hinzufügen"}`;
+  const goal = mealTargets()[meal];
+  const open = goal && goal.kcal ? goal.kcal - sumOf(eatenOf(meal), "kcal") : 0;
+  $("search-kicker").textContent = [mealName(meal), open > 0 ? `${round(open)} kcal offen` : null].filter(Boolean).join(" · ");
+  $("search-title").textContent = planned ? "Planen" : "Hinzufügen";
   $("search-input").value = "";
+  $("ean-form").reset();
   mineOnly = false;
   $("open-mine").classList.remove("primary");
   openDialog("search-dialog");
-  $("search-input").focus();
+  startScan();
   runSearch("");
+}
+
+// "1 Tipp = wie letztes Mal"
+async function addAsLastTime(food) {
+  const { ok, data } = await api("POST", "/api/food-log", {
+    date: state.date, meal: state.meal, food_id: food.id, grams: food.last_grams, status: state.planned ? "planned" : "eaten",
+  });
+  if (!ok) {
+    $("search-hint").textContent = data.error;
+    return;
+  }
+  closeDialog("search-dialog");
+  await loadDay();
 }
 
 async function runSearch(query) {
   const seq = ++searchSeq;
   const { ok, data } = await api("GET", `/api/foods?q=${encodeURIComponent(query)}&limit=30${mineOnly ? "&custom=1" : ""}`);
   if (seq !== searchSeq || !ok) return;
-  $("search-hint").textContent = mineOnly ? "Meine Lebensmittel" : query ? "" : data.length ? "Zuletzt verwendet" : "Tippe, um zu suchen";
-  const items = data.map((food) =>
-    el("li", { onclick: () => openAmount(food) },
-      el("span", { class: "name" }, food.name,
-        el("span", { class: "sub" }, food.portion_label ? `1 ${food.portion_label} = ${round(food.portion_g)} g` : "")),
-      el("span", { class: "kcal" }, `${round(food.kcal_100g)} kcal/100 g`),
-      ...(food.source === "custom" ? [
+  const recent = !query && !mineOnly;
+  $("search-hint").textContent = mineOnly ? "Meine Lebensmittel"
+    : query ? "" : data.length ? "Zuletzt · + = wie letztes Mal" : "Tippe, um zu suchen";
+  const items = data.map((food) => {
+    const last = recent && food.last_grams;
+    const sub = last
+      ? `${round(food.last_grams)} g · ${round(food.kcal_100g * food.last_grams / 100)} kcal`
+      : food.portion_label ? `1 ${food.portion_label} = ${round(food.portion_g)} g` : "";
+    return el("li", { onclick: () => openAmount(food) },
+      el("span", { class: "name" }, food.name, el("span", { class: "sub" }, sub)),
+      last ? null : el("span", { class: "kcal" }, `${round(food.kcal_100g)} kcal/100 g`),
+      ...(last ? [el("button", {
+        type: "button", class: "add-last", "aria-label": `${food.name}, ${round(food.last_grams)} g hinzufügen`,
+        onclick: (event) => { event.stopPropagation(); addAsLastTime(food); },
+      }, "+")] : []),
+      ...(!recent && food.source === "custom" ? [
         el("button", {
           class: "icon-btn", "aria-label": "Lebensmittel bearbeiten",
           onclick: (event) => { event.stopPropagation(); openCustom({ food }); },
@@ -549,8 +668,9 @@ async function runSearch(query) {
           class: "icon-btn", "aria-label": "Lebensmittel löschen",
           onclick: (event) => { event.stopPropagation(); deleteFood(food); },
         }, "🗑"),
-      ] : [])));
-  if (query && !items.length) items.push(el("li", { class: "empty" }, "Nichts gefunden – „Eigenes“ anlegen?"));
+      ] : []));
+  });
+  if (query && !items.length) items.push(el("li", { class: "empty" }, "Nichts gefunden – „Neu“ anlegen?"));
   if (mineOnly && !items.length) items.push(el("li", { class: "empty" }, "Noch keine eigenen Lebensmittel"));
   $("search-results").replaceChildren(...items);
 }
@@ -558,6 +678,7 @@ async function runSearch(query) {
 // ---------------------------------------------------------------- Menge
 
 function openAmount(food, entry = null) {
+  stopScan();
   state.amount = { food, entry };
   $("amount-title").textContent = food.name;
   $("amount-per100").textContent =
@@ -669,6 +790,7 @@ async function openEntry(entry) {
 // ---------------------------------------------------------------- Schnelleintrag / eigenes Lebensmittel
 
 function openQuick() {
+  stopScan();
   $("quick-form").reset();
   $("quick-msg").textContent = "";
   openDialog("quick-dialog");
@@ -692,6 +814,7 @@ async function submitQuick(event) {
 let editingFood = null; // gesetzt: Dialog bearbeitet dieses eigene Lebensmittel statt ein neues anzulegen
 
 function openCustom(prefill = {}) {
+  stopScan();
   const form = $("custom-form");
   form.reset();
   editingFood = prefill.food || null;
@@ -867,46 +990,88 @@ function loadZxing() {
   });
 }
 
-async function openScan() {
-  $("ean-form").reset();
+// Kamera in der Hinzufuegen-Ansicht; Starts laufen nacheinander, damit nie zwei Streams offen sind
+function startScan() {
+  stopScan();
+  const run = scanRun;
+  scanQueue = scanQueue.then(() => runScan(run));
+}
+
+function showCamera(on) {
+  $("cam").hidden = !on;
+  $("open-scan").hidden = on;
+}
+
+async function runScan(run) {
+  const stale = () => run !== scanRun || !$("search-dialog").open;
+  if (stale()) return;
   $("scan-msg").textContent = "";
-  openDialog("scan-dialog");
   if (!window.isSecureContext || !navigator.mediaDevices) {
-    $("scan-msg").textContent = "Kamera nur über HTTPS verfügbar – Ziffern eingeben.";
-    $("scan-video").hidden = true;
+    $("scan-msg").textContent = "Kamera nur über HTTPS verfügbar.";
+    $("cam").hidden = true;
+    $("open-scan").hidden = true;
     return;
   }
-  $("scan-video").hidden = false;
-  let nativeFailure = null;
+  showCamera(true);
+  let controls = null;
   try {
     // Android/Chrome (Samsung): nativer Detector ist deutlich robuster als ZXing-JS.
     if ("BarcodeDetector" in window) {
       try {
-        state.scanControls = await startNativeScan();
-        return;
-      } catch (error) { nativeFailure = error.message; /* schwarzes Bild o.ae.: weiter mit ZXing */ }
+        controls = await startNativeScan();
+      } catch (error) { /* schwarzes Bild o.ae.: weiter mit ZXing */ }
     }
-    await loadZxing();
-    // Nur Produkt-Barcodes, gruendlich suchen. DecodeHintType exportiert das UMD-Bundle nicht:
-    // 2 = POSSIBLE_FORMATS, 3 = TRY_HARDER.
-    const { EAN_13, EAN_8, UPC_A, UPC_E } = ZXingBrowser.BarcodeFormat;
-    const hints = new Map([[2, [EAN_13, EAN_8, UPC_A, UPC_E]], [3, true]]);
-    const reader = new ZXingBrowser.BrowserMultiFormatReader(hints);
-    // Hohe Aufloesung: iPhones stellen erst ab ~20 cm scharf, bei 640x480 (Safari-Default)
-    // sind die Striche aus dieser Distanz zu wenige Pixel breit.
-    $("scan-msg").textContent = nativeFailure ? `Scanner: ZXing (nativ: ${nativeFailure})` : "Scanner: ZXing";
-    state.scanControls = await reader.decodeFromConstraints(
-      { video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } },
-      $("scan-video"),
-      (result) => {
-        if (result) {
-          stopScan();
-          lookupBarcode(result.getText());
-        }
-      });
+    if (!controls) controls = await startZxingScan();
   } catch (error) {
-    $("scan-msg").textContent = `Kamera nicht verfügbar (${error.message}) – Ziffern eingeben.`;
-    $("scan-video").hidden = true;
+    if (stale()) return;
+    showCamera(false);
+    $("scan-msg").textContent = `Kamera nicht verfügbar (${error.message}).`;
+    return;
+  }
+  if (stale()) {
+    controls.stop();
+    return;
+  }
+  state.scanControls = controls;
+  const track = cameraTrack();
+  $("cam-torch").hidden = !(track && track.getCapabilities && track.getCapabilities().torch);
+}
+
+async function startZxingScan() {
+  await loadZxing();
+  // Nur Produkt-Barcodes, gruendlich suchen. DecodeHintType exportiert das UMD-Bundle nicht:
+  // 2 = POSSIBLE_FORMATS, 3 = TRY_HARDER.
+  const { EAN_13, EAN_8, UPC_A, UPC_E } = ZXingBrowser.BarcodeFormat;
+  const hints = new Map([[2, [EAN_13, EAN_8, UPC_A, UPC_E]], [3, true]]);
+  // Standard waeren 500 ms Pause zwischen zwei Versuchen
+  const reader = new ZXingBrowser.BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 100 });
+  // Hohe Aufloesung: iPhones stellen erst ab ~20 cm scharf, bei 640x480 (Safari-Default)
+  // sind die Striche aus dieser Distanz zu wenige Pixel breit.
+  return reader.decodeFromConstraints(
+    { video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } },
+    $("scan-video"),
+    (result) => {
+      if (result) onBarcode(result.getText());
+    });
+}
+
+function onBarcode(ean) {
+  if (!state.scanControls) return; // schon gestoppt
+  stopScan();
+  lookupBarcode(ean);
+}
+
+const cameraTrack = () => $("scan-video").srcObject?.getVideoTracks()[0] || null;
+
+async function toggleTorch() {
+  const track = cameraTrack();
+  if (!track) return;
+  const on = $("cam-torch").getAttribute("aria-pressed") !== "true";
+  try {
+    await track.applyConstraints({ advanced: [{ torch: on }] });
+    $("cam-torch").setAttribute("aria-pressed", String(on));
+  } catch (error) {
+    $("scan-msg").textContent = `Licht nicht verfügbar (${error.message}).`;
   }
 }
 
@@ -937,25 +1102,15 @@ async function startNativeScan() {
     throw error;
   }
   let active = true;
-  let reported = false;
   const tick = async () => {
     if (!active) return;
     try {
       const codes = await detector.detect(video);
-      if (!reported) {
-        reported = true;
-        $("scan-msg").textContent = "Scanner: nativ";
-      }
-      if (codes.length) {
-        stopScan();
-        lookupBarcode(codes[0].rawValue);
-        return;
-      }
+      if (codes.length) onBarcode(codes[0].rawValue);
     } catch (error) {
-      // Frame noch nicht bereit; bleibt der Fehler bestehen, sieht man ihn im Dialog
-      if (!reported) $("scan-msg").textContent = `Scanner: nativ, Fehler: ${error.message}`;
+      // Frame noch nicht bereit: naechster Versuch
     }
-    setTimeout(tick, 150);
+    if (active) setTimeout(tick, 100);
   };
   tick();
   return {
@@ -968,20 +1123,23 @@ async function startNativeScan() {
 }
 
 function stopScan() {
+  scanRun += 1;
   if (state.scanControls) state.scanControls.stop();
   state.scanControls = null;
+  $("cam-torch").setAttribute("aria-pressed", "false");
+  $("cam-torch").hidden = true;
+  showCamera(false);
 }
 
 async function lookupBarcode(ean) {
   $("scan-msg").textContent = "Suche…";
   const { ok, status, data } = await api("GET", `/api/foods/barcode/${encodeURIComponent(ean)}`);
+  $("scan-msg").textContent = "";
   if (ok) {
-    closeDialog("scan-dialog");
     openAmount(data);
     return;
   }
   if (status === 404) {
-    closeDialog("scan-dialog");
     openCustom({
       name: data.name || "",
       barcode: ean,
@@ -997,14 +1155,22 @@ async function lookupBarcode(ean) {
 function bindEvents() {
   $("prev-day").addEventListener("click", () => shiftView(-1));
   $("next-day").addEventListener("click", () => shiftView(1));
-  $("date-label").addEventListener("click", () => selectDay(today()));
+  $("today-btn").addEventListener("click", () => selectDay(today()));
+  $("open-day").addEventListener("click", () => {
+    location.hash = "tag";
+    document.querySelector("main").scrollTop = 0;
+    window.scrollTo(0, 0);
+  });
   window.addEventListener("hashchange", () => { state.view = viewFromHash(); loadDay(); });
 
+  // Tippen braucht Platz: Kamera aus, sobald das Suchfeld aktiv ist
+  $("search-input").addEventListener("focus", stopScan);
   $("search-input").addEventListener("input", (event) => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => runSearch(event.target.value.trim()), 200);
   });
-  $("open-scan").addEventListener("click", openScan);
+  $("open-scan").addEventListener("click", startScan);
+  $("cam-torch").addEventListener("click", toggleTorch);
   $("open-quick").addEventListener("click", openQuick);
   $("open-custom").addEventListener("click", () => openCustom());
   $("open-mine").addEventListener("click", () => {
@@ -1048,7 +1214,9 @@ function bindEvents() {
     stopScan();
     lookupBarcode(new FormData(event.target).get("ean"));
   });
-  $("scan-dialog").addEventListener("close", stopScan);
+  $("search-dialog").addEventListener("close", stopScan);
+  // App im Hintergrund: Kamera freigeben
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); });
 
   for (const button of document.querySelectorAll("[data-close]")) {
     button.addEventListener("click", () => { button.closest("dialog").close(); resetZoom(); });

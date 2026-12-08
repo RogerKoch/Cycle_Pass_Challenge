@@ -1,0 +1,57 @@
+/* Ergaenzt shared/shared.css und shared/forms.css */
+main { padding-top: 0; }
+.block-title { margin: 16px 0 4px; }
+.progress { height: 10px; border-radius: 5px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
+.progress span { display: block; height: 100%; border-radius: 5px; background: var(--highlight); }
+.ends { display: flex; justify-content: space-between; margin: 4px 0 10px; color: var(--hero-muted); font-size: 0.8rem; }
+
+/* Hinweise */
+.finding { border: 0; border-radius: var(--radius-card); padding: 14px 16px; background: var(--card); }
+.finding.alert { background: color-mix(in srgb, var(--danger) 12%, var(--card)); }
+.finding.warn { background: color-mix(in srgb, var(--warn) 14%, var(--card)); }
+.finding.info { background: var(--accent-soft); }
+.finding p { margin: 6px 0; font-size: 0.9rem; }
+.finding .source { font-size: 0.75rem; }
+.finding .proposal { font-weight: 600; }
+.finding-actions { display: flex; gap: 8px; margin-top: 8px; }
+.finding-actions button { flex: 1; margin: 0; white-space: nowrap; }
+.adjustment { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.adjustment:last-child { border-bottom: 0; }
+.adjustment button { flex: none; }
+
+/* Diese Woche erfasst = Haken */
+.check-mark { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-size: 0.9rem; }
+
+/* Gewicht erfassen */
+#checkin-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+#checkin-form input[name="weight_kg"] { min-height: 60px; font: 700 1.8rem var(--font-head); }
+#checkin-form button { min-height: 48px; }
+
+/* Fragebogen: vier gleich breite Stufen, gruen bis rot */
+.signal-questions .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.signal-questions .chip { justify-content: center; min-height: 44px; border-radius: var(--radius); }
+.signal-questions .hint { grid-column: 1 / -1; }
+.signal-questions .level-0:has(input:checked) { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.signal-questions .level-1:has(input:checked) { background: color-mix(in srgb, var(--highlight) 22%, var(--card)); border-color: var(--highlight); color: var(--text); }
+.signal-questions .level-2:has(input:checked) { background: color-mix(in srgb, var(--warn) 22%, var(--card)); border-color: var(--warn); color: var(--warn); }
+.signal-questions .level-3:has(input:checked) { background: color-mix(in srgb, var(--danger) 20%, var(--card)); border-color: var(--danger); color: var(--danger); }
+#signals-form button[type="submit"] { justify-self: stretch; min-height: 48px; }
+
+/* Auswahl im Verlauf */
+.pick { flex-wrap: nowrap; margin: 8px 0; }
+.chips.pick .chip { flex: 1; justify-content: center; min-height: 40px; white-space: nowrap; }
+
+/* Verlaufslisten */
+#checkin-list li { cursor: default; }
+#checkin-list .weight { font: 700 1.1rem var(--font-head); white-space: nowrap; }
+#checkin-more { width: 100%; margin-top: 8px; }
+#signals-table td.level-0 { color: var(--ok); }
+#signals-table td.level-2 { color: var(--warn); font-weight: 700; }
+#signals-table td.level-3 { color: var(--danger); font-weight: 700; }
+#signals-table { font-size: 0.8rem; }
+#signals-table th, #signals-table td { padding-left: 3px; padding-right: 3px; }
+
+/* FTP und Kraft: Erfassen mit zwei Spalten und breitem Button */
+#ftp-box form, #benchmark-box form.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
+#ftp-box form button[type="submit"], #benchmark-box form button[type="submit"] { grid-column: 1 / -1; justify-self: stretch; min-height: 48px; }
+#ftp-box form label:last-of-type { grid-column: 1 / -1; }
