@@ -39,6 +39,7 @@ const state = {
   planned: false, // Dialoge legen geplante statt gegessene Eintraege an
   amount: null, // {food, entry?}
   scanControls: null,
+  openMeals: {}, // "datum:mahlzeit" -> vom Nutzer auf- bzw. zugeklappt
 };
 let scanRun = 0; // zaehlt Starts/Stopps der Kamera: veraltete Starts brechen ab
 let scanQueue = Promise.resolve();
@@ -502,6 +503,15 @@ function currentMeal(targets) {
   return slot ? slot.slot : null;
 }
 
+// Offen: heute die naechste und verpasste Mahlzeiten, an vergangenen Tagen alle ohne Haken.
+// Erfasste und spaetere sind zugeklappt; was der Nutzer selbst auf-/zuklappt, bleibt so.
+function mealOpen(meal, { done, current, time }) {
+  const chosen = state.openMeals[`${state.date}:${meal}`];
+  if (chosen !== undefined) return chosen;
+  if (done || state.date > today()) return false;
+  return meal === current || !(isToday() && time && time > new Date().toTimeString().slice(0, 5));
+}
+
 function renderMeals() {
   const future = state.date > today();
   const past = state.date < today();
@@ -525,12 +535,16 @@ function renderMeals() {
     if (!future) buttons.push(el("button", { class: "primary", onclick: () => openSearch(meal) }, "+ Hinzufügen"));
     if (!past) buttons.push(el("button", { class: future ? "primary" : "", onclick: () => openSearch(meal, true) }, future ? "+ Planen" : "Planen"));
     buttons.push(el("button", { onclick: () => openTemplates(meal) }, "Vorlagen"));
-    return el("section", { class: meal === current ? "card meal current" : "card meal" },
-      el("div", { class: "meal-head" },
-        times[meal] ? el("span", { class: "meal-time" }, times[meal]) : null,
-        el("h2", {}, name),
-        meal === current ? el("span", { class: "now" }, "JETZT") : null,
-        mealDone(meal, goal) ? el("span", { class: "meal-done", role: "img", "aria-label": "erfasst" }, "✓") : null),
+    const done = mealDone(meal, goal);
+    const summary = el("summary", { class: "meal-head" },
+      times[meal] ? el("span", { class: "meal-time" }, times[meal]) : null,
+      el("h2", {}, name),
+      el("span", { class: "meal-kcal" }, planned.length && !eaten.length
+        ? `${round(sumOf(planned, "kcal"))} geplant`
+        : `${round(sumOf(eaten, "kcal"))}${goal ? ` / ${round(goal.kcal)}` : ""} kcal`),
+      meal === current ? el("span", { class: "now" }, "JETZT") : null,
+      done ? el("span", { class: "meal-done", role: "img", "aria-label": "erfasst" }, "✓") : null);
+    const card = el("details", { class: meal === current ? "card meal current" : "card meal" }, summary,
       goal || eaten.length ? el("div", { class: "goals" }, ...goals) : null,
       planned.length ? el("p", { class: "hint" }, `Geplant: ${round(sumOf(planned, "kcal"))} kcal · ${macroText({
         protein_g: sumOf(planned, "protein_g"), carbs_g: sumOf(planned, "carbs_g"), fat_g: sumOf(planned, "fat_g") })}`) : null,
@@ -538,6 +552,10 @@ function renderMeals() {
       planned.length && !future
         ? el("button", { type: "button", class: "highlight take", onclick: () => consumePlanned(meal) }, "Geplantes übernehmen") : null,
       el("div", { class: "meal-actions" }, ...buttons));
+    card.open = mealOpen(meal, { done, current, time: times[meal] });
+    // Klick kommt vor dem Umschalten
+    summary.addEventListener("click", () => { state.openMeals[`${state.date}:${meal}`] = !card.open; });
+    return card;
   });
   $("meals").replaceChildren(...sections);
 }
@@ -559,6 +577,7 @@ let searchSeq = 0;
 let mineOnly = false; // "Meine": nur eigene Lebensmittel (editier-/loeschbar)
 
 function openSearch(meal, planned = false) {
+  state.openMeals[`${state.date}:${meal}`] = true;
   state.meal = meal;
   state.planned = planned;
   const goal = mealTargets()[meal];
