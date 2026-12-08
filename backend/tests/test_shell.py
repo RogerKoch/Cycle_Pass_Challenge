@@ -46,3 +46,20 @@ def test_brand_is_a_link_to_today_named_passform():
     assert 'const brand = document.createElement("a")' in nav
     assert 'brand.textContent = "PassForm"' in nav
     assert 'brand.href = new URL("", base).href' in nav
+
+
+def test_more_menu_holds_profile_help_and_logout():
+    nav = (FRONTEND / "shared" / "nav.js").read_text(encoding="utf-8")
+    assert set(re.findall(r'key: "(\w+)"[^}]*more: true', nav)) == {"profil", "hilfe"}
+    assert "more-sheet" in nav and '"logout"' in nav
+
+
+def test_heading_font_is_served(client):
+    response = client.get("/shared/fonts/space-grotesk-latin.woff2")
+    assert response.status_code == 200 and response.data[:4] == b"wOF2"
+
+
+def test_no_old_green_brand_colors_remain():
+    files = [p for p in FRONTEND.rglob("*") if p.suffix in {".css", ".js", ".html", ".svg", ".webmanifest"}]
+    old = re.compile(r"#(1f6b3a|2e7d32)", re.IGNORECASE)
+    assert [p.name for p in files if old.search(p.read_text(encoding="utf-8"))] == []
