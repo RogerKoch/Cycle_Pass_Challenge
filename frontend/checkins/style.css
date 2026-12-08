@@ -1,7 +1,7 @@
 /* Ergaenzt shared/shared.css und shared/forms.css */
 main { padding-top: 0; }
 .block-title { margin: 16px 0 4px; }
-.progress { height: 10px; border-radius: 5px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
+.progress { height: 10px; border-radius: 5px; background: var(--hero-track); overflow: hidden; }
 .progress span { display: block; height: 100%; border-radius: 5px; background: var(--highlight); }
 .ends { display: flex; justify-content: space-between; margin: 4px 0 10px; color: var(--hero-muted); font-size: 0.8rem; }
 

@@ -121,3 +121,9 @@ def test_app_manifest_starts_at_today(client):
     manifest = client.get("/manifest.webmanifest").get_json(force=True)
     assert manifest["start_url"] == "./" and manifest["scope"] == "./"
     assert manifest["name"] == "CPC"
+
+
+def test_page_styles_use_color_tokens_instead_of_raw_values():
+    raw = re.compile(r"#[0-9a-f]{3,8}\b|rgba?\(", re.IGNORECASE)
+    styles = [p for p in FRONTEND.rglob("*.css") if p != FRONTEND / "shared" / "shared.css"]
+    assert [p.name for p in styles if raw.search(p.read_text(encoding="utf-8"))] == []
