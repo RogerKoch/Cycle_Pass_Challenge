@@ -7,15 +7,7 @@ from datetime import date, timedelta
 from flask import Blueprint, jsonify, request
 
 from backend.api.baseline_routes import resolve_baseline
-from backend.api.calendar_routes import (
-    _serialize_event,
-    ensure_week,
-    imported_day,
-    peek_week,
-    resolve_cycling,
-    serialize_day,
-    training_params,
-)
+from backend.api.calendar_routes import _serialize_event, serialize_day
 from backend.engine.baseline import calculate_energy_availability
 from backend.engine.cycling_zones import compute_cycling_zones
 from backend.engine.day_timeline import SLOT_MEAL, BaseTargets, build_timeline, sport_fueling, timeline_totals
@@ -43,6 +35,7 @@ from backend.models.food import FoodLogEntry
 from backend.models.intake import IntakeDay
 from backend.models.plan_adjustments import adjustment_spans
 from backend.models.user_profile import UserProfile
+from backend.services.training_calendar import ensure_week, imported_day, peek_week, resolve_cycling, training_params
 
 logger = logging.getLogger(__name__)
 
