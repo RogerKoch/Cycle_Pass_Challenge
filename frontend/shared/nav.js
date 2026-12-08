@@ -32,7 +32,7 @@
   const brand = document.createElement("a");
   brand.className = "nav-brand";
   brand.href = new URL("", base).href;
-  brand.textContent = "PassForm";
+  brand.textContent = "CPC";
   nav.append(brand);
 
   const fill = (node, icon, label) => {
