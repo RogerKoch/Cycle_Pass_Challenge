@@ -1,10 +1,10 @@
 /* Ergaenzt shared/shared.css: Kalenderzustaende (Ist gegen Soll) */
-.cell.ok { background: var(--accent-soft); color: var(--accent); }
+.cell.ok { background: var(--ok-soft); color: var(--ok); }
 .cell.over { background: color-mix(in srgb, var(--danger) 16%, var(--card)); color: var(--danger); }
 .cell.under { background: color-mix(in srgb, var(--warn) 18%, var(--card)); color: var(--warn); }
 .cell.empty { background: transparent; border-color: var(--line); color: var(--muted); }
 .cell.future { background: transparent; border-color: var(--muted); }
-.legend .ok { background: var(--accent-soft); border-color: var(--accent); }
+.legend .ok { background: var(--ok-soft); border-color: var(--ok); }
 .legend .over { background: color-mix(in srgb, var(--danger) 30%, var(--card)); }
 .legend .under { background: color-mix(in srgb, var(--warn) 30%, var(--card)); }
 .legend .empty { border-color: var(--line); }
@@ -12,12 +12,12 @@
 #week-list li.current .name { font-weight: 700; }
 #week-list li.over .kcal { color: var(--danger); }
 #week-list li.under .kcal { color: var(--warn); }
-#week-list li.ok .kcal { color: var(--accent); }
+#week-list li.ok .kcal { color: var(--ok); }
 #week-list li.empty .name { color: var(--muted); }
 .diff { margin: 6px 0 0; font-size: 0.9rem; }
 .diff.over { color: var(--danger); }
 .diff.under { color: var(--warn); }
-.diff.ok { color: var(--accent); }
+.diff.ok { color: var(--ok); }
 
 /* Geplante Eintraege */
 .list li.planned-entry { opacity: 0.8; border-left: 3px dashed var(--muted); padding-left: 8px; }
@@ -27,6 +27,9 @@
 .cell { position: relative; }
 .cell.has-plan::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .meal-actions { flex-wrap: wrap; }
+
+/* Suche: vier Aktionen passen nicht in eine Zeile */
+#search-dialog > .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .plan-meals { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .plan-meals td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }

@@ -54,17 +54,17 @@ label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--t
 label.check input { width: auto; min-height: 0; }
 
 /* Kalender: Zustaende (gemacht/abweichend/geplant/nicht erfasst/abgesagt) */
-.cell.done { background: var(--accent-soft); color: var(--accent); }
+.cell.done { background: var(--ok-soft); color: var(--ok); }
 .cell.modified { background: color-mix(in srgb, var(--warn) 18%, var(--card)); color: var(--warn); }
 .cell.planned { background: transparent; border-color: var(--muted); }
 .cell.open { background: transparent; border-color: var(--line); color: var(--muted); }
 .cell.skipped { color: var(--muted); text-decoration: line-through; }
-.legend .done { background: var(--accent-soft); border-color: var(--accent); }
+.legend .done { background: var(--ok-soft); border-color: var(--ok); }
 .legend .modified { background: color-mix(in srgb, var(--warn) 30%, var(--card)); }
 .legend .planned { border-color: var(--muted); }
 .legend .open { border-color: var(--line); }
 .legend .skipped { background: var(--line); }
-#week-list li.done .kcal { color: var(--accent); }
+#week-list li.done .kcal { color: var(--ok); }
 #week-list li.modified .kcal { color: var(--warn); }
 #week-list li.open .name { color: var(--muted); }
 #week-list li.current .name { font-weight: 700; }

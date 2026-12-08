@@ -11,16 +11,17 @@
     ernaehrung: '<path d="M12 7c-2-2-6-1-6 4 0 4 3 8 6 8s6-4 6-8c0-5-4-6-6-4zM12 7c0-2 1-3 3-4"/>',
     checkins: '<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>',
     profil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/>',
+    mehr: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
     hilfe: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
   };
 
   const ITEMS = [
     { key: "heute", label: "Heute", path: "" },
     { key: "training", label: "Training", path: "training/" },
-    { key: "ernaehrung", label: "Ernährung", path: "ernaehrung/" },
-    { key: "checkins", label: "Check-ins", path: "checkins/" },
-    { key: "profil", label: "Profil", path: "profil/" },
-    { key: "hilfe", label: "Hilfe", path: "hilfe/" },
+    { key: "ernaehrung", label: "Essen", path: "ernaehrung/" },
+    { key: "checkins", label: "Check-in", path: "checkins/" },
+    { key: "profil", label: "Profil", path: "profil/", more: true },
+    { key: "hilfe", label: "Hilfe", path: "hilfe/", more: true },
   ];
 
   const active = document.body.dataset.nav;
@@ -34,24 +35,49 @@
   brand.textContent = "PassForm";
   nav.append(brand);
 
-  for (const item of ITEMS) {
-    const link = document.createElement("a");
-    link.className = "nav-item";
-    link.href = new URL(item.path, base).href;
+  const fill = (node, icon, label) => {
+    node.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg>`;
+    node.append(Object.assign(document.createElement("span"), { textContent: label }));
+    return node;
+  };
+  const navLink = (item) => {
+    const link = Object.assign(document.createElement("a"), { className: "nav-item", href: new URL(item.path, base).href });
     if (item.key === active) link.setAttribute("aria-current", "page");
-    link.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[item.key]}</svg>`;
-    link.append(Object.assign(document.createElement("span"), { textContent: item.label }));
+    return fill(link, item.key, item.label);
+  };
+  const logoutForm = (className) => {
+    const form = Object.assign(document.createElement("form"), { className, method: "post", action: new URL("logout", base).href });
+    form.append(Object.assign(document.createElement("button"), { type: "submit", textContent: "Abmelden" }));
+    return form;
+  };
+
+  // Mobil: Eintraege mit `more` und Abmelden liegen im Blatt "Mehr"; die Desktop-Seitenleiste zeigt alle
+  const sheet = Object.assign(document.createElement("dialog"), { className: "sheet more-sheet" });
+  const head = Object.assign(document.createElement("div"), { className: "sheet-head" });
+  const close = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn", textContent: "✕" });
+  close.setAttribute("aria-label", "Schliessen");
+  close.addEventListener("click", () => sheet.close());
+  head.append(close, Object.assign(document.createElement("h2"), { textContent: "Mehr" }));
+  sheet.append(head);
+  sheet.addEventListener("click", (event) => { if (event.target === sheet) sheet.close(); }); // Tipp neben das Blatt
+
+  for (const item of ITEMS) {
+    const link = navLink(item);
+    if (item.more) {
+      link.classList.add("in-more");
+      sheet.append(navLink(item));
+    }
     nav.append(link);
   }
+  sheet.append(logoutForm("more-logout"));
 
-  const logout = document.createElement("form");
-  logout.className = "nav-logout";
-  logout.method = "post";
-  logout.action = new URL("logout", base).href;
-  logout.append(Object.assign(document.createElement("button"), { type: "submit", textContent: "Abmelden" }));
-  nav.append(logout);
+  const more = fill(Object.assign(document.createElement("button"), { type: "button", className: "nav-item nav-more" }), "mehr", "Mehr");
+  if (ITEMS.some((item) => item.more && item.key === active)) more.setAttribute("aria-current", "page");
+  more.addEventListener("click", () => sheet.showModal());
+  nav.append(more, logoutForm("nav-logout"));
 
   document.body.prepend(nav);
+  document.body.append(sheet);
 
   // Offene Review-Hinweise (Check-in faellig, FTP-Test, Benchmark ...) als Zaehler am Check-ins-Eintrag,
   // damit sie auch auf dem Handy (Tab-Leiste) auffallen

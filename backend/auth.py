@@ -30,7 +30,7 @@ LOGIN_PAGE = """<!doctype html>
   <style>
     body { font: 16px system-ui, sans-serif; max-width: 320px; margin: 15vh auto; padding: 0 16px; }
     input, button { width: 100%; font: inherit; padding: 10px; margin: 6px 0; box-sizing: border-box; }
-    button { background: #2e7d32; color: #fff; border: 0; border-radius: 8px; }
+    button { background: #1d4e89; color: #fff; border: 0; border-radius: 8px; }
     .msg { color: #b3261e; }
   </style>
 </head>
