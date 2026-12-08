@@ -61,6 +61,8 @@ def test_calendar_shows_stage_from_benchmark(profile):
 
 
 def test_review_reminds_when_benchmark_is_due(profile):
+    # Erinnerung nur an Radtagen: Ruhetag auf morgen, sonst haengt der Test vom Wochentag ab
+    profile.put("/api/profile", json={"rest_weekday": (TODAY.weekday() + 1) % 7})
     assert "strength_benchmark_due" in _trigger_ids(profile)
     profile.post("/api/strength-benchmarks", json={"plank_s": 60})
     assert "strength_benchmark_due" not in _trigger_ids(profile)
