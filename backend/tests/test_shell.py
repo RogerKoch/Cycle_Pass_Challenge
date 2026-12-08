@@ -41,10 +41,10 @@ def test_checkins_page_and_script_are_served(client):
         assert client.get(f"/shared/{filename}").status_code == 200
 
 
-def test_brand_is_a_link_to_today_named_passform():
+def test_brand_is_a_link_to_today_named_cpc():
     nav = (FRONTEND / "shared" / "nav.js").read_text(encoding="utf-8")
     assert 'const brand = document.createElement("a")' in nav
-    assert 'brand.textContent = "PassForm"' in nav
+    assert 'brand.textContent = "CPC"' in nav
     assert 'brand.href = new URL("", base).href' in nav
 
 
@@ -108,3 +108,16 @@ def test_every_help_link_points_to_an_existing_anchor():
     linked = set(re.findall(r'hilfe/#([\w-]+)', text)) | set(re.findall(r'infoLink\("([\w-]+)"\)', text))
     linked |= set(re.findall(r'\]\(#([\w-]+)\)', (FRONTEND / "hilfe" / "inhalt.md").read_text(encoding="utf-8")))
     assert linked - anchors == set()
+
+
+@pytest.mark.parametrize("key", PAGES)
+def test_every_page_links_the_one_app_manifest(key):
+    prefix = "" if key == "heute" else "../"
+    html = (FRONTEND / PAGES[key]).read_text(encoding="utf-8")
+    assert f'<link rel="manifest" href="{prefix}manifest.webmanifest">' in html
+
+
+def test_app_manifest_starts_at_today(client):
+    manifest = client.get("/manifest.webmanifest").get_json(force=True)
+    assert manifest["start_url"] == "./" and manifest["scope"] == "./"
+    assert manifest["name"] == "CPC"

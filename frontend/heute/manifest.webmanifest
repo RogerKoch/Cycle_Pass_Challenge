@@ -1,6 +1,6 @@
 {
-  "name": "Cycle Pass – Ernährung",
-  "short_name": "Ernährung",
+  "name": "CPC",
+  "short_name": "CPC",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

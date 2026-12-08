@@ -19,7 +19,6 @@ _failed_logins: defaultdict[str, deque[float]] = defaultdict(deque)  # pro Proze
 _failed_logins_lock = threading.Lock()
 # iOS/Android laden Manifest und Icon ohne Cookie
 PUBLIC_PWA_FILES: frozenset[str] = frozenset({"manifest.webmanifest", "icon.svg"})
-PWA_ENDPOINTS: frozenset[str] = frozenset({"nutrition", "training"})
 
 LOGIN_PAGE = """<!doctype html>
 <html lang="de">
@@ -102,7 +101,7 @@ def require_login():
         return None
     if request.endpoint == "auth.login":
         return None
-    if request.endpoint in PWA_ENDPOINTS and (request.view_args or {}).get("filename") in PUBLIC_PWA_FILES:
+    if request.endpoint == "static" and (request.view_args or {}).get("filename") in PUBLIC_PWA_FILES:
         return None
     if request.path.startswith("/api/"):
         return jsonify({"error": "nicht angemeldet"}), 401

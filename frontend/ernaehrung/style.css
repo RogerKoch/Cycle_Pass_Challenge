@@ -62,7 +62,7 @@
 .meal.current { border-color: var(--accent); }
 .meal-time { color: var(--muted); font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .meal-head h2 { font-size: 1.05rem; }
-.meal summary { padding: 0; min-height: 32px; list-style: none; color: var(--text); }
+.meal summary { padding: 0; min-height: 44px; list-style: none; color: var(--text); }
 .meal summary::-webkit-details-marker { display: none; }
 .meal summary::after { content: "▾"; color: var(--muted); }
 .meal[open] summary::after { content: "▴"; }
@@ -76,7 +76,7 @@
 .goals .value b { color: var(--text); }
 .goals .bar { height: 4px; }
 .take { width: 100%; margin-top: 6px; }
-#plan-card > summary { font-weight: 600; min-height: 32px; }
+#plan-card > summary { font-weight: 600; min-height: 44px; }
 
 /* Hinzufuegen-Ansicht */
 #search-kicker { margin: 0; color: var(--muted); font-size: 0.8rem; font-weight: 600; }

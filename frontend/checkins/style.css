@@ -39,7 +39,7 @@ main { padding-top: 0; }
 
 /* Auswahl im Verlauf */
 .pick { flex-wrap: nowrap; margin: 8px 0; }
-.chips.pick .chip { flex: 1; justify-content: center; min-height: 40px; white-space: nowrap; }
+.chips.pick .chip { flex: 1; justify-content: center; min-height: 44px; white-space: nowrap; }
 
 /* Verlaufslisten */
 #checkin-list li { cursor: default; }
