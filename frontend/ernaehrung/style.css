@@ -38,7 +38,7 @@
 .meal summary::after { content: "▾"; color: var(--muted); }
 .meal[open] summary::after { content: "▴"; }
 .meal summary .meal-kcal { font-size: 0.8rem; white-space: nowrap; }
-.meal[open] summary .meal-kcal { display: none; }
+.meal[open] summary .meal-kcal, .meal.current summary .meal-kcal { display: none; } /* neben JETZT zu eng */
 .now { color: var(--accent); font-size: 0.75rem; font-weight: 700; }
 .meal-done { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
 .goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; font-variant-numeric: tabular-nums; }
