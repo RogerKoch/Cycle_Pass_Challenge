@@ -143,21 +143,25 @@ async function loadReview() {
     return;
   }
   const findings = data.findings.map((f) => el("li", { class: `finding ${f.severity}` },
-    el("span", { class: "name" }, `${f.severity === "warn" ? "⚠ " : "ℹ "}${f.title}`, el("span", { class: "sub" }, f.detail))));
-  const rows = data.slots.map((s) => el("tr", {},
-    el("td", {}, s.label, el("span", { class: "sub" }, `${s.days_with_entry} von ${data.days_logged} Tagen erfasst`)),
-    el("td", { class: "num" }, `${round(s.eaten.kcal)} / ${round(s.plan.kcal)} kcal`,
-      el("span", { class: "sub" }, s.pct_kcal === null ? "" : `${s.pct_kcal} %`))));
+    el("b", {}, `${f.severity === "warn" ? "⚠ " : "ℹ "}${f.title}`), el("span", {}, f.detail)));
+  const slots = data.slots.map((s) => el("div", { class: "slot" },
+    el("div", { class: "slot-head" }, el("span", {}, s.label), el("span", {}, `${round(s.eaten.kcal)} / ${round(s.plan.kcal)} kcal`)),
+    bar(s.eaten.kcal, s.plan.kcal),
+    el("span", { class: "sub" }, [`${s.days_with_entry} von ${data.days_logged} Tagen erfasst`,
+      s.pct_kcal === null ? null : `${s.pct_kcal} %`].filter(Boolean).join(" · "))));
   const d = data.daily;
-  const macro = (label, key) => `${label} ${round(d[key].eaten)} / ${round(d[key].plan)} g (${d[key].pct} %)`;
-  card.replaceChildren(
-    el("h2", {}, `Wochenreview · ${fmtDate(data.from, { day: "numeric", month: "short" })}–${fmtDate(data.to, { day: "numeric", month: "short" })}`),
-    el("p", { class: "hint" }, `Ø pro Tag, ${data.days_logged} erfasste Tage: ${round(d.kcal.eaten)} / ${round(d.kcal.plan)} kcal (${d.kcal.pct} %)`),
-    el("p", { class: "hint" }, [macro("Eiweiss", "protein_g"), macro("KH", "carbs_g"), macro("Fett", "fat_g")].join(" · ")),
-    findings.length ? el("ul", { class: "list" }, ...findings) : el("p", { class: "hint" }, "Keine Auffälligkeiten."),
-    el("table", { class: "plan-meals" }, el("tbody", {}, ...rows)),
+  const short = { day: "numeric", month: "short" };
+  card.replaceChildren(...[
+    el("p", { class: "kicker" }, `${fmtDate(data.from, short)}–${fmtDate(data.to, short)} · ${data.days_logged} erfasste Tage`),
+    el("h2", {}, "Wochenreview"),
+    el("p", { class: "average" }, el("b", {}, String(round(d.kcal.eaten))), ` / ${round(d.kcal.plan)} kcal pro Tag (${d.kcal.pct} %)`),
+    ...[["Protein", "protein_g"], ["KH", "carbs_g"], ["Fett", "fat_g"]]
+      .map(([label, key]) => macroRow(label, d[key].eaten, d[key].plan, "g")),
+    findings.length ? el("ul", { class: "findings" }, ...findings) : el("p", { class: "hint" }, "Keine Auffälligkeiten."),
+    el("h3", {}, "Je Mahlzeit"),
+    ...slots,
     ...data.notes.map((note) => el("p", { class: "hint" }, note)),
-  );
+  ]);
 }
 
 function applyTarget(plan) {
@@ -293,20 +297,42 @@ function renderMonth() {
   $("month-grid").replaceChildren(...head, ...cells);
 }
 
+function statTile(value, label) {
+  return el("div", {}, el("b", {}, value), el("span", {}, label));
+}
+
+// Kennzahlen der abgeschlossenen Tage und ein Balken je Tag (Ist gegen Soll, geplant heller)
 function renderWeek() {
-  const items = state.overview.map((d) => {
+  const closed = state.overview.filter((d) => d.date < today() && d.eaten && d.target);
+  const average = (pick) => (closed.length ? String(round(closed.reduce((sum, d) => sum + pick(d), 0) / closed.length)) : "–");
+  $("week-stats").replaceChildren(
+    statTile(average((d) => d.eaten.kcal), "Ø gegessen"),
+    statTile(average((d) => d.target.kcal), "Ø Soll"),
+    statTile(closed.length ? `${closed.filter((d) => dayState(d).cls === "ok").length}/${closed.length}` : "–", "im Soll"));
+  const rows = state.overview.map((d) => {
     const ds = dayState(d);
-    const detail = d.target
-      ? `${d.eaten ? `Ist ${round(d.eaten.kcal)}` : "Ist –"} · Soll ${round(d.target.kcal)} kcal`
-        + (d.planned ? ` · geplant ${round(d.planned.kcal)} (${round(d.planned.carbs_g)} g KH)` : "")
-      : "kein Soll";
-    const classes = [ds.cls, d.date === state.date ? "current" : ""].join(" ");
-    return el("li", { class: classes, onclick: () => selectDay(d.date) },
-      el("span", { class: "name" }, fmtDate(d.date, { weekday: "short", day: "numeric", month: "short" }),
-        el("span", { class: "sub" }, detail)),
-      el("span", { class: "kcal" }, ds.diff === null ? "" : `${signed(ds.diff)} kcal`));
+    const goal = d.target ? d.target.kcal : 0;
+    const fill = (kcal, cls) => {
+      const node = el("span", { class: cls });
+      node.style.width = `${goal ? Math.min(100, (kcal / goal) * 100) : 0}%`;
+      return node;
+    };
+    const eaten = d.eaten ? d.eaten.kcal : 0;
+    const planned = d.planned ? d.planned.kcal : 0;
+    const value = !d.target ? "kein Soll"
+      : eaten ? `${round(eaten)} / ${round(goal)}`
+        : planned ? `≈${round(planned)} / ${round(goal)}` : `${round(goal)}`;
+    const title = [fmtDate(d.date, { weekday: "long", day: "numeric", month: "long" }),
+      d.eaten ? `Ist ${round(eaten)} kcal` : null, d.target ? `Soll ${round(goal)} kcal` : null,
+      planned ? `geplant ${round(planned)} kcal (${round(d.planned.carbs_g)} g KH)` : null,
+      ds.diff === null ? null : `${signed(ds.diff)} kcal`].filter(Boolean).join(" · ");
+    const classes = ["day-row", ds.cls, d.date === state.date ? "current" : "", d.date === today() ? "today" : ""].join(" ");
+    return el("button", { type: "button", class: classes, title, "aria-label": title, onclick: () => selectDay(d.date) },
+      el("span", { class: "day" }, `${fmtDate(d.date, { weekday: "short" }).replace(".", "")} ${Number(d.date.slice(8))}`),
+      el("span", { class: "track" }, planned ? fill(eaten + planned, "plan") : null, fill(eaten, "eaten")),
+      el("span", { class: "value" }, value));
   });
-  $("week-list").replaceChildren(...items);
+  $("week-bars").replaceChildren(...rows);
 }
 
 async function selectDay(iso) {
@@ -321,9 +347,15 @@ function render() {
   if (state.view === "monat") renderMonth();
   if (state.view === "woche") renderWeek();
   renderTotals();
+  const isDayView = state.view === "tag";
+  $("summary-title").hidden = isDayView;
+  $("summary-title").textContent = fmtDate(state.date, { weekday: "long", day: "numeric", month: "long" });
+  $("open-day").hidden = isDayView;
+  $("meals").hidden = !isDayView;
+  $("comment-card").hidden = !isDayView;
   renderPlan();
   renderMeals();
-  mountDayComment($("comment-card"), { base: "../", date: state.date });
+  if (isDayView) mountDayComment($("comment-card"), { base: "../", date: state.date });
 }
 
 // Sichtbare Log-Mahlzeiten: Slots des Tagesablaufs in Uhrzeit-Reihenfolge, dazu Schluessel mit Eintraegen
@@ -384,7 +416,7 @@ async function setTrainingBlock(block) {
 // Verteilung des Tagessolls auf Mahlzeiten, Fueling waehrend der Fahrt und Timing-Hinweise
 function renderPlan() {
   const plan = state.plan;
-  $("plan-card").hidden = !plan;
+  $("plan-card").hidden = !plan || state.view !== "tag";
   if (!plan) return;
   const m = plan.macros;
   const meals = plan.meals.map((meal) => el("tr", {},
@@ -1122,6 +1154,11 @@ function bindEvents() {
   $("prev-day").addEventListener("click", () => shiftView(-1));
   $("next-day").addEventListener("click", () => shiftView(1));
   $("today-btn").addEventListener("click", () => selectDay(today()));
+  $("open-day").addEventListener("click", () => {
+    location.hash = "tag";
+    document.querySelector("main").scrollTop = 0;
+    window.scrollTo(0, 0);
+  });
   window.addEventListener("hashchange", () => { state.view = viewFromHash(); loadDay(); });
 
   // Tippen braucht Platz: Kamera aus, sobald das Suchfeld aktiv ist

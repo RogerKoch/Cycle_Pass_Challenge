@@ -42,14 +42,16 @@
           </div>
         </section>
         <section class="card" id="week" hidden>
-          <ul id="week-list" class="list"></ul>
+          <div id="week-stats" class="stats"></div>
+          <div id="week-bars"></div>
         </section>
-        <section class="card" id="review-card" hidden></section>
       </div>
       <div class="cal-detail">
         <section class="card" id="summary">
+          <h2 id="summary-title" hidden></h2>
           <div id="totals"></div>
           <p class="msg" id="summary-msg"></p>
+          <button type="button" id="open-day" class="primary" hidden>Details zum Tag</button>
         </section>
 
         <div id="meals"></div>
@@ -61,6 +63,7 @@
 
         <section class="card" id="comment-card"></section>
       </div>
+      <section class="card" id="review-card" hidden></section>
     </div>
     <p class="footer">Nährwerte: Schweizer Nährwertdatenbank (BLV), Open Food Facts</p>
   </main>
