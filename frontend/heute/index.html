@@ -13,16 +13,24 @@
   <script src="shared/nav.js" defer></script>
   <script src="shared/inputs.js"></script>
   <main>
-    <h1 id="greeting">Heute</h1>
+    <header class="page-head">
+      <p class="kicker" id="kicker"></p>
+      <h1 id="greeting">Heute</h1>
+    </header>
     <p class="msg" id="page-msg"></p>
+    <div id="week"></div>
     <a id="review-banner" class="card banner" href="checkins/#review" hidden></a>
     <div class="today-grid">
       <section class="card" id="training-card"></section>
-      <section class="card" id="nutrition-card"></section>
+      <div>
+        <section class="card" id="nutrition-card"></section>
+        <section class="card" id="next-card" hidden></section>
+        <details class="card" id="timeline-card" hidden></details>
+      </div>
     </div>
-    <section class="card" id="week-card"></section>
     <section class="card" id="comment-card"></section>
   </main>
+  <script src="shared/week-strip.js"></script>
   <script src="shared/day-comment.js"></script>
   <script src="app.js"></script>
 </body>

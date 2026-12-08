@@ -63,3 +63,8 @@ def test_no_old_green_brand_colors_remain():
     files = [p for p in FRONTEND.rglob("*") if p.suffix in {".css", ".js", ".html", ".svg", ".webmanifest"}]
     old = re.compile(r"#(1f6b3a|2e7d32)", re.IGNORECASE)
     assert [p.name for p in files if old.search(p.read_text(encoding="utf-8"))] == []
+
+
+def test_today_page_uses_the_shared_week_strip(client):
+    assert client.get("/shared/week-strip.js").status_code == 200
+    assert "shared/week-strip.js" in (FRONTEND / PAGES["heute"]).read_text(encoding="utf-8")
