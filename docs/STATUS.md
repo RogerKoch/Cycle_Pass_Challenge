@@ -19,7 +19,7 @@ App heisst jetzt überall „CPC“ und ist eine einzige PWA (ADR 0002). Produkt
 - Ist PR #67/#68 schon deployed? Falls nein: Deploy freigeben.
 - Priorität im Fach-Backlog: #31 Erholungswoche oder #9 Pässe-Planung?
 - Audit-Nits UI-17 (Labels), UI-10 (404 im Leerzustand), SEC-12 (`get_json(force=True)`) umsetzen oder akzeptieren? UI-08 ist mit PR #68 erledigt.
-- 41 lokale Branches sind bereits in main gemergt – aufräumen?
+- 13 lokale Branches vom 2026-12-08 sind gemergt und noch da (die 29 älteren wurden am 2026-12-08 gelöscht) – später löschen?
 
 ## Stolpersteine (nicht vergessen)
 - `docs/research/*.md` sind massgeblich und werden nie gekürzt (siehe CLAUDE.md).
