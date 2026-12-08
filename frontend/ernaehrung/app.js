@@ -129,17 +129,20 @@ async function loadDay() {
   else $("review-card").hidden = true;
 }
 
-// Wochenreview: Ø Ist gegen Soll je Slot der letzten 7 abgeschlossenen Tage, mit Hinweisen
+// Wochenreview: Ø Ist gegen Soll je Slot der 7 Tage vor dem ausgewaehlten Tag (nie ueber gestern hinaus), mit Hinweisen
 async function loadReview() {
-  const { ok, data } = await api("GET", "/api/nutrition/review");
+  const end = shiftDate(state.date < today() ? state.date : today(), -1);
+  const { ok, data } = await api("GET", `/api/nutrition/review?to=${end}`);
   const card = $("review-card");
   card.hidden = false;
   if (!ok) {
     card.replaceChildren(el("h2", {}, "Wochenreview"), el("p", { class: "hint" }, data.error));
     return;
   }
+  const short = { day: "numeric", month: "short" };
+  const period = `${fmtDate(data.from, short)}–${fmtDate(data.to, short)}`;
   if (!data.days_logged) {
-    card.replaceChildren(el("h2", {}, "Wochenreview"), el("p", { class: "hint" }, "Keine erfassten Tage im Zeitraum."));
+    card.replaceChildren(el("h2", {}, "Wochenreview"), el("p", { class: "hint" }, `Keine erfassten Tage vom ${period}.`));
     return;
   }
   const findings = data.findings.map((f) => el("li", { class: `finding ${f.severity}` },
@@ -150,9 +153,8 @@ async function loadReview() {
     el("span", { class: "sub" }, [`${s.days_with_entry} von ${data.days_logged} Tagen erfasst`,
       s.pct_kcal === null ? null : `${s.pct_kcal} %`].filter(Boolean).join(" · "))));
   const d = data.daily;
-  const short = { day: "numeric", month: "short" };
   card.replaceChildren(...[
-    el("p", { class: "kicker" }, `${fmtDate(data.from, short)}–${fmtDate(data.to, short)} · ${data.days_logged} erfasste Tage`),
+    el("p", { class: "kicker" }, `${period} · ${data.days_logged} erfasste Tage`),
     el("h2", {}, "Wochenreview"),
     el("p", { class: "average" }, el("b", {}, String(round(d.kcal.eaten))), ` / ${round(d.kcal.plan)} kcal pro Tag (${d.kcal.pct} %)`),
     ...[["Protein", "protein_g"], ["KH", "carbs_g"], ["Fett", "fat_g"]]
