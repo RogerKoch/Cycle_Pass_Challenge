@@ -468,6 +468,7 @@ function renderFocus() {
         sketch,
         timerButton(e, (set) => markSetDone(e, set)),
         setChecks(e),
+        setCount(e) > requiredSets(e) ? el("p", { class: "hint" }, "Gestrichelt = optional") : null,
         swapControl(e))),
     el("div", { class: "actions-row" },
       state.focus > 0 ? el("button", { type: "button", onclick: () => showExercise(state.focus - 1) }, "Zurück") : null,
@@ -528,7 +529,9 @@ function setChecks(exercise) {
     input.addEventListener("change", async () => {
       if (!(await saveSet(exercise, index, input.checked))) input.checked = !input.checked;
     });
-    return el("label", { class: "set-check" }, input, ` Satz ${index + 1}${index >= requiredSets(exercise) ? " (optional)" : ""}`);
+    const optional = index >= requiredSets(exercise);
+    return el("label", { class: optional ? "set-check optional" : "set-check" }, input, ` Satz ${index + 1}`,
+      optional ? el("span", { class: "optional-text" }, " (optional)") : null);
   });
   return el("div", { class: "set-checks", "data-exercise": exercise.name }, ...boxes);
 }
@@ -807,7 +810,7 @@ function renderBar() {
       day.status === "skipped" ? "Absage aufheben" : "Rückmeldung zurücksetzen"));
   }
   for (const iso of day.reschedule_options) {
-    more.push([`Auf ${fmtDate(iso, { weekday: "long" })} verschieben (Schlüsseleinheit nachholen)`, () => swap(day.date, iso)]);
+    more.push([`Auf ${fmtDate(iso, { weekday: "long" })} nachholen`, () => swap(day.date, iso)]);
   }
   if (more.length) {
     main.push(el("button", { type: "button", class: main.length ? "more" : "grow", "aria-label": "Weitere Aktionen",

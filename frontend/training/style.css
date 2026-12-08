@@ -44,11 +44,15 @@ button.wide { width: 100%; min-height: 48px; margin: 8px 0 0; }
 .focus-card h3 { margin: 0; font: 700 1.4rem var(--font-head); }
 .focus-card .exercises .timer { width: 100%; min-height: 80px; margin-top: 12px; font: 700 2rem var(--font-head); }
 .focus-card .exercises .timer-group { flex-wrap: wrap; }
-.focus-card .exercises .timer-group .timer { font-size: 1.4rem; }
-.focus-card .exercises .timer.running { font-size: 1.4rem; }
+/* Buttons immer einzeilig: drei Stufen nebeneinander bzw. langer Text im Halte-Zyklus */
+.focus-card .exercises .timer { white-space: nowrap; }
+.focus-card .exercises .timer-group .timer { padding: 0 4px; font-size: 1.2rem; }
+.focus-card .exercises .timer-row .timer.running { padding: 0 4px; font-size: 0.85rem; }
 .focus-card .exercises .timer-row .sub { text-align: center; }
 .focus-card .exercises .set-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; margin-top: 12px; }
-.focus-card .exercises .set-check { justify-content: center; min-height: 48px; padding: 4px; border: 1px solid var(--border-strong); border-radius: var(--radius); white-space: normal; text-align: center; color: var(--text); }
+.focus-card .exercises .set-check { justify-content: center; min-height: 48px; padding: 4px; border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--text); }
+.focus-card .exercises .set-check.optional { border-style: dashed; }
+.focus-card .optional-text { display: none; }
 .focus-card .exercises .set-check:has(input:checked) { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 700; }
 
 /* Leiste unten: auf dem Handy zwischen Inhalt und Tab-Leiste, am Desktop am unteren Rand */
