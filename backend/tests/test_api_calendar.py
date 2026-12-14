@@ -371,3 +371,28 @@ def test_manual_duration_wins_over_indoor_shortening(profile):
     cycling = profile.put(f"/api/calendar/day/{_day(6)}/plan", json={"planned_minutes": 150}).get_json()["cycling"]
     assert (cycling["minutes"], cycling["adjusted"], cycling["indoor"]) == (150, True, False)
 
+
+def _long_option_and_ride(client):
+    day = client.get(f"/api/calendar/day/{_day(6)}").get_json()
+    return next(o for o in day["slot_options"] if o["slot"] == "lang"), day["cycling"]
+
+
+def test_slot_option_shows_indoor_duration_as_default(profile):
+    """Das Formular verwirft die Standarddauer als Override; sie muss darum der angezeigten Dauer entsprechen."""
+    profile.put("/api/profile", json={"indoor_months": [date.fromisoformat(_day(6)).month]})
+    option, cycling = _long_option_and_ride(profile)
+    assert cycling["indoor"]
+    assert (option["title"], option["minutes"]) == (cycling["title"], cycling["minutes"])
+
+    outdoor = cycling["outdoor_minutes"]
+    profile.put(f"/api/calendar/day/{_day(6)}/plan", json={"planned_minutes": outdoor})
+    changed_option, changed = _long_option_and_ride(profile)
+    assert (changed["minutes"], changed["adjusted"]) == (outdoor, True)
+    assert changed_option["minutes"] == option["minutes"]  # Standard bleibt, der Override zaehlt nicht mit
+
+
+def test_slot_option_shows_recovery_week_duration_as_default(profile):
+    profile.put("/api/profile", json={"indoor_months": []})
+    _add_deload(NEXT_MONDAY, NEXT_MONDAY + timedelta(days=6))
+    option, cycling = _long_option_and_ride(profile)
+    assert option["minutes"] == cycling["minutes"]
