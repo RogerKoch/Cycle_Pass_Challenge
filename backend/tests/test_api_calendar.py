@@ -348,3 +348,26 @@ def test_stopping_leaves_deload_from_review_untouched(profile):
     assert profile.get(f"/api/calendar/week/{_day(0)}").get_json()["deload"] == {"can_start": False, "can_stop": False}
     assert profile.delete(f"/api/calendar/week/{_day(0)}/deload").status_code == 404
     assert PlanAdjustment.query.count() == 1
+
+
+def _long_ride_minutes(client, months):
+    client.put("/api/profile", json={"indoor_months": months})
+    return client.get(f"/api/calendar/day/{_day(6)}").get_json()["cycling"]
+
+
+def test_long_ride_is_shortened_only_in_indoor_months(profile):
+    month = date.fromisoformat(_day(6)).month
+    outdoor = _long_ride_minutes(profile, [])
+    indoor = _long_ride_minutes(profile, [month])
+    assert outdoor["minutes"] >= 120 and not outdoor["indoor"]
+    assert indoor["minutes"] == 5 * round(outdoor["minutes"] * 0.75 / 5)
+    assert (indoor["indoor"], indoor["outdoor_minutes"]) == (True, outdoor["minutes"])
+    assert _long_ride_minutes(profile, [m for m in range(1, 13) if m != month])["minutes"] == outdoor["minutes"]
+
+
+def test_manual_duration_wins_over_indoor_shortening(profile):
+    month = date.fromisoformat(_day(6)).month
+    profile.put("/api/profile", json={"indoor_months": [month]})
+    cycling = profile.put(f"/api/calendar/day/{_day(6)}/plan", json={"planned_minutes": 150}).get_json()["cycling"]
+    assert (cycling["minutes"], cycling["adjusted"], cycling["indoor"]) == (150, True, False)
+

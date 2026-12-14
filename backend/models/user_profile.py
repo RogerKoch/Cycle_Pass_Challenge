@@ -4,6 +4,8 @@ from datetime import date, datetime, timezone
 
 from backend.extensions import db
 
+DEFAULT_INDOOR_MONTHS = "1,2,3,10,11,12"  # Okt–Maerz auf der Rolle
+
 
 class UserProfile(db.Model):
     """Statische Profildaten. Es existiert immer maximal eine Zeile."""
@@ -26,6 +28,10 @@ class UserProfile(db.Model):
     equipment_missing: str = db.Column(db.String(100), nullable=False, default="", server_default="")
     # Wochentage (0 = Mo ... 6 = So), an denen nach der Arbeit trainiert wird; Standard Di–Fr
     evening_training_days: str = db.Column(db.String(20), nullable=False, default="1,2,3,4", server_default="1,2,3,4")
+    # Monate (1–12) auf der Rolle: lange Ausfahrten werden dann gekuerzt (docs/research/indoor-wintertraining.md)
+    indoor_months: str = db.Column(
+        db.String(40), nullable=False, default=DEFAULT_INDOOR_MONTHS, server_default=DEFAULT_INDOOR_MONTHS
+    )
     # Zielgewicht in kg, falls als Gewicht (statt Ziel-Koerperfett) eingegeben; sonst None
     target_weight_kg: float | None = db.Column(db.Float, nullable=True)
     # Ruhetag der Standardwoche (0 = Mo ... 6 = So); Standard fuer neue Profile Dienstag

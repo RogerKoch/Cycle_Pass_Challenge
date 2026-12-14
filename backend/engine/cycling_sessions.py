@@ -12,6 +12,7 @@ MET-basierte kcal-Berechnung in engine.nutrition_calc.
 import logging
 import math
 from dataclasses import dataclass, field, replace
+from datetime import date
 
 from backend.engine.nutrition_calc import CyclingIntensity
 
@@ -43,6 +44,10 @@ RETEST_WEEKS: frozenset[tuple[str, int]] = frozenset(
 
 FTP_MISSING_MESSAGE = "Noch kein FTP-Test erfasst – Vorgaben in % FTP statt Watt."
 
+# Indoor-Kuerzung (docs/research/indoor-wintertraining.md): lange Indoor-Fahrten -25 % (Turner), nur der lockere Teil
+INDOOR_FACTOR = 0.75
+INDOOR_MIN_MINUTES = 120
+
 
 @dataclass
 class Segment:
@@ -67,6 +72,8 @@ class CyclingSession:
     zwift_hint: str | None = None
     note: str | None = None
     adjusted: bool = False
+    indoor: bool = False  # Indoor-Kuerzung angewendet
+    outdoor_minutes: float | None = None  # Dauer vor der Indoor-Kuerzung
 
     @property
     def minutes(self) -> float:
@@ -471,6 +478,11 @@ def adjust_duration(session: CyclingSession, minutes: float) -> CyclingSession:
         raise ValueError("Dauer nur bei Ausdauerfahrten anpassbar")
     if minutes <= 0:
         raise ValueError("minutes muss > 0 sein")
+    return replace(_scale_fillers(session, minutes), adjusted=True)
+
+
+def _scale_fillers(session: CyclingSession, minutes: float) -> CyclingSession:
+    """Skaliert die Grundlagen-Abschnitte (filler) auf die Gesamtdauer `minutes`; Bloecke bleiben."""
     fillers = [s for s in session.segments if s.filler]
     fixed = sum(s.minutes for s in session.segments if not s.filler)
     filler_total = sum(s.minutes for s in fillers)
@@ -484,7 +496,48 @@ def adjust_duration(session: CyclingSession, minutes: float) -> CyclingSession:
         diff = minutes - sum(s.minutes for s in segments)
         last = max(i for i, s in enumerate(segments) if s.filler)
         segments[last] = replace(segments[last], minutes=segments[last].minutes + diff)
-    return replace(session, segments=segments, adjusted=True)
+    return replace(session, segments=segments)
+
+
+def _fmt_hours(minutes: float) -> str:
+    """Minuten als 'h:mm h' wie in den Titeln."""
+    whole = int(round(minutes))
+    return f"{whole // 60}:{whole % 60:02d} h"
+
+
+def is_indoor_month(day: date, indoor_months: str) -> bool:
+    """True, wenn der Monat von `day` in der kommagetrennten Monatsliste (1–12) steht."""
+    return str(day.month) in indoor_months.split(",")
+
+
+def apply_indoor(session: CyclingSession) -> CyclingSession:
+    """Kuerzt eine lange Einheit fuer die Rolle um 25 %; nur die Grundlagen-Abschnitte werden kuerzer.
+
+    Quelle: docs/research/indoor-wintertraining.md (Turner: "a four-hour ride becomes three").
+
+    Args:
+        session: geplante Rad-Einheit.
+
+    Returns:
+        Gekuerzte Einheit (indoor=True, Titel mit neuer Dauer) oder unveraendert bei Ramp-Test,
+        Einheiten unter 120 min und Einheiten ohne Grundlagen-Abschnitte.
+    """
+    original = session.minutes
+    if session.slot == SLOT_FTP_TEST or original < INDOOR_MIN_MINUTES or not any(s.filler for s in session.segments):
+        return session
+    target = 5 * round(original * INDOOR_FACTOR / 5)
+    if target - sum(s.minutes for s in session.segments if not s.filler) < 10:
+        return session  # Kuerzung wuerde die Intervalle aufloesen; die Intervalle bleiben laut Recherche
+    shortened = _scale_fillers(session, target)
+    old, new = _fmt_hours(original), _fmt_hours(target)
+    whole_hours = f"{int(original) // 60} h"
+    if old in session.title:
+        title = session.title.replace(old, new)
+    elif original % 60 == 0 and whole_hours in session.title:
+        title = session.title.replace(whole_hours, new)
+    else:
+        title = f"{session.title} · {new}"
+    return replace(shortened, title=f"{title} (indoor)", indoor=True, outdoor_minutes=original)
 
 
 def session_watts(session: CyclingSession, ftp_watts: int | None) -> SessionWatts:

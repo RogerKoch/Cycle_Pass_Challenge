@@ -88,6 +88,8 @@ def _serialize_cycling(session: CyclingSession, ftp_watts: int | None) -> dict:
         "is_key": session.is_key,
         "adjustable": session.slot in ENDURANCE_SLOTS,
         "adjusted": session.adjusted,
+        "indoor": session.indoor,
+        "outdoor_minutes": session.outdoor_minutes,
         "zwift_hint": session.zwift_hint,
         "note": session.note,
         "ftp_watts": watts.ftp_watts,
@@ -159,7 +161,7 @@ def serialize_day(
     started = row.day_date >= profile.program_start_date
     events = event_spans() if events is None else events
     event_ctx = event_context(row.day_date, events)
-    session = resolve_cycling(row, phase.phase_id, week, spans, events)
+    session = resolve_cycling(row, phase.phase_id, week, spans, events, profile.indoor_months)
     strength = (
         resolve_strength(
             row.strength_session,
@@ -304,7 +306,7 @@ def get_day_zwo(day: str):
         return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
     row = next(r for r in ensure_week(profile, parsed) if r.day_date == parsed)
     phase, week = phase_week(profile.program_start_date, parsed)
-    session = resolve_cycling(row, phase.phase_id, week)
+    session = resolve_cycling(row, phase.phase_id, week, indoor_months=profile.indoor_months)
     if session is None or session.slot == SLOT_EVENT:
         return jsonify({"error": "an diesem Tag ist keine Radeinheit geplant"}), 404
     return Response(

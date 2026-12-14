@@ -191,7 +191,7 @@ def build_plan(day: date, manual: dict | None = None) -> dict:
         week_rows = ensure_week(profile, day) if is_today else peek_week(profile, day)
         row = next(r for r in week_rows if r.day_date == day)
         today_phase, week = phase_week(profile.program_start_date, day)
-        params = training_params(row, resolve_cycling(row, today_phase.phase_id, week, spans, events), imported_day(day, checkin.weight_kg))
+        params = training_params(row, resolve_cycling(row, today_phase.phase_id, week, spans, events, profile.indoor_months), imported_day(day, checkin.weight_kg))
         measured_cycling_kcal = params.cycling_kcal
         block_override = row.training_block
         cycling_hours = params.cycling_minutes / 60
