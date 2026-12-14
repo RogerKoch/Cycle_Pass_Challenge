@@ -7,8 +7,8 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 
 ## Nächste Schritte
 1. Anzeigeproblem klären: Im Desktop-Vollbild fehlen bei Roger Kraft-Material, Training nach der Arbeit und Indoor-Monate, im Handy-Format sind sie da. In der Pane (1200 und 1920 px, DB-Kopie, ohne Login) nicht reproduzierbar, Ursache unbekannt. Nächster Test: Inkognito-Fenster, sonst Element `#indoor-months` in den DevTools prüfen.
-2. PR #71/#72 deployen (Roger, `server-infra`). Danach einmal „Mit intervals.icu abgleichen“. Spalte `indoor_months` kommt beim Start automatisch (Default Okt–März).
-3. Prod-DB als lokale Analyse-Kopie holen (optional): Plan liegt in der Session „Deploy-Checkliste Daten + Prod-DB-Analysekopie“, noch kein Code.
+2. PR #71/#72 deployen (Roger, `server-infra`). Zwift-Workouts folgen über den stündlichen Job, sofort per „Mit intervals.icu abgleichen“. Spalte `indoor_months` kommt beim Start automatisch (Default Okt–März).
+3. Prod-DB als lokale Analyse-Kopie holen (optional): zurückgestellt, Roger kopiert von Hand. Spec `docs/specs/2026-12-14-prod-db-analysekopie.md`, noch kein Code.
 4. Handy: alte Icons Training/Ernährung löschen, CPC neu hinzufügen und offline testen.
 5. Waage/Wellness-Sync (todo #11): am 2026-12-08 war intervals.icu-Wellness inaktiv. Aktivieren oder manuell erfassen.
 6. Erholungswoche (todo #31, Rest): in Base keine planmässige Erholungswoche, obwohl die Recherche alle 3 Wochen empfiehlt; Titel nennen dort die ungekürzte Dauer.
