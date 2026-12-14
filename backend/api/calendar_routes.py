@@ -130,10 +130,11 @@ def _serialize_imported(activity: ActivityRecord) -> dict:
     }
 
 
-def _slot_options(phase_id: str, week: int) -> list[dict]:
+def _slot_options(day: date, phase_id: str, week: int, spans: list[AdjustmentSpan], indoor_months: str) -> list[dict]:
+    """Waehlbare Einheiten mit der Standarddauer des Tages (Erholungswoche, Indoor), ohne Override und Event."""
     options, seen = [], set()
     for slot in ALL_SLOTS:
-        session = build_cycling_session(slot, phase_id, week)
+        session = resolve_cycling(TrainingDay(day_date=day, cycling_slot=slot), phase_id, week, spans, [], indoor_months)
         if session is None or (session.title, session.minutes) in seen:
             continue
         seen.add((session.title, session.minutes))
@@ -204,7 +205,9 @@ def serialize_day(
     if full:
         mobility = mobility_routine(profile.strength_focus, KIND_CORE_DAILY in kinds, double_day=bool(strength and session))
         result["mobility"] = [asdict(e) for e in mobility]
-        result["slot_options"] = _slot_options(phase.phase_id, week) if started else []
+        result["slot_options"] = (
+            _slot_options(row.day_date, phase.phase_id, week, spans, profile.indoor_months) if started else []
+        )
         result["reschedule_options"] = (
             [d.isoformat() for d in suggest_reschedule(week_plans, row.day_date, date.today())]
             if row.status == STATUS_SKIPPED
