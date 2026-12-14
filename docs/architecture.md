@@ -193,6 +193,38 @@ kein Service Worker), keine externe Tracker-App.
 Mit den Ist-Werten berechnet `/api/plan/today` Soll/Ist und die Energy Availability für den
 aktuellen Tag; die mobile Seite fragt die vier Tagesparameter dafür in einem Mini-Formular ab.
 
+## Daten-Auswirkung bei Änderungen (Deploy)
+
+Lokal wird gegen eine andere DB entwickelt als in Prod. Vor jedem Deploy klären, was eine
+Änderung an **bestehenden Prod-Daten** bewirkt. Faustregel: Was live berechnet wird, ist nach
+dem Deploy sofort richtig; was gespeichert ist, bleibt auf dem alten Stand.
+
+| Live berechnet (pro Abruf, nichts nachziehen) | Gespeichert (bleibt nach Deploy, wie es ist) |
+|---|---|
+| Intervalle, Watt, Zonen, Dauer einer Einheit (aus Slot + Phase/Woche, `engine/`) | `training_days`: Slot, Kraft A/B, Status, Dauer-Override, Ist-Werte, Notiz, Trainingsblock |
+| Übungen, Sätze/Reps (aus Phase + Material-Profil) | `exercise_swaps`, `set_logs`, `strength_benchmarks`, `ftp_tests` |
+| kcal, Makros, Mahlzeitenverteilung, Fueling (`/api/plan/today`) | `user_profile` inkl. Basiswerte (`base_kcal` …) |
+| Schätzwerte Baseline (RMR, Zielgewicht, EA) | `checkins`, `baseline_measurements` (Messwerte), `wellbeing_signals` |
+| Check-in-Review-Befunde (Trigger-Regeln) | `plan_adjustments`, `review_decisions` |
+| | `food_log_entries` (Nährwert-Snapshot), `intake_days` (Summe, nur bei Log-Änderung neu) |
+| | `icu_activities`, `icu_wellness` (Import) |
+
+Checkliste je Änderung (steht auch in `.github/pull_request_template.md`):
+
+| | Frage | Wenn ja |
+|---|---|---|
+| a | Schema: neue Tabelle oder neue Spalte? | Neue Tabelle → `db.create_all()` beim Start. Neue Spalte in bestehender Tabelle → Eintrag in `_ADDED_COLUMNS` (`backend/app.py`), mit Default, falls `NOT NULL`. Umbenennen, Typ ändern, Löschen → **nicht automatisch**: eigenes Migrationsscript |
+| b | Gespeicherte, abgeleitete Daten betroffen? (z. B. Slot aus `default_day_plan`, Kraft A/B, Snapshot) | Bestehende Zeilen behalten den alten Wert. Entscheiden: Replan künftiger, unveränderter Tage (Muster `_replan_future_days` in `backend/api/profile_routes.py`: nur `status = planned`, ohne Override/Notiz) oder einmaliges Datenscript, vorher Backup (`flask --app main.py backup-db`) |
+| c | Extern: ändert sich, was an intervals.icu geht? | Workouts der nächsten 7 Tage werden nur beim Push aktualisiert: stündlicher Job (`serve.py`) oder sofort per Sync-Button bzw. `POST /api/intervals/sync`. Vor dem Zwift-Training prüfen |
+
+Im PR alle drei Fragen beantworten („nein“ ist eine Antwort). Daten-Schritte aus b/c gehören
+in die Deploy-Notiz für `server-infra`.
+
+**Richtung der Daten:** Prod ist die Quelle der Wahrheit. Die DB wird nur Prod → lokal kopiert
+(vor Entwicklung oder Analyse), nie lokal → Prod. Während der Entwicklung kommen in Prod neue
+Einträge dazu; darum werden Daten-Schritte aus a/b als Code (Spalte, Replan, idempotentes Script)
+deployed und **auf der Prod-DB** ausgeführt, nicht als lokal korrigierte DB-Datei hochkopiert.
+
 ## Betrieb auf dem Server
 
 Server 161.97.157.97 (Windows), mehrere Projekte unter einer IP. Setup und Runbook liegen im

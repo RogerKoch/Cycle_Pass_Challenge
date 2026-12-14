@@ -66,6 +66,13 @@ Siehe `docs/architecture.md` (Komponentenübersicht, Verzeichnisstruktur, Tech-S
 und `docs/data-model.yaml` (maschinenlesbare Formeln/Parameter, abgeleitet aus den
 drei Recherche-Dokumenten).
 
+**Daten-Auswirkung vor Deploy:** Lokale DB ≠ Prod. Dauer, Zonen, Übungen, kcal werden pro
+Abruf berechnet (sofort richtig); Slots, Status, Overrides, Logs, Check-ins sind gespeichert
+(bleiben alt). Jeder PR beantwortet: (a) Schema → reicht `_ADDED_COLUMNS`? (b) gespeicherte
+Ableitungen → Replan oder Datenscript? (c) intervals.icu → Push nötig? DB nur Prod → lokal
+kopieren, nie zurück; Daten-Schritte laufen als Code auf Prod. Details:
+`docs/architecture.md` → „Daten-Auswirkung bei Änderungen“.
+
 ## Person / Kontext für Berechnungen
 
 - 49 Jahre, 173 cm, Start 74 kg → Ziel 68 kg
