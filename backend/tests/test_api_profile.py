@@ -122,3 +122,17 @@ def test_changing_rest_day_replans_untouched_future_days_only(client):
     assert days[tuesday]["cycling"] is None  # neuer Ruhetag
     assert days[friday]["cycling"] is not None
     assert days[thursday]["cycling"]["minutes"] == 50  # vom Nutzer angepasster Tag bleibt
+
+
+def test_new_profile_defaults_to_indoor_october_to_march(client):
+    body = client.post("/api/profile", json={"age": 49, "height_cm": 173, "program_start_date": "2026-10-01"}).get_json()
+    assert body["indoor_months"] == [1, 2, 3, 10, 11, 12]
+    assert len(body["month_options"]) == 12
+
+
+def test_indoor_months_can_be_updated_and_are_validated(client):
+    client.post("/api/profile", json={"age": 49, "height_cm": 173, "program_start_date": "2026-10-01"})
+    assert client.put("/api/profile", json={"indoor_months": [12, 1, 1]}).get_json()["indoor_months"] == [1, 12]
+    for invalid in ([0], [13], [True], "1,2"):
+        assert client.put("/api/profile", json={"indoor_months": invalid}).status_code == 400
+

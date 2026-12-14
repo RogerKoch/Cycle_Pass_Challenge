@@ -68,7 +68,7 @@ function setGoalMode(mode) {
 
 const BASE_FIELDS = ["base_kcal", "base_protein_g", "base_carbs_g", "base_fat_g", "base_fiber_g", "base_deficit_kcal", "max_meal_kcal"];
 
-const NEW_PROFILE_DEFAULTS = { evening_training_days: [1, 2, 3, 4], equipment_profile: "bodyweight" };
+const NEW_PROFILE_DEFAULTS = { evening_training_days: [1, 2, 3, 4], equipment_profile: "bodyweight", indoor_months: [1, 2, 3, 10, 11, 12] };
 
 // Rendert die Auswahllisten; die Backend-404-Antwort liefert sie auch ohne bestehendes Profil mit,
 // damit alles vor dem ersten Speichern ausfuellbar ist.
@@ -134,6 +134,9 @@ async function loadProfile() {
   $("evening-days").replaceChildren(
     $("evening-days").querySelector("legend"),
     ...checkboxLabels(data.weekday_options, current.evening_training_days));
+  $("indoor-months").replaceChildren(
+    $("indoor-months").querySelector("legend"),
+    ...checkboxLabels(data.month_options, current.indoor_months));
   tiles.running = ok && data.sport === "running";
   renderTiles();
   if (!ok) $("goal-hero").hidden = true;
@@ -170,6 +173,7 @@ async function saveProfile(event) {
   if (goalValue !== undefined) body[GOAL_MODES[goalMode].field] = Number(goalValue);
   body.equipment_profile = form.querySelector("#equipment-profile input:checked").value;
   body.evening_training_days = [...form.querySelectorAll("#evening-days input:checked")].map((box) => Number(box.value));
+  body.indoor_months = [...form.querySelectorAll("#indoor-months input:checked")].map((box) => Number(box.value));
   const { ok, data } = await api(method, "/api/profile", body);
   setMsg("profile-msg", ok ? "" : data.error);
   if (ok) await Promise.all([loadProfile(), loadBaseline(), loadToday(), loadFtpTile()]);

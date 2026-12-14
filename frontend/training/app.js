@@ -381,6 +381,7 @@ function cyclingCard(cycling) {
       el("span", { class: "target" }, watts ? range(s.watts_low, s.watts_high, " W") : range(s.pct_ftp_low, s.pct_ftp_high, " % FTP")));
   });
   const facts = ["Rad", fmtMinutes(cycling.minutes), cycling.adjusted ? "angepasst" : null,
+    cycling.indoor ? `indoor −25 % (Outdoor-Vorgabe ${fmtMinutes(cycling.outdoor_minutes)})` : null,
     cycling.ftp_watts ? `FTP ${cycling.ftp_watts} W` : null].filter(Boolean).join(" · ");
   return el("section", { class: "card" },
     el("p", { class: "card-kicker" }, `${facts} `, infoLink("zonentabelle")),

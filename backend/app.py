@@ -30,6 +30,7 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("user_profile", "base_fiber_g", "FLOAT"),
     ("user_profile", "base_deficit_kcal", "FLOAT"),
     ("user_profile", "max_meal_kcal", "FLOAT DEFAULT 800"),
+    ("user_profile", "indoor_months", "VARCHAR(40) NOT NULL DEFAULT '1,2,3,10,11,12'"),
     ("strength_benchmarks", "row_variant", "VARCHAR(12)"),
     ("checkins", "weight_only", "BOOLEAN NOT NULL DEFAULT 0"),
     ("ftp_tests", "source", "VARCHAR(12) NOT NULL DEFAULT 'manual'"),

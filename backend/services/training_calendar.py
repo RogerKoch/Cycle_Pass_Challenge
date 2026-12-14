@@ -12,8 +12,10 @@ from backend.engine.cycling_sessions import (
     SLOT_FTP_TEST,
     CyclingSession,
     adjust_duration,
+    apply_indoor,
     build_cycling_session,
     is_deload_week,
+    is_indoor_month,
 )
 from backend.engine.event_prep import SLOT_EVENT, EventSpan, apply_event_to_session, event_context
 from backend.engine.imported_training import ImportedDay, summarize_day
@@ -113,8 +115,9 @@ def resolve_cycling(
     week: int,
     spans: list[AdjustmentSpan] | None = None,
     events: list[EventSpan] | None = None,
+    indoor_months: str | None = None,
 ) -> CyclingSession | None:
-    """Rad-Einheit eines Kalendertags inklusive Erholungswoche, Dauer-Override und Event-Vorbereitung.
+    """Rad-Einheit eines Kalendertags inklusive Erholungswoche, Indoor-Kuerzung, Dauer-Override und Event-Vorbereitung.
 
     Args:
         row: Kalendertag.
@@ -122,6 +125,7 @@ def resolve_cycling(
         week: Woche in der Phase.
         spans: bestaetigte Anpassungen; None = aus der DB laden.
         events: Events; None = aus der DB laden.
+        indoor_months: Indoor-Monate des Profils (CSV); None = aus der DB laden.
 
     Returns:
         Die Einheit oder None ohne Rad.
@@ -135,8 +139,18 @@ def resolve_cycling(
         if session is not None and is_forced_deload(row.day_date, spans) and not is_deload_week(phase_id, week):
             session = apply_deload(session)
         if session is not None and row.planned_minutes is not None:
-            session = adjust_duration(session, row.planned_minutes)
+            session = adjust_duration(session, row.planned_minutes)  # manuelle Dauer geht vor der Indoor-Kuerzung
+        elif session is not None:
+            months = _indoor_months() if indoor_months is None else indoor_months
+            if is_indoor_month(row.day_date, months):
+                session = apply_indoor(session)
     return apply_event_to_session(session, ctx)
+
+
+def _indoor_months() -> str:
+    """Indoor-Monate des Profils (CSV); ohne Profil keine Kuerzung."""
+    profile = UserProfile.query.first()
+    return profile.indoor_months if profile is not None else ""
 
 
 def imported_day(day: date, weight_kg: float | None = None) -> ImportedDay | None:
@@ -282,7 +296,7 @@ def planned_sessions(profile: UserProfile, today: date, days: int = PUSH_WINDOW_
             result[current] = None
             continue
         phase, week = phase_week(profile.program_start_date, current)
-        session = resolve_cycling(row, phase.phase_id, week, spans, events)
+        session = resolve_cycling(row, phase.phase_id, week, spans, events, profile.indoor_months)
         # der Eventtag hat kein Zwift-Workout (Dauer/Intensitaet nur fuer kcal und Fueling)
         result[current] = None if session is not None and session.slot == SLOT_EVENT else session
     return result

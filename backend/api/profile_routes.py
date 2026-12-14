@@ -13,7 +13,8 @@ from backend.extensions import db
 from backend.models.baseline_measurements import BaselineMeasurement
 from backend.models.exercise_swaps import ExerciseSwap
 from backend.models.training_days import TrainingDay
-from backend.models.user_profile import UserProfile
+from backend.models.user_profile import DEFAULT_INDOOR_MONTHS, UserProfile
+from backend.services.training_calendar import push_best_effort
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,7 @@ def _equipment_profile(value: object) -> str:
 
 
 WEEKDAYS: list[str] = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+MONTHS: list[str] = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 
 
 def _evening_training_days(value: object) -> str:
@@ -68,6 +70,16 @@ def _evening_training_days(value: object) -> str:
     if not valid:
         raise ValueError("evening_training_days muss eine Liste von Wochentagen 0 (Mo) bis 6 (So) sein")
     return ",".join(str(day) for day in sorted(set(value)))
+
+
+def _indoor_months(value: object) -> str:
+    """Prueft die Indoor-Monate (1 = Jan ... 12 = Dez); liefert die kommagetrennte Form."""
+    valid = isinstance(value, list) and all(
+        isinstance(month, int) and not isinstance(month, bool) and 1 <= month <= 12 for month in value
+    )
+    if not valid:
+        raise ValueError("indoor_months muss eine Liste von Monaten 1 (Jan) bis 12 (Dez) sein")
+    return ",".join(str(month) for month in sorted(set(value)))
 
 
 def _rest_weekday(value: object) -> int:
@@ -113,6 +125,7 @@ def _options() -> dict:
         "sex_options": [{"id": "m", "label": "Mann"}, {"id": "f", "label": "Frau"}],
         "sport_options": [{"id": "cycling", "label": "Rad"}, {"id": "running", "label": "Laufen"}],
         "weekday_options": [{"id": i, "label": label} for i, label in enumerate(WEEKDAYS)],
+        "month_options": [{"id": i, "label": label} for i, label in enumerate(MONTHS, start=1)],
         "equipment_options": [{"id": key, **texts} for key, texts in EQUIPMENT_PROFILES.items()],
         "focus_options": [{"id": key, "label": label} for key, label in FOCUS_OPTIONS.items()],
     }
@@ -206,6 +219,7 @@ def _serialize(profile: UserProfile) -> dict:
         "rest_weekday": profile.rest_weekday,
         "equipment_profile": profile.equipment_profile,
         "evening_training_days": [int(d) for d in profile.evening_training_days.split(",") if d],
+        "indoor_months": [int(m) for m in profile.indoor_months.split(",") if m],
         **{field: getattr(profile, field) for field in _BASE_FIELDS},
         "created_at": profile.created_at.isoformat(),
         "updated_at": profile.updated_at.isoformat(),
@@ -241,6 +255,7 @@ def create_profile():
             rest_weekday=_rest_weekday(body.get("rest_weekday", DEFAULT_REST_WEEKDAY)),
             equipment_profile=_equipment_profile(body.get("equipment_profile", DEFAULT_PROFILE)),
             evening_training_days=_evening_training_days(body.get("evening_training_days", [1, 2, 3, 4])),
+            indoor_months=_indoor_months(body.get("indoor_months", [int(m) for m in DEFAULT_INDOOR_MONTHS.split(",")])),
         )
         _apply_goal(profile, body)
         _apply_base_values(profile, body)
@@ -287,6 +302,11 @@ def update_profile():
             profile.equipment_profile = new_equipment
         if "evening_training_days" in body:
             profile.evening_training_days = _evening_training_days(body["evening_training_days"])
+        indoor_changed = False
+        if "indoor_months" in body:
+            new_months = _indoor_months(body["indoor_months"])
+            indoor_changed = new_months != profile.indoor_months
+            profile.indoor_months = new_months
         rest_changed = False
         if "rest_weekday" in body:
             new_rest = _rest_weekday(body["rest_weekday"])
@@ -302,4 +322,6 @@ def update_profile():
     if rest_changed or sport_changed:
         _replan_future_days(profile)
     db.session.commit()
+    if indoor_changed:
+        push_best_effort(profile)  # Zwift-Workouts der naechsten Tage mit neuer Dauer
     return jsonify(_serialize(profile)), 200

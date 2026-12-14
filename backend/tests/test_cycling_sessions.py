@@ -1,9 +1,13 @@
+from dataclasses import replace
+
 import pytest
 
 from backend.engine.cycling_sessions import (
     ALL_SLOTS,
     FTP_MISSING_MESSAGE,
+    Segment,
     adjust_duration,
+    apply_indoor,
     build_cycling_session,
     is_deload_week,
     session_watts,
@@ -133,3 +137,38 @@ def test_intensity_is_explicit_per_session():
 
 def test_session_keeps_requested_slot_even_when_built_from_shared_block():
     assert build_cycling_session("z2_oder_rekom", "base", 1).slot == "z2_oder_rekom"
+
+
+def test_indoor_shortens_build1_long_ride_by_a_quarter_but_keeps_tempo_blocks():
+    outdoor = build_cycling_session("lang", "build1", 4)  # 3:30 h + 2x20 Tempo
+    indoor = apply_indoor(outdoor)
+    assert (outdoor.minutes, indoor.minutes) == (210, 160)
+    assert [s.minutes for s in _work_segments(indoor, "Tempo")] == [20, 20]
+    assert indoor.title == "Lange Ausfahrt 2:40 h + 2×20 min Tempo (indoor)"
+    assert (indoor.indoor, indoor.outdoor_minutes) == (True, 210)
+
+
+def test_indoor_shortens_plain_long_ride_and_specific_climb_day():
+    assert apply_indoor(build_cycling_session("lang", "base", 8)).minutes == 135
+    climb = apply_indoor(build_cycling_session("schluessel_2", "build2", 1))
+    assert climb.minutes == 135
+    assert [s.minutes for s in _work_segments(climb, "Bergsimulation")] == [60]
+    peak = apply_indoor(build_cycling_session("schluessel_2", "peak_taper", 1))
+    assert (peak.minutes, peak.title) == (180, "Spezifik: 3:00 h mit 2×20 min Sweet Spot am Berg (indoor)")
+
+
+def test_indoor_leaves_short_sessions_ramp_test_and_deload_long_ride_unchanged():
+    for session in (
+        build_cycling_session("rekom", "base", 1),
+        build_cycling_session("schluessel_1", "build1", 4),
+        build_cycling_session("ftp_test", "base", 8),
+        build_cycling_session("lang", "build1", 3),  # Erholungswoche, 108 min
+    ):
+        assert apply_indoor(session) is session
+
+
+def test_indoor_keeps_session_when_shortening_would_drop_the_intervals():
+    session = build_cycling_session("schluessel_2", "build2", 1)
+    mostly_blocks = replace(session, segments=[Segment(100, 85, 95, "Block"), Segment(20, 65, 75, "Z2", filler=True)])
+    assert apply_indoor(mostly_blocks) is mostly_blocks  # 120 -> 90 min haette keinen Platz fuer den 100-min-Block
+
