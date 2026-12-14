@@ -220,6 +220,11 @@ Checkliste je Änderung (steht auch in `.github/pull_request_template.md`):
 Im PR alle drei Fragen beantworten („nein“ ist eine Antwort). Daten-Schritte aus b/c gehören
 in die Deploy-Notiz für `server-infra`.
 
+**Richtung der Daten:** Prod ist die Quelle der Wahrheit. Die DB wird nur Prod → lokal kopiert
+(vor Entwicklung oder Analyse), nie lokal → Prod. Während der Entwicklung kommen in Prod neue
+Einträge dazu; darum werden Daten-Schritte aus a/b als Code (Spalte, Replan, idempotentes Script)
+deployed und **auf der Prod-DB** ausgeführt, nicht als lokal korrigierte DB-Datei hochkopiert.
+
 ## Betrieb auf dem Server
 
 Server 161.97.157.97 (Windows), mehrere Projekte unter einer IP. Setup und Runbook liegen im
