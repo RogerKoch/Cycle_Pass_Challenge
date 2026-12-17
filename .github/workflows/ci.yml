@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt ruff==0.17.6
+      # Nur echte Fehler (Syntax, undefinierte Namen); Stil/Format kommen über den Format-Hook nach und nach.
+      - run: ruff check --select E9,F63,F7,F82 .
+      - run: python -m pytest backend/tests -q
