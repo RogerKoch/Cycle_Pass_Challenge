@@ -7,7 +7,11 @@ from datetime import date
 
 from flask import Blueprint, jsonify, request
 
+from backend.api.plan_routes import _PlanError, build_plan
+from backend.engine.day_timeline import SLOT_MEAL
 from backend.engine.food_calc import Nutrients, scale_nutrients
+from backend.engine.meal_estimate import ESTIMATE_LEVELS, estimate_nutrients
+from backend.engine.nutrition_review import target_slot
 from backend.extensions import db
 from backend.models.food import ENTRY_STATUSES, MEALS, Food, FoodLogEntry
 from backend.models.intake import IntakeDay
@@ -17,6 +21,7 @@ logger = logging.getLogger(__name__)
 food_log_bp = Blueprint("food_log", __name__, url_prefix="/api/food-log")
 
 TOTAL_FIELDS: tuple[str, ...] = ("kcal", "protein_g", "carbs_g", "fat_g")
+ESTIMATE_MEALS: tuple[str, ...] = ("fruehstueck", "mittag", "abend")  # einzeln schaetzbar
 
 
 def parse_meal(value: object) -> str:
@@ -49,6 +54,7 @@ def _serialize(entry: FoodLogEntry) -> dict:
         "entry_date": entry.entry_date.isoformat(),
         "meal": entry.meal,
         "status": entry.status,
+        "estimate_level": entry.estimate_level,
         "food_id": entry.food_id,
         "grams": entry.grams,
         "label": entry.label,
@@ -152,6 +158,63 @@ def create_entry():
         recompute_intake_day(entry_date)
     db.session.commit()
     return jsonify(_serialize(entry)), 201
+
+
+@food_log_bp.post("/estimate")
+def create_estimate():
+    """Schaetz-Platzhalter {date, level, meal?}; ohne meal fuer alle Mahlzeiten des Tagesplans.
+
+    Ersetzt bestehende Platzhalter der Mahlzeit. Der ganze Tag laesst Mahlzeiten mit erfassten oder geplanten
+    Eintraegen aus (auch eingerechnete Snacks/Post); eine einzelne Mahlzeit mit offenem Plan-Eintrag gibt 409.
+    Sport-Verpflegung wird nie geschaetzt. Kuenftige Tage werden geplant, sonst gegessen.
+    """
+    body = request.get_json(silent=True) or {}
+    try:
+        entry_date = date.fromisoformat(body["date"])
+        level = body["level"]
+        if level not in ESTIMATE_LEVELS:
+            raise ValueError(f"level muss eine von {tuple(ESTIMATE_LEVELS)} sein, war {level!r}")
+        meal = body.get("meal")
+        if meal is not None and meal not in ESTIMATE_MEALS:
+            raise ValueError(f"meal muss eine von {ESTIMATE_MEALS} sein, war {meal!r}")
+    except (KeyError, TypeError, ValueError) as exc:
+        return jsonify({"error": f"ungueltige Schaetzung: {exc}"}), 400
+    try:
+        timeline = build_plan(entry_date)["timeline"]
+    except _PlanError as exc:
+        return jsonify({"error": exc.message}), exc.status
+    if timeline is None:
+        return jsonify({"error": "Schätzen braucht die Basis-Tageswerte im Profil (Tagesablauf)"}), 422
+
+    status = "planned" if entry_date > date.today() else "eaten"
+    targets = {s["slot"]: s for s in timeline if s["kind"] == SLOT_MEAL and (meal is None or s["slot"] == meal)}
+    existing = FoodLogEntry.query.filter_by(entry_date=entry_date).all()
+    real = [e for e in existing if e.estimate_level is None]
+    if meal is None:
+        plan_meals = {s["slot"]: s for s in timeline if s["kind"] == SLOT_MEAL}
+        trained = len(plan_meals) < len(timeline)
+        for e in real:
+            targets.pop(target_slot(e.meal, plan_meals, trained), None)
+    elif status == "eaten" and any(e.meal == meal and e.status == "planned" for e in real):
+        # sonst zaehlt "Geplantes uebernehmen" die Mahlzeit ein zweites Mal
+        return jsonify({"error": "Diese Mahlzeit hat Geplantes: zuerst übernehmen oder löschen"}), 409
+    for e in existing:
+        if e.estimate_level is not None and e.meal in targets:
+            db.session.delete(e)
+    entries = []
+    for slot, target in targets.items():
+        nutrients = estimate_nutrients(level, Nutrients(*(target[key] for key in TOTAL_FIELDS)))
+        entry = FoodLogEntry(
+            entry_date=entry_date, meal=slot, status=status, estimate_level=level,
+            label=f"≈ Geschätzt: {ESTIMATE_LEVELS[level].label}",
+            **{key: getattr(nutrients, key) for key in TOTAL_FIELDS},
+        )
+        db.session.add(entry)
+        entries.append(entry)
+    if status == "eaten" and entries:
+        recompute_intake_day(entry_date)
+    db.session.commit()
+    return jsonify({"entries": [_serialize(e) for e in entries]}), 201
 
 
 @food_log_bp.patch("/<int:entry_id>")

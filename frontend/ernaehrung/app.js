@@ -154,7 +154,9 @@ async function loadReview() {
       s.pct_kcal === null ? null : `${s.pct_kcal} %`].filter(Boolean).join(" · "))));
   const d = data.daily;
   card.replaceChildren(...[
-    el("p", { class: "kicker" }, `${period} · ${data.days_logged} erfasste Tage`),
+    el("p", { class: "kicker" }, [`${period} · ${data.days_logged} erfasste Tage`,
+      data.days_estimated ? `${data.days_estimated} ${data.days_estimated === 1 ? "Tag" : "Tage"} mit Schätzung` : null]
+      .filter(Boolean).join(" · ")),
     el("h2", {}, "Wochenreview"),
     el("p", { class: "average" }, el("b", {}, String(round(d.kcal.eaten))), ` / ${round(d.kcal.plan)} kcal pro Tag (${d.kcal.pct} %)`),
     ...[["Protein", "protein_g"], ["KH", "carbs_g"], ["Fett", "fat_g"]]
@@ -568,6 +570,7 @@ function renderMeals() {
     const buttons = [];
     if (!future) buttons.push(el("button", { class: "primary", onclick: () => openSearch(meal) }, "+ Hinzufügen"));
     if (!past) buttons.push(el("button", { class: future ? "primary" : "", onclick: () => openSearch(meal, true) }, future ? "+ Planen" : "Planen"));
+    if (canEstimate(meal, goal)) buttons.push(el("button", { onclick: () => openEstimate(meal) }, "≈ Schätzen"));
     buttons.push(el("button", { onclick: () => openTemplates(meal) }, "Vorlagen"));
     const done = mealDone(meal, goal);
     const summary = el("summary", { class: "meal-head" },
@@ -601,6 +604,57 @@ async function consumePlanned(meal = null) {
     $("summary-msg").textContent = data.error;
     return;
   }
+  await loadDay();
+}
+
+// ---------------------------------------------------------------- Schaetzen (Platzhalter)
+
+// Faktoren auf das Mahlzeit-Soll wie in backend/engine/meal_estimate.py (hier nur fuer die kcal-Vorschau)
+const ESTIMATE_LEVELS = [["leicht", "Leicht", 0.7], ["normal", "Normal", 1], ["ueppig", "Üppig", 1.5], ["festessen", "Festessen", 2]];
+const ESTIMATE_MEALS = ["fruehstueck", "mittag", "abend"];
+
+const canEstimate = (meal, goal) => Boolean(state.plan && state.plan.timeline && goal && ESTIMATE_MEALS.includes(meal));
+
+function openEstimate(meal) {
+  state.openMeals[`${state.date}:${meal}`] = true;
+  state.meal = meal;
+  $("estimate-title").textContent = `${mealName(meal)} schätzen`;
+  $("estimate-day").checked = false;
+  $("estimate-msg").textContent = "";
+  renderEstimateLevels();
+  openDialog("estimate-dialog");
+}
+
+// kcal, die die Stufe erzeugt: eine Mahlzeit, oder alle Mahlzeiten ohne erfasste Eintraege
+function estimateBase() {
+  // wie im Backend: im Mittag/Abendessen eingerechnete Slots (Snack, Post) zaehlen zur Wirtsmahlzeit
+  const real = (meal) => state.day.meals[meal].some((e) => !e.estimate_level);
+  const slots = state.plan.timeline.filter((s) => s.kind === "meal");
+  const logged = (s) => real(s.slot)
+    || (s.slot === "mittag" && !slots.some((o) => o.slot === "snack") && real("snack"))
+    || (s.label.includes("Post") && real("post"));
+  if (!$("estimate-day").checked) return mealTargets()[state.meal].kcal;
+  return sumOf(slots.filter((s) => !logged(s)), "kcal");
+}
+
+function renderEstimateLevels() {
+  const base = estimateBase();
+  $("estimate-levels").replaceChildren(...ESTIMATE_LEVELS.map(([level, label, factor]) => el("button", {
+    type: "button", class: "estimate-level", onclick: () => submitEstimate(level),
+  }, el("span", {}, `${label} (${round(factor * 100)} %)`), el("span", {}, `${round(base * factor)} kcal`))));
+}
+
+async function submitEstimate(level) {
+  const body = { date: state.date, level, ...($("estimate-day").checked ? {} : { meal: state.meal }) };
+  const buttons = [...$("estimate-levels").children];
+  buttons.forEach((button) => { button.disabled = true; }); // Doppeltipp darf nicht doppelt buchen
+  const { ok, data } = await api("POST", "/api/food-log/estimate", body);
+  buttons.forEach((button) => { button.disabled = false; });
+  if (!ok || !data.entries.length) {
+    $("estimate-msg").textContent = ok ? "Alle Mahlzeiten sind bereits erfasst oder geplant." : data.error;
+    return;
+  }
+  closeDialog("estimate-dialog");
   await loadDay();
 }
 
@@ -1172,6 +1226,7 @@ function bindEvents() {
   $("open-scan").addEventListener("click", startScan);
   $("cam-torch").addEventListener("click", toggleTorch);
   $("open-quick").addEventListener("click", openQuick);
+  $("estimate-day").addEventListener("change", renderEstimateLevels);
   $("open-custom").addEventListener("click", () => openCustom());
   $("open-mine").addEventListener("click", () => {
     mineOnly = !mineOnly;

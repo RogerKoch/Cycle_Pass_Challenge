@@ -38,7 +38,7 @@ def _add(total: dict[str, float], values: dict[str, float]) -> None:
         total[key] += values.get(key, 0.0)
 
 
-def _target_slot(log_key: str, plan_meals: dict[str, dict], trained: bool) -> str:
+def target_slot(log_key: str, plan_meals: dict[str, dict], trained: bool) -> str:
     """Ordnet einen Log-Eintrag dem Plan-Slot zu, der ihn aufgenommen hat (Sport, entfallener Snack, Post-Mahlzeit)."""
     if log_key in SPORT_LOG_KEYS:
         if log_key == "post":
@@ -101,7 +101,7 @@ def review_days(days: list[DayInput]) -> dict:
                 _add(plan_sum.setdefault("sport", _zero()), s)
         grouped: dict[str, dict[str, float]] = {}
         for key, values in d.eaten.items():
-            _add(grouped.setdefault(_target_slot(key, plan_meals, trained), _zero()), values)
+            _add(grouped.setdefault(target_slot(key, plan_meals, trained), _zero()), values)
         for slot, values in grouped.items():
             _add(eaten_sum.setdefault(slot, _zero()), values)
             entry_days[slot] = entry_days.get(slot, 0) + 1
