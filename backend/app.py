@@ -37,6 +37,7 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("icu_activities", "ignored", "BOOLEAN NOT NULL DEFAULT 0"),
     ("training_days", "training_block", "VARCHAR(8)"),
     ("food_log_entries", "status", "VARCHAR(10) NOT NULL DEFAULT 'eaten'"),
+    ("food_log_entries", "estimate_level", "VARCHAR(10)"),
 ]
 
 

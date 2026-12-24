@@ -104,3 +104,8 @@
 .plan-meals.timeline tr.next td { border-bottom-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .plan-meals .sub.options { font-style: italic; }
 .plan-meals.collapsed .detail { display: none; }
+
+/* Schaetzen: eine Zeile je Stufe */
+.estimate-level { display: flex; justify-content: space-between; gap: 8px; width: 100%; margin-top: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+#estimate-dialog label.check { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; margin-top: 8px; }
+#estimate-dialog label.check input { flex: none; width: 22px; min-height: 0; height: 22px; margin: 0; }

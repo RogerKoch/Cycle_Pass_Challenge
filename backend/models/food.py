@@ -40,7 +40,8 @@ class Food(db.Model):
 
 class FoodLogEntry(db.Model):
     """Ein Tagebuch-Eintrag. Naehrwerte sind ein Snapshot zum Erfassungszeitpunkt;
-    Schnelleintraege haben keine food_id und keine Menge. status=planned: vorgeplant, noch nicht gegessen."""
+    Schnelleintraege haben keine food_id und keine Menge. status=planned: vorgeplant, noch nicht gegessen.
+    estimate_level: gesetzt bei Schaetz-Platzhaltern (engine.meal_estimate)."""
 
     __tablename__ = "food_log_entries"
 
@@ -55,6 +56,7 @@ class FoodLogEntry(db.Model):
     carbs_g: float = db.Column(db.Float, nullable=False)
     fat_g: float = db.Column(db.Float, nullable=False)
     status: str = db.Column(db.String(10), nullable=False, default="eaten", server_default="eaten")
+    estimate_level: str | None = db.Column(db.String(10))
     created_at: datetime = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     food = db.relationship(Food)

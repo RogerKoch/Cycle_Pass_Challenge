@@ -31,9 +31,12 @@ def get_review():
         return jsonify({"error": f"Zeitraum muss 1 bis {MAX_OVERVIEW_DAYS} Tage umfassen"}), 400
 
     eaten: dict[date, dict[str, dict[str, float]]] = {}
+    estimated: set[date] = set()
     for entry in FoodLogEntry.query.filter(
         FoodLogEntry.entry_date >= start, FoodLogEntry.entry_date <= end, FoodLogEntry.status == "eaten"
     ).all():
+        if entry.estimate_level:
+            estimated.add(entry.entry_date)
         meal = eaten.setdefault(entry.entry_date, {}).setdefault(entry.meal, dict.fromkeys(MACROS, 0.0))
         for key in MACROS:
             meal[key] += getattr(entry, key)
@@ -50,4 +53,5 @@ def get_review():
         if plan["timeline"] is None:
             return jsonify({"error": "Analyse braucht die Basis-Tageswerte im Profil (Tagesablauf)"}), 422
         days.append(DayInput(day=current, plan=plan["timeline"], eaten=eaten[current]))
-    return jsonify({"from": start.isoformat(), "to": end.isoformat(), **review_days(days)}), 200
+    return jsonify({"from": start.isoformat(), "to": end.isoformat(), **review_days(days),
+                    "days_estimated": sum(d.day in estimated for d in days)}), 200
