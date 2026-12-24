@@ -627,10 +627,14 @@ function openEstimate(meal) {
 
 // kcal, die die Stufe erzeugt: eine Mahlzeit, oder alle Mahlzeiten ohne erfasste Eintraege
 function estimateBase() {
-  const future = state.date > today();
-  const logged = (meal) => state.day.meals[meal].some((e) => !e.estimate_level && (future || e.status === "eaten"));
+  // wie im Backend: im Mittag/Abendessen eingerechnete Slots (Snack, Post) zaehlen zur Wirtsmahlzeit
+  const real = (meal) => state.day.meals[meal].some((e) => !e.estimate_level);
+  const slots = state.plan.timeline.filter((s) => s.kind === "meal");
+  const logged = (s) => real(s.slot)
+    || (s.slot === "mittag" && !slots.some((o) => o.slot === "snack") && real("snack"))
+    || (s.label.includes("Post") && real("post"));
   if (!$("estimate-day").checked) return mealTargets()[state.meal].kcal;
-  return sumOf(state.plan.timeline.filter((s) => s.kind === "meal" && !logged(s.slot)), "kcal");
+  return sumOf(slots.filter((s) => !logged(s)), "kcal");
 }
 
 function renderEstimateLevels() {
@@ -642,9 +646,12 @@ function renderEstimateLevels() {
 
 async function submitEstimate(level) {
   const body = { date: state.date, level, ...($("estimate-day").checked ? {} : { meal: state.meal }) };
+  const buttons = [...$("estimate-levels").children];
+  buttons.forEach((button) => { button.disabled = true; }); // Doppeltipp darf nicht doppelt buchen
   const { ok, data } = await api("POST", "/api/food-log/estimate", body);
+  buttons.forEach((button) => { button.disabled = false; });
   if (!ok || !data.entries.length) {
-    $("estimate-msg").textContent = ok ? "Alle Mahlzeiten sind bereits erfasst." : data.error;
+    $("estimate-msg").textContent = ok ? "Alle Mahlzeiten sind bereits erfasst oder geplant." : data.error;
     return;
   }
   closeDialog("estimate-dialog");

@@ -1,9 +1,11 @@
+import re
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
 from backend.engine.food_calc import Nutrients
-from backend.engine.meal_estimate import estimate_nutrients
+from backend.engine.meal_estimate import ESTIMATE_LEVELS, estimate_nutrients
 from backend.models.intake import IntakeDay
 from backend.tests.test_api_plan import BASE_VALUES, _setup_profile_and_checkin
 
@@ -104,3 +106,38 @@ def test_review_counts_days_with_estimates(client):
     estimate(client, day=yesterday)
     estimate(client, day=yesterday, meal="mittag")
     assert client.get("/api/nutrition/review").get_json()["days_estimated"] == 1
+
+
+def quick(client, meal, status="eaten"):
+    return client.post("/api/food-log", json={"date": TODAY, "meal": meal, "status": status, "kcal": 500,
+                                              "protein_g": 30, "carbs_g": 50, "fat_g": 20})
+
+
+def test_open_planned_entry_is_never_counted_on_top_of_an_estimate(client):
+    setup_base(client)
+    quick(client, "abend", "planned")
+    assert estimate(client, meal="abend").status_code == 409
+    estimate(client, meal=None)
+    assert [e["kcal"] for e in day_log(client)["meals"]["abend"]] == [500]
+
+
+@pytest.mark.parametrize(("logged", "host"), [
+    ("post", "abend"),  # Abendtraining: Post steckt im Abendessen
+    ("snack", "mittag"),  # Training vor dem Mittag: Snack steckt im Mittagessen
+])
+def test_whole_day_skips_meal_that_contains_a_logged_slot(client, monkeypatch, logged, host):
+    setup_base(client)
+    meals = [{"slot": s, "kind": "meal", "label": "Essen (Post-Workout)" if s == "abend" else s,
+              "kcal": 500, "protein_g": 30, "carbs_g": 50, "fat_g": 20} for s in ("fruehstueck", "mittag", "abend")]
+    monkeypatch.setattr("backend.api.food_log_routes.build_plan", lambda _day: {"timeline": meals})
+    quick(client, logged)
+    estimate(client, meal=None)
+    assert day_log(client)["meals"][host] == []
+    assert day_log(client)["meals"]["fruehstueck"]
+
+
+def test_frontend_preview_uses_the_same_factors_as_the_engine():
+    script = (Path(__file__).resolve().parents[2] / "frontend" / "ernaehrung" / "app.js").read_text(encoding="utf-8")
+    line = next(row for row in script.splitlines() if row.startswith("const ESTIMATE_LEVELS"))
+    found = {level: float(f) for level, f in re.findall(r'\["(\w+)", "[^"]+", ([\d.]+)\]', line)}
+    assert found == {level: v.kcal_factor for level, v in ESTIMATE_LEVELS.items()}

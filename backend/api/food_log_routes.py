@@ -11,6 +11,7 @@ from backend.api.plan_routes import _PlanError, build_plan
 from backend.engine.day_timeline import SLOT_MEAL
 from backend.engine.food_calc import Nutrients, scale_nutrients
 from backend.engine.meal_estimate import ESTIMATE_LEVELS, estimate_nutrients
+from backend.engine.nutrition_review import target_slot
 from backend.extensions import db
 from backend.models.food import ENTRY_STATUSES, MEALS, Food, FoodLogEntry
 from backend.models.intake import IntakeDay
@@ -163,7 +164,8 @@ def create_entry():
 def create_estimate():
     """Schaetz-Platzhalter {date, level, meal?}; ohne meal fuer alle Mahlzeiten des Tagesplans.
 
-    Ersetzt bestehende Platzhalter der Mahlzeit. Der ganze Tag laesst Mahlzeiten mit erfassten Eintraegen aus;
+    Ersetzt bestehende Platzhalter der Mahlzeit. Der ganze Tag laesst Mahlzeiten mit erfassten oder geplanten
+    Eintraegen aus (auch eingerechnete Snacks/Post); eine einzelne Mahlzeit mit offenem Plan-Eintrag gibt 409.
     Sport-Verpflegung wird nie geschaetzt. Kuenftige Tage werden geplant, sonst gegessen.
     """
     body = request.get_json(silent=True) or {}
@@ -187,11 +189,15 @@ def create_estimate():
     status = "planned" if entry_date > date.today() else "eaten"
     targets = {s["slot"]: s for s in timeline if s["kind"] == SLOT_MEAL and (meal is None or s["slot"] == meal)}
     existing = FoodLogEntry.query.filter_by(entry_date=entry_date).all()
+    real = [e for e in existing if e.estimate_level is None]
     if meal is None:
-        # auf heute/frueher zaehlt nur Gegessenes als erfasst: offene Plan-Eintraege sind kein Ist
-        for e in existing:
-            if e.estimate_level is None and (status == "planned" or e.status == "eaten"):
-                targets.pop(e.meal, None)
+        plan_meals = {s["slot"]: s for s in timeline if s["kind"] == SLOT_MEAL}
+        trained = len(plan_meals) < len(timeline)
+        for e in real:
+            targets.pop(target_slot(e.meal, plan_meals, trained), None)
+    elif status == "eaten" and any(e.meal == meal and e.status == "planned" for e in real):
+        # sonst zaehlt "Geplantes uebernehmen" die Mahlzeit ein zweites Mal
+        return jsonify({"error": "Diese Mahlzeit hat Geplantes: zuerst übernehmen oder löschen"}), 409
     for e in existing:
         if e.estimate_level is not None and e.meal in targets:
             db.session.delete(e)

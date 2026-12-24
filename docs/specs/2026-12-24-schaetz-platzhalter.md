@@ -19,7 +19,8 @@ Nur Roger, meist am Handy, Seite „Essen“. Bestehendes Deployment.
 | Festessen | 200 % | 130 % | 170 % | Rest der kcal |
 
   Fett (g) = (kcal − 4 × Eiweiss − 4 × KH) / 9. Die Faktoren sind eine grobe Annahme, keine Recherche.
-- „Für den ganzen Tag“: je ein Platzhalter für alle Mahlzeiten des Tagesplans inkl. Snacks. Mahlzeiten mit gegessenen Einträgen bleiben unberührt. Sport-Verpflegung wird nicht geschätzt.
+- „Für den ganzen Tag“: je ein Platzhalter für alle Mahlzeiten des Tagesplans inkl. Snacks. Mahlzeiten mit erfassten oder geplanten Einträgen bleiben unberührt (auch wenn nur der eingerechnete Snack oder Post-Shake erfasst ist). Sport-Verpflegung wird nicht geschätzt.
+- Einzelne Mahlzeit bis heute mit offenem Plan-Eintrag: erst übernehmen oder löschen (sonst Doppelzählung).
 - Erneutes Schätzen ersetzt den Platzhalter der Mahlzeit; löschen wie jeden Eintrag.
 - Bis heute zählt der Platzhalter als gegessen, für künftige Tage als geplant.
 - Eintrag sichtbar markiert („≈ Geschätzt: Üppig“).
