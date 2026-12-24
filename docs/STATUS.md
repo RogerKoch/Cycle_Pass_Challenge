@@ -1,8 +1,8 @@
 # Status
-Aktualisiert: 2026-12-22 · Branch: main
+Aktualisiert: 2026-12-24 · Branch: main
 
 ## Jetzt gerade
-PR #71 (Indoor-Kürzung), #72 (Deploy-Checkliste) und #73 (manuelle Dauer an Indoor-Tagen) sind gemergt und deployed (Roger, 2026-12-14). Seit PR #74 läuft die CI (pytest + ruff) bei jedem PR.
+I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Kein Feature in Arbeit.
 Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chip-Felder im Desktop-Vollbild nicht (siehe unten).
 
 ## Nächste Schritte
@@ -16,6 +16,8 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 8. Pässe-Planung (todo #9): freigegeben, benötigt die Pass-Excel-Dateien.
 9. Multi-User (todo #6): eine DB mit `user_id` + Login (ADR 0001), Spec → Architect, nicht terminiert.
 10. kcal aus K/F/P berechnen, low prio (todo #19).
+11. Schätzen am Handy testen (eine Mahlzeit, ganzer Tag, Mahlzeit mit Geplantem): die Review-Korrekturen in PR #75 sind nicht im Browser geprüft.
+12. Backlog offen: T2 Health-Endpoint, I2 Velo-Dashboard, I3 Outdoor-Etappen (`docs/BACKLOG.md`).
 
 ## Offene Fragen / wartet auf Roger
 - Zeigt das Inkognito-Fenster die Chip-Felder im Profil?
@@ -33,14 +35,12 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 - Browser-Prüfung in der Pane: temporäre Launch-Config mit leerem `CPC_INSTANCE_DIR` und DB-Kopie, Port 5059 (5060 nicht freigegeben), danach zurücksetzen.
 - Zwift-Export: einmalig intervals.icu → Settings → Zwift → Connect nötig.
 - `docs/research/event-vorbereitung.md`: Werte aus Zusammenfassungen, Primärquellen noch gegenprüfen.
-- CI (`.github/workflows/ci.yml`) prüft bei jedem PR alle Tests und ruff nur auf echte Fehler (`E9,F63,F7,F82`); 68 Stil-Befunde und 104 unformatierte Dateien sind bewusst offen. Lokal: `python -m pytest backend/tests` (771 grün).
+- CI (`.github/workflows/ci.yml`) prüft bei jedem PR alle Tests und ruff nur auf echte Fehler (`E9,F63,F7,F82`); 68 Stil-Befunde und 104 unformatierte Dateien sind bewusst offen. Lokal: `python -m pytest backend/tests` (791 grün, Venv `C:\dev\virtualenvs\cycle_pass_challenge`).
+- Schätz-Platzhalter: Makro-Faktoren sind eine Annahme; kcal-Faktoren stehen in `engine/meal_estimate.py` und `frontend/ernaehrung/app.js` (Test hält sie gleich).
 
 ## Zuletzt erledigt
+- 2026-12-24: I4 Schätz-Platzhalter, gemergt und deployed (PR #75, Spec `docs/specs/2026-12-24-schaetz-platzhalter.md`)
 - 2026-12-17: CI auf GitHub (PR #74)
-- 2026-12-14: PR #71–#73 deployed (Roger)
-- 2026-12-14: Fix manuelle Dauer: Outdoor-Dauer (z. B. 180 min) wurde an Indoor-Tagen verworfen (PR #73)
-- 2026-12-14: Indoor-Kürzung −25 % mit Indoor-Monaten im Profil (PR #71, Spec `docs/specs/2026-12-14-indoor-kuerzung.md`)
-- 2026-12-14: Daten-Auswirkung in `architecture.md`/`CLAUDE.md` und PR-Vorlage (PR #72)
+- 2026-12-14: PR #71–#73 deployed (Roger): Indoor-Kürzung, Deploy-Checkliste, Fix manuelle Dauer
 - 2026-12-14: Recherche Indoor-Wintertraining
-- 2026-12-08: Nachaudit `docs/audits/2026-12-08-2.md` (0 High, 5 Medium, 3 Nit)
-- 2026-12-08: PR #67–#70 deployed (Roger)
+- 2026-12-08: Nachaudit `docs/audits/2026-12-08-2.md` (0 High, 5 Medium, 3 Nit), PR #67–#70 deployed
