@@ -39,6 +39,10 @@ class ActivityRecord:
     weighted_watts: float | None = None
     avg_hr: float | None = None
     intensity: float | None = None  # Intensity Factor in %
+    trainer: bool | None = None  # auf der Rolle gefahren
+    decoupling: float | None = None  # Puls-Leistungs-Drift in %
+    power_hr_z2: float | None = None  # W je Schlag in Puls-Zone 2
+    power_hr_z2_mins: int | None = None
 
     @property
     def is_ride(self) -> bool:

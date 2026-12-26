@@ -38,6 +38,13 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("training_days", "training_block", "VARCHAR(8)"),
     ("food_log_entries", "status", "VARCHAR(10) NOT NULL DEFAULT 'eaten'"),
     ("food_log_entries", "estimate_level", "VARCHAR(10)"),
+    ("icu_activities", "trainer", "BOOLEAN"),
+    ("icu_activities", "decoupling", "FLOAT"),
+    ("icu_activities", "power_hr_z2", "FLOAT"),
+    ("icu_activities", "power_hr_z2_mins", "INTEGER"),
+    ("icu_activities", "history", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("icu_wellness", "ctl", "FLOAT"),
+    ("icu_wellness", "atl", "FLOAT"),
 ]
 
 
