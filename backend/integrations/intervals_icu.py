@@ -27,6 +27,15 @@ logger = logging.getLogger(__name__)
 BASE_URL = "https://intervals.icu/api/v1"
 TIMEOUT_S = 20
 SYNC_WINDOW_DAYS = 14
+HISTORY_DAYS = 365  # Nachimport: so weit zurueck
+HISTORY_CHUNK_DAYS = 90
+STATE_HISTORY_LOADED = "history_loaded_at"
+# Felder, die erst das Velo-Dashboard braucht; nur diese fuellt der Nachimport in Sync-Zeilen nach
+DASHBOARD_FIELDS = ("trainer", "decoupling", "power_hr_z2", "power_hr_z2_mins")
+ACTIVITY_COLUMNS = (
+    "day", "type", "name", "moving_seconds", "joules", "calories", "training_load",
+    "avg_watts", "weighted_watts", "avg_hr", "intensity", *DASHBOARD_FIELDS,
+)
 STALE_AFTER = timedelta(minutes=30)
 STATE_LAST_SYNC = "last_sync"
 STATE_LAST_ERROR = "last_error"
@@ -36,7 +45,8 @@ RIDE_TYPES = {"Ride", "VirtualRide"}
 EXTERNAL_ID_PREFIX = "cpc-"  # markiert die von der App angelegten Workouts
 ACTIVITY_FIELDS = (
     "id,start_date_local,type,name,moving_time,icu_joules,calories,icu_training_load,"
-    "icu_average_watts,icu_weighted_avg_watts,average_heartrate,icu_intensity"
+    "icu_average_watts,icu_weighted_avg_watts,average_heartrate,icu_intensity,"
+    "trainer,decoupling,icu_power_hr_z2,icu_power_hr_z2_mins,source"
 )
 
 
@@ -55,6 +65,18 @@ class WellnessRecord:
     body_fat_pct: float | None = None
     sleep_secs: int | None = None
     sleep_score: float | None = None
+    ctl: float | None = None  # Fitness
+    atl: float | None = None  # Ermuedung
+
+
+@dataclass
+class BackfillResult:
+    """Ergebnis eines Nachimports."""
+
+    activities_added: int = 0
+    activities_updated: int = 0
+    activities_removed: int = 0
+    wellness_days: int = 0
 
 
 @dataclass
@@ -80,10 +102,18 @@ class PushResult:
 
 
 def parse_activity(data: dict) -> ActivityRecord | None:
-    """Aktivitaet aus der API-Antwort; None bei Eintraegen ohne Datum (z. B. gesperrte Strava-Importe)."""
+    """Aktivitaet aus der API-Antwort; None ohne Datum und bei Strava-Importen.
+
+    Strava-Fahrten liefert die API nur als Huelle ohne Werte (`_note` bzw. `source`).
+    """
     start = data.get("start_date_local")
     if not data.get("id") or not isinstance(start, str):
         return None
+    if data.get("_note") or data.get("source") == "STRAVA":
+        logger.info("Strava-Aktivitaet %s uebersprungen (ueber die API ohne Werte)", data["id"])
+        return None
+    trainer = data.get("trainer")
+    z2_mins = _number(data.get("icu_power_hr_z2_mins"))
     moving = _number(data.get("moving_time"))
     return ActivityRecord(
         icu_id=str(data["id"]),
@@ -98,6 +128,10 @@ def parse_activity(data: dict) -> ActivityRecord | None:
         weighted_watts=_number(data.get("icu_weighted_avg_watts")),
         avg_hr=_number(data.get("average_heartrate")),
         intensity=_number(data.get("icu_intensity")),
+        trainer=trainer if isinstance(trainer, bool) else None,
+        decoupling=_number(data.get("decoupling")),
+        power_hr_z2=_number(data.get("icu_power_hr_z2")),
+        power_hr_z2_mins=int(z2_mins) if z2_mins is not None else None,
     )
 
 
@@ -115,6 +149,8 @@ def parse_wellness(data: dict) -> WellnessRecord | None:
         body_fat_pct=_number(data.get("bodyFat")),
         sleep_secs=int(sleep) if sleep is not None else None,
         sleep_score=_number(data.get("sleepScore")),
+        ctl=_number(data.get("ctl")),
+        atl=_number(data.get("atl")),
     )
 
 
@@ -253,8 +289,7 @@ def _upsert_activities(records: list[ActivityRecord], oldest: date, newest: date
         if row is None:
             row = IcuActivity(icu_id=record.icu_id)
             db.session.add(row)
-        for name in ("day", "type", "name", "moving_seconds", "joules", "calories", "training_load",
-                     "avg_watts", "weighted_watts", "avg_hr", "intensity"):
+        for name in ACTIVITY_COLUMNS:
             setattr(row, name, getattr(record, name))
         result.activities += 1
     for icu_id, row in existing.items():
@@ -316,7 +351,7 @@ def _upsert_wellness(records: list[WellnessRecord], result: SyncResult) -> None:
             row = IcuWellness(day=record.day)
             db.session.add(row)
         fresh = (row.weight_kg, row.body_fat_pct) != (record.weight_kg, record.body_fat_pct)
-        for name in ("resting_hr", "hrv", "weight_kg", "body_fat_pct", "sleep_secs", "sleep_score"):
+        for name in ("resting_hr", "hrv", "weight_kg", "body_fat_pct", "sleep_secs", "sleep_score", "ctl", "atl"):
             setattr(row, name, getattr(record, name))
         result.wellness_days += 1
         if row.weight_kg:
@@ -357,6 +392,77 @@ def sync(client: IcuClient, today: date, days: int = SYNC_WINDOW_DAYS) -> SyncRe
         logger.warning("intervals.icu-Sync fehlgeschlagen: %s", exc)
         raise error from exc
     logger.info("intervals.icu-Sync: %s", result)
+    return result
+
+
+def _backfill_activities(records: list[ActivityRecord], oldest: date, newest: date, result: BackfillResult) -> None:
+    """Neue Zeilen werden als `history` markiert; bestehende Sync-Zeilen nur um Dashboard-Felder ergaenzt."""
+    seen = set()
+    for record in records:
+        seen.add(record.icu_id)
+        row = IcuActivity.query.filter_by(icu_id=record.icu_id).first()
+        if row is None:
+            row = IcuActivity(icu_id=record.icu_id, history=True)
+            db.session.add(row)
+            result.activities_added += 1
+        else:
+            result.activities_updated += 1
+        for name in ACTIVITY_COLUMNS if row.history else DASHBOARD_FIELDS:
+            setattr(row, name, getattr(record, name))
+    # entfernen nur eigene Zeilen: Sync-Zeilen bestimmen kcal vergangener Tage
+    own = IcuActivity.query.filter(
+        IcuActivity.history.is_(True), IcuActivity.day >= oldest, IcuActivity.day <= newest
+    ).all()
+    for row in own:
+        if row.icu_id not in seen:
+            db.session.delete(row)
+            result.activities_removed += 1
+
+
+def backfill(client: IcuClient, today: date) -> BackfillResult:
+    """Holt einmalig die Historie vor dem Sync-Fenster fuer Auswertungen (wiederholbar).
+
+    Schreibt nur Aktivitaeten sowie Fitness/Ermuedung: keine Check-ins, kein Gewicht, keine Ruhe-HF/HRV,
+    kein FTP. Erst wird alles geholt, dann in einer Transaktion geschrieben.
+
+    Args:
+        client: intervals.icu-Client.
+        today: Bezugsdatum.
+
+    Returns:
+        BackfillResult mit Anzahlen.
+
+    Raises:
+        IcuError: bei Fehlern der API oder der DB; dann ist nichts geschrieben.
+    """
+    oldest = today - timedelta(days=HISTORY_DAYS)
+    newest = today - timedelta(days=SYNC_WINDOW_DAYS + 1)
+    activities: list[ActivityRecord] = []
+    wellness: list[WellnessRecord] = []
+    start = oldest
+    while start <= newest:
+        end = min(start + timedelta(days=HISTORY_CHUNK_DAYS - 1), newest)
+        activities += client.fetch_activities(start, end)
+        wellness += client.fetch_wellness(start, end)
+        start = end + timedelta(days=1)
+
+    result = BackfillResult()
+    try:
+        _backfill_activities(activities, oldest, newest, result)
+        for record in wellness:
+            row = IcuWellness.query.filter_by(day=record.day).first()
+            if row is None:
+                row = IcuWellness(day=record.day)
+                db.session.add(row)
+            row.ctl, row.atl = record.ctl, record.atl
+            result.wellness_days += 1
+        _set_state(STATE_HISTORY_LOADED, datetime.now(timezone.utc).isoformat())
+        db.session.commit()
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        logger.warning("intervals.icu-Nachimport fehlgeschlagen: %s", exc)
+        raise IcuError("Datenbankfehler beim Nachimport") from exc
+    logger.info("intervals.icu-Nachimport: %s", result)
     return result
 
 
