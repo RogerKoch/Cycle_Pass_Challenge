@@ -291,6 +291,7 @@ def _upsert_activities(records: list[ActivityRecord], oldest: date, newest: date
             db.session.add(row)
         for name in ACTIVITY_COLUMNS:
             setattr(row, name, getattr(record, name))
+        row.history = False  # liegt im Sync-Fenster (z. B. Datum korrigiert): zaehlt wie jede Sync-Fahrt
         result.activities += 1
     for icu_id, row in existing.items():
         if icu_id not in seen:

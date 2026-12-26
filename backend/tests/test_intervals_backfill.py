@@ -15,6 +15,7 @@ from backend.integrations.intervals_icu import (
 )
 from backend.models.checkins import Checkin
 from backend.models.ftp_tests import FtpTest
+from backend.models.intake import IntakeDay
 from backend.models.intervals import IcuActivity, IcuWellness, imported_records
 from backend.models.training_days import TrainingDay
 
@@ -124,7 +125,7 @@ def test_failed_backfill_writes_nothing(app):
     assert get_state("history_loaded_at") is None
 
 
-def test_sync_after_backfill_creates_no_checkins_for_backfilled_days(app):
+def test_sync_after_backfill_leaves_history_rows_and_checkins_alone(app):
     db.session.add(Checkin(checkin_date=OLD - timedelta(days=5), weight_kg=74.0, bodyfat_pct=23.0, muscle_kg=30.0))
     db.session.commit()
     client = HistoryClient([_ride()], [_weigh_in()])
@@ -133,6 +134,36 @@ def test_sync_after_backfill_creates_no_checkins_for_backfilled_days(app):
     sync(client, TODAY)
 
     assert Checkin.query.count() == 1
+    assert IcuActivity.query.one().history is True
+    assert IcuWellness.query.one().ctl == 30.5
+
+
+def test_history_ride_moved_into_the_sync_window_counts_again(app):
+    backfill(HistoryClient([_ride()]), TODAY)
+
+    sync(HistoryClient([_ride(day=TODAY - timedelta(days=2))]), TODAY)
+
+    assert IcuActivity.query.one().history is False
+    assert list(imported_records(TODAY - timedelta(days=2), TODAY)) == [TODAY - timedelta(days=2)]
+
+
+def test_backfill_changes_neither_review_findings_nor_past_day_plan(app, client):
+    start = date.today() - timedelta(days=60)
+    client.post("/api/profile", json={"age": 49, "height_cm": 173, "program_start_date": start.isoformat()})
+    client.post("/api/checkins", json={"weight_kg": 74, "bodyfat_pct": 23, "muscle_kg": 30})
+    past = date.today() - timedelta(days=20)
+    plan_url = f"/api/plan/{past.isoformat()}"
+    before = (client.get("/api/review").get_json(), client.get(plan_url).get_json(), IntakeDay.query.count())
+    wellness = [WellnessRecord(date.today() - timedelta(days=d), resting_hr=70, hrv=20, ctl=30, atl=40)
+                for d in range(15, 25)]
+
+    assert client.get(plan_url).status_code == 200
+    assert client.get("/api/review").status_code == 200
+
+    backfill(HistoryClient([_ride(day=past)], wellness), date.today())
+
+    after = (client.get("/api/review").get_json(), client.get(plan_url).get_json(), IntakeDay.query.count())
+    assert after == before
 
 
 def test_backfill_endpoint_without_key_is_rejected(client):
