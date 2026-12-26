@@ -136,3 +136,28 @@ def test_failed_logins_expire_after_the_window(auth_client, monkeypatch):
         login(auth_client, password="falsch")
     monkeypatch.setattr(auth, "FAILED_LOGIN_WINDOW_S", -1.0)
     assert login(auth_client).status_code == 302
+
+
+def test_password_change_ends_existing_sessions(auth_app, auth_client):
+    login(auth_client)
+    auth_app.config["PASSWORD_HASH"] = generate_password_hash("neues-passwort")
+    assert auth_client.get("/api/foods").status_code == 401
+
+
+def test_session_without_password_binding_is_rejected(auth_client):
+    with auth_client.session_transaction() as session:
+        session["logged_in"] = True
+    assert auth_client.get("/api/foods").status_code == 401
+
+
+@pytest.mark.parametrize(("prefix", "path"), [("/cpc", "/cpc"), ("/cpc2", "/cpc2"), (None, "/")])
+def test_session_cookie_is_limited_to_the_instance_path(auth_client, prefix, path):
+    headers = {"X-Forwarded-Prefix": prefix} if prefix else {}
+    response = auth_client.post("/login", data={"password": PASSWORD}, headers=headers)
+    assert f"Path={path}" in response.headers["Set-Cookie"].split("; ")
+
+
+@pytest.mark.parametrize("target", ["/%09/evil.example", "/%0a/evil.example", "/%0d/evil.example", "/%00/x", "/%7f/x"])
+def test_next_with_control_characters_is_ignored(auth_client, target):
+    response = login(auth_client, next_path=target)
+    assert response.headers["Location"] == "/"

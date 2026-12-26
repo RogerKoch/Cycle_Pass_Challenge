@@ -1,5 +1,6 @@
 """Einzel-Login (ein Passwort, Session-Cookie). Aktiv nur, wenn PASSWORD_HASH konfiguriert ist."""
 
+import hashlib
 import logging
 import threading
 import time
@@ -7,6 +8,7 @@ from collections import defaultdict, deque
 
 import click
 from flask import Blueprint, Flask, current_app, jsonify, redirect, render_template_string, request, session, url_for
+from flask.sessions import SecureCookieSessionInterface
 from werkzeug.security import check_password_hash, generate_password_hash
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,19 @@ LOGIN_PAGE = """<!doctype html>
 </html>"""
 
 
+class InstancePathSessionInterface(SecureCookieSessionInterface):
+    """Begrenzt das Session-Cookie auf den Proxy-Praefix der Instanz (z.B. /cpc), damit es nicht an andere
+    Apps auf demselben Host geht."""
+
+    def get_cookie_path(self, app: Flask) -> str:
+        return app.config["SESSION_COOKIE_PATH"] or request.script_root or "/"
+
+
+def _password_fingerprint() -> str:
+    """Kennung des aktuellen Passworts: aendert sich PASSWORD_HASH, verfallen alle Sessions."""
+    return hashlib.sha256((current_app.config["PASSWORD_HASH"] or "").encode()).hexdigest()
+
+
 def _login_blocked(ip: str, now: float) -> bool:
     """True, wenn die IP das Fehlversuch-Limit im Zeitfenster erreicht hat."""
     with _failed_logins_lock:
@@ -62,7 +77,8 @@ def _record_failed_login(ip: str, now: float) -> None:
 
 def _safe_next(target: str | None) -> str:
     """Nur relative Pfade innerhalb der App zulassen (kein Open Redirect)."""
-    if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
+    # Steuerzeichen: Tab wird beim Redirect entfernt, aus "/\t/host" wuerde "//host"
+    if not target or not target.startswith("/") or target.startswith("//") or "\\" in target or not target.isprintable():
         return "/"
     return target
 
@@ -80,7 +96,7 @@ def login():
         with _failed_logins_lock:
             _failed_logins.pop(ip, None)
         session.clear()
-        session["logged_in"] = True
+        session["auth"] = _password_fingerprint()
         session.permanent = True
         return redirect(request.script_root + _safe_next(request.args.get("next")))
     logger.warning("Fehlgeschlagener Login von %s", ip)
@@ -97,7 +113,7 @@ def logout():
 
 def require_login():
     """before_request-Guard: API ohne Session -> 401, Seiten -> Redirect auf /login."""
-    if not current_app.config.get("PASSWORD_HASH") or session.get("logged_in"):
+    if not current_app.config.get("PASSWORD_HASH") or session.get("auth") == _password_fingerprint():
         return None
     if request.endpoint == "auth.login":
         return None
@@ -118,6 +134,7 @@ def hash_password_command() -> None:
 
 def register_auth(app: Flask) -> None:
     """Registriert Login-Routen, Guard und CLI-Befehl."""
+    app.session_interface = InstancePathSessionInterface()
     app.register_blueprint(auth_bp)
     app.before_request(require_login)
     app.cli.add_command(hash_password_command)
