@@ -2,7 +2,7 @@
 Aktualisiert: 2026-12-26 · Branch: main
 
 ## Jetzt gerade
-Security-Fix (PR #76) ist gemergt und deployed (Roger, 2026-12-26), Login funktioniert. Auf dem Server noch zu prüfen: `certifi 2026.11.20` und `Werkzeug 3.1.9` (`python -m pip list` im Venv).
+Security-Fix (PR #76) ist gemergt und deployed (Roger, 2026-12-26), Login funktioniert. Auf dem Server sind `certifi 2026.11.20` und `Werkzeug 3.1.9` installiert (Roger, 2026-12-26).
 I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Kein Feature in Arbeit.
 Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chip-Felder im Desktop-Vollbild nicht (siehe unten).
 
