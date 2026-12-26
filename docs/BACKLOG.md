@@ -8,6 +8,7 @@
 - [ ] I3 Outdoor-Etappen planen, mit passenden Dashboards; Bezug zur Pässe-Planung (todo #9) (2026-12-23)
 - [ ] I5 Velo-Dashboard Etappe 3: Durability (beste 5/20 min frisch gegen nach 1500 kJ) und Verpflegung (KH pro Stunde gegen Verbrauch) (2026-12-26) → [Spec](specs/2026-12-26-velo-dashboard.md)
 - [ ] I6 Pässe eigens tracken, inkl. VAM und Gewichtseffekt (Minuten pro kg auf 1000 Hm) (2026-12-26)
+- [ ] I7 Ohne intervals.icu auskommen (eigene Datenquelle und Kennzahlen); nötig, falls die App öffentlich wird, Bezug zu Multi-User (todo #6) (2026-12-26)
 
 ## Abgeschlossen
 - [x] I4 Ernährung: Platzhalter für Essen, das sich nicht erfassen lässt (v. a. Feiertage), in verschiedenen Stufen je nachdem, wie das Essen war (2026-12-23) → [Spec](specs/2026-12-24-schaetz-platzhalter.md) (erledigt 2026-12-24, PR #75, deployed)
