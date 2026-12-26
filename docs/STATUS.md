@@ -1,12 +1,13 @@
 # Status
-Aktualisiert: 2026-12-24 · Branch: main
+Aktualisiert: 2026-12-26 · Branch: main
 
 ## Jetzt gerade
+Security-Fix (PR #76) ist gemergt und deployed (Roger, 2026-12-26), Login funktioniert. Auf dem Server noch zu prüfen: `certifi 2026.11.20` und `Werkzeug 3.1.9` (`python -m pip list` im Venv).
 I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Kein Feature in Arbeit.
 Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chip-Felder im Desktop-Vollbild nicht (siehe unten).
 
 ## Nächste Schritte
-1. Audit-Mediums aus `docs/audits/2026-12-08-2.md` (Roger setzt selbst um: „Befunde aus docs/audits/2026-12-08-2.md umsetzen“). Empfehlung: UI-07, UI-02, SEC-14 umsetzen; UI-13, UI-19 per ADR akzeptieren oder ins Backlog.
+1. Audit-Mediums aus `docs/audits/2026-12-08-2.md` (Roger setzt selbst um: „Befunde aus docs/audits/2026-12-08-2.md umsetzen“). Empfehlung: UI-07, UI-02 umsetzen; SEC-14 ist teilweise erledigt (Caddy setzt HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`), offen ist die CSP; UI-13, UI-19 per ADR akzeptieren oder ins Backlog.
 2. Anzeigeproblem klären: Im Desktop-Vollbild fehlen bei Roger Kraft-Material, Training nach der Arbeit und Indoor-Monate, im Handy-Format sind sie da. In der Pane (1200 und 1920 px, DB-Kopie, ohne Login) nicht reproduzierbar, Ursache unbekannt. Nächster Test: Inkognito-Fenster, sonst Element `#indoor-months` in den DevTools prüfen.
 3. Prod-DB als lokale Analyse-Kopie holen (optional): zurückgestellt, Roger kopiert von Hand. Spec `docs/specs/2026-12-14-prod-db-analysekopie.md`, noch kein Code.
 4. Handy: alte Icons Training/Ernährung löschen, CPC neu hinzufügen und offline testen.
@@ -18,6 +19,7 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 10. kcal aus K/F/P berechnen, low prio (todo #19).
 11. Schätzen am Handy testen (eine Mahlzeit, ganzer Tag, Mahlzeit mit Geplantem): die Review-Korrekturen in PR #75 sind nicht im Browser geprüft.
 12. Backlog offen: T2 Health-Endpoint, I2 Velo-Dashboard, I3 Outdoor-Etappen (`docs/BACKLOG.md`).
+13. Aus dem Security-Review vom 2026-12-26 (freiwillig): Offline-Cache beim Logout leeren (`frontend/heute/sw.js`); Dependabot-Alerts einschalten; entscheiden, ob das Repo öffentlich bleibt (enthält Server-IP und Körperdaten).
 
 ## Offene Fragen / wartet auf Roger
 - Zeigt das Inkognito-Fenster die Chip-Felder im Profil?
@@ -25,6 +27,8 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 - Priorität im Fach-Backlog: #31 Erholungswoche oder #9 Pässe-Planung?
 
 ## Stolpersteine (nicht vergessen)
+- Login: Die Session hängt am `PASSWORD_HASH`. Logout entwertet ein kopiertes Cookie nicht, dafür neuen Hash erzeugen (`hash-password`) und Dienst neu starten. Cookie-Pfad = Proxy-Präfix.
+- cpc2 läuft nicht (laut `server-infra`); bei Inbetriebnahme eigenen `SECRET_KEY` verwenden.
 - Lokale DB ≠ Prod. Auswertungen auf der lokalen `alpenpaesse.db` zeigen nicht zwingend Rogers echten Plan. DB nur Prod → lokal, nie zurück (`docs/architecture.md`).
 - Formatter-Hook formatiert `.py` nach Edit/Write auf 88 Zeichen um, das Repo nutzt ca. 120 und hat keine Formatter-Konfiguration. Diff vor dem Commit prüfen.
 - Indoor-Kürzung: gilt ab 120 min in allen Phasen; eine manuelle Dauer am Tag geht vor. Quelle `docs/research/indoor-wintertraining.md` (Coaching-Praxis, Studienzahlen nur aus Abstracts).
@@ -35,10 +39,11 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 - Browser-Prüfung in der Pane: temporäre Launch-Config mit leerem `CPC_INSTANCE_DIR` und DB-Kopie, Port 5059 (5060 nicht freigegeben), danach zurücksetzen.
 - Zwift-Export: einmalig intervals.icu → Settings → Zwift → Connect nötig.
 - `docs/research/event-vorbereitung.md`: Werte aus Zusammenfassungen, Primärquellen noch gegenprüfen.
-- CI (`.github/workflows/ci.yml`) prüft bei jedem PR alle Tests und ruff nur auf echte Fehler (`E9,F63,F7,F82`); 68 Stil-Befunde und 104 unformatierte Dateien sind bewusst offen. Lokal: `python -m pytest backend/tests` (791 grün, Venv `C:\dev\virtualenvs\cycle_pass_challenge`).
+- CI (`.github/workflows/ci.yml`) prüft bei jedem PR alle Tests und ruff nur auf echte Fehler (`E9,F63,F7,F82`); 68 Stil-Befunde und 104 unformatierte Dateien sind bewusst offen. Lokal: `python -m pytest backend/tests` (801 grün, Venv `C:\dev\virtualenvs\cycle_pass_challenge`).
 - Schätz-Platzhalter: Makro-Faktoren sind eine Annahme; kcal-Faktoren stehen in `engine/meal_estimate.py` und `frontend/ernaehrung/app.js` (Test hält sie gleich).
 
 ## Zuletzt erledigt
+- 2026-12-26: Security-Review und Fix (Session, Cookie-Pfad, Redirect, certifi/Werkzeug), PR #76, deployed (Roger)
 - 2026-12-24: I4 Schätz-Platzhalter, gemergt und deployed (PR #75, Spec `docs/specs/2026-12-24-schaetz-platzhalter.md`)
 - 2026-12-17: CI auf GitHub (PR #74)
 - 2026-12-14: PR #71–#73 deployed (Roger): Indoor-Kürzung, Deploy-Checkliste, Fix manuelle Dauer
