@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Velo-Dashboard (Beispielwerte)</title>
+<style>
+body{margin:0;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start;padding:16px;background:#dfe6ee;font:14px/1.4 system-ui,sans-serif}
+.p{width:343px;background:#f2f5f9;color:#14202e;border-radius:20px;padding:12px}
+h1{font-size:18px;font-weight:600;margin:0}
+.c{background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px}
+.t{font-size:13px;font-weight:600}.m{font-size:11px;color:#526072}
+.k{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.k>div{background:#fff;border-radius:12px;padding:8px}.k b{display:block;font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px;text-align:center;font-size:11px}
+.cal span{height:34px;border-radius:8px;padding-top:3px;line-height:14px;color:#526072}
+.cal .h{height:16px}
+.cal .d{background:#1d4e89;color:#fff}.cal .o{background:#1f6b45;color:#fff}.cal .pl{border:1px dashed #8492a5}.cal .x{background:#f6e7d3;color:#9a5b00}.cal .now{border:2px solid #14202e;color:#14202e}
+svg{display:block;width:100%;height:auto}
+</style>
+</head>
+<body>
+<section class="p" aria-label="Übersicht">
+<h1>Velo</h1><div class="m">Seit Programmstart · 12 Monate</div>
+<div class="k"><div><span class="m">Fitness</span><b>48</b><span class="m">+4 in 4 Wo.</span></div><div><span class="m">Ermüdung</span><b>61</b><span class="m">7 Tage</span></div><div><span class="m">Form</span><b style="color:#9a5b00">−13</b><span class="m">im Aufbau</span></div></div>
+<div class="c"><div class="t">‹ Dezember 2026 ›</div>
+<div class="cal">
+<span class="h">Mo</span><span class="h">Di</span><span class="h">Mi</span><span class="h">Do</span><span class="h">Fr</span><span class="h">Sa</span><span class="h">So</span>
+<span></span><span>1</span><span class="d">2<br>45</span><span class="d">3<br>30</span><span>4</span><span class="d">5<br>80</span><span class="d">6<br>95</span>
+<span class="d">7<br>28</span><span class="d">8<br>78</span><span class="d">9<br>50</span><span class="x">10<br>–</span><span>11</span><span class="o">12<br>88</span><span class="d">13<br>102</span>
+<span class="d">14<br>30</span><span class="d">15<br>80</span><span class="d">16<br>52</span><span class="d">17<br>31</span><span>18</span><span class="d">19<br>84</span><span class="o">20<br>110</span>
+<span class="d">21<br>29</span><span class="d">22<br>82</span><span class="d">23<br>55</span><span class="x">24<br>–</span><span>25</span><span class="now">26<br>plan</span><span class="pl">27</span>
+<span class="pl">28</span><span class="pl">29</span><span class="pl">30</span><span class="pl">31</span>
+</div>
+<div class="m">Zahl = Load · blau drinnen, grün draussen, orange ausgelassen, gestrichelt geplant</div></div>
+<div class="c"><div class="t">Stunden pro Woche</div>
+<svg viewBox="0 0 270 70" role="img" aria-label="Wochenstunden gegen das Plan-Soll"><g fill="#1d4e89"><rect x="6" y="30" width="24" height="40"/><rect x="39" y="24" width="24" height="46"/><rect x="72" y="18" width="24" height="52"/><rect x="105" y="44" width="24" height="26"/><rect x="138" y="22" width="24" height="48"/><rect x="171" y="16" width="24" height="54"/><rect x="204" y="10" width="24" height="60"/></g><rect x="237" y="38" width="24" height="32" fill="#6d93c0"/><polyline points="6,28 96,20 105,40 129,40 138,20 261,12" fill="none" stroke="#14202e" stroke-dasharray="4 3"/></svg>
+<div class="m">Balken Ist, gestrichelt Soll</div></div>
+<div class="c"><div class="t">Fitness und Form</div>
+<svg viewBox="0 0 270 90" role="img" aria-label="Fitness steigt, Form schwankt"><line x1="0" x2="270" y1="62" y2="62" stroke="#dfe6ee"/><polyline points="0,56 40,50 80,47 120,40 160,37 200,28 240,25 270,18" fill="none" stroke="#1d4e89" stroke-width="2.5"/><polyline points="0,62 25,72 55,56 90,76 120,60 150,78 185,55 215,80 245,64 270,74" fill="none" stroke="#9a5b00" stroke-width="1.5"/></svg>
+<div class="m">Blau Fitness, braun Form</div></div>
+<div class="c"><div class="t">Leistung bei 135 bpm · 168 W</div>
+<svg viewBox="0 0 270 60" role="img" aria-label="Leistung bei gleichem Puls steigt"><polyline points="6,50 50,46 95,48 140,35 185,30 230,20 264,14" fill="none" stroke="#1d4e89" stroke-width="2.5"/></svg></div>
+<div class="c"><div class="t">Entkopplung lange Fahrten · 3,8 %</div>
+<svg viewBox="0 0 270 60" role="img" aria-label="Entkopplung sinkt unter fünf Prozent"><line x1="0" x2="270" y1="30" y2="30" stroke="#9a5b00" stroke-dasharray="4 3"/><g fill="#1d4e89"><circle cx="15" cy="8" r="4"/><circle cx="60" cy="14" r="4"/><circle cx="105" cy="24" r="4"/><circle cx="150" cy="20" r="4"/><circle cx="195" cy="38" r="4"/><circle cx="240" cy="42" r="4"/></g></svg>
+<div class="m">Unter der Linie (5 %) ist gut</div></div>
+<div class="c"><div class="t">FTP pro kg · 2,9 W/kg</div>
+<svg viewBox="0 0 270 40" role="img" aria-label="Watt pro Kilo steigend"><polyline points="6,34 90,26 180,18 264,8" fill="none" stroke="#1d4e89" stroke-width="2.5"/></svg></div>
+</section>
+<section class="p" aria-label="Fahrt (erste Skizze)">
+<h1>Sweet Spot 3×12</h1><div class="m">Di · Zwift · 1:15 h · Plan 1:15 h · erste Skizze, ohne Leistung-gegen-Puls und Karte</div>
+<div class="k"><div><span class="m">Load</span><b>78</b></div><div><span class="m">Gew. Leistung</span><b>198 W</b></div><div><span class="m">Entkopplung</span><b style="color:#1f6b45">3 %</b></div></div>
+<div class="c"><div class="t">Leistung und Puls</div>
+<svg viewBox="0 0 270 110" role="img" aria-label="Drei Intervalle im Zielbereich, Puls steigt leicht"><g fill="#e3edf8"><rect x="45" y="24" width="50" height="22"/><rect x="115" y="24" width="50" height="22"/><rect x="185" y="24" width="50" height="22"/></g><polyline points="0,90 25,80 44,78 46,36 60,33 78,37 94,34 97,82 113,84 117,35 135,32 150,36 164,34 167,82 183,84 187,37 200,33 218,38 234,36 237,85 270,92" fill="none" stroke="#1d4e89" stroke-width="2"/><polyline points="0,72 45,66 70,48 95,44 112,58 140,42 165,39 183,55 210,37 235,34 270,60" fill="none" stroke="#b3261e" stroke-width="1.5"/></svg>
+<div class="m">Blau Watt, rot Puls, Fläche Zielbereich</div></div>
+<div class="c"><div class="t">Zeit in Zonen</div>
+<svg viewBox="0 0 270 92" role="img" aria-label="Zeit je Leistungszone"><g font-size="11" fill="#526072"><text x="0" y="12">Z1</text><text x="0" y="30">Z2</text><text x="0" y="48">Z3</text><text x="0" y="66">Z4</text><text x="0" y="84">Z5</text></g><g fill="#1d4e89"><rect x="22" y="3" width="70" height="11"/><rect x="22" y="21" width="96" height="11"/><rect x="22" y="39" width="170" height="11"/><rect x="22" y="57" width="88" height="11"/><rect x="22" y="75" width="8" height="11"/></g></svg></div>
+</section>
+</body>
+</html>
