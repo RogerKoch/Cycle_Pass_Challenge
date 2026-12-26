@@ -3,4 +3,7 @@ Flask-SQLAlchemy==3.1.1
 openpyxl==3.1.5
 requests==2.34.2
 waitress==3.0.2
+# Transitiv, wegen Sicherheitsluecken gepinnt
+Werkzeug==3.1.9
+certifi==2026.11.20
 pytest==9.1.1
