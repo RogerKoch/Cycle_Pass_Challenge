@@ -10,7 +10,10 @@ let range = "program";
 let shownMonth = localToday().slice(0, 7);
 
 const num = (value, digits = 0) => fmt(value, digits).replace(".", ",");
-const signed = (value) => `${value > 0.5 ? "+" : ""}${num(value)}`.replace("-", "−");
+const signed = (value) => {
+  const rounded = Math.round(value) || 0; // nie "−0"
+  return `${rounded > 0 ? "+" : ""}${rounded}`.replace("-", "−");
+};
 const dayLabel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("de-CH", { day: "numeric", month: "numeric" });
 
 function tile(label, value, note, warn) {
@@ -49,7 +52,8 @@ function renderOverview(data) {
     "Balken Ist, gestrichelt Soll aus dem Plan");
   renderChart("fitness", data.fitness, (box, points) => lineChart(box,
     points.map((p) => ({ date: p.date, value: p.fitness })),
-    { second: points.map((p) => ({ date: p.date, value: p.form })), dots: false, decimals: 0, label: "Fitness" }),
+    // ein einzelner Tag ergibt keine Linie, dann den Punkt zeigen
+    { second: points.map((p) => ({ date: p.date, value: p.form })), dots: points.length < 2, decimals: 0, label: "Fitness" }),
     "Blau Fitness, braun Form");
   const power = data.power;
   $("power-title").textContent = `Leistung bei ${power.reference_hr} bpm`
@@ -58,6 +62,9 @@ function renderOverview(data) {
     { unit: "W", decimals: 0, label: "Leistung", dots: points.length <= 60 }),
     "Mehr Watt beim gleichen Puls = fitter");
   const limit = data.decoupling.limit_pct;
+  const latest = ({ points }, digits, unit) => (points.length ? ` · ${num(points.at(-1).value, digits)} ${unit}` : "");
+  $("decoupling-title").textContent = `Entkopplung lange Fahrten${latest(data.decoupling, 1, "%")}`;
+  $("ftp-title").textContent = `FTP pro kg${latest(data.ftp, 2, "W/kg")}`;
   renderChart("decoupling", data.decoupling, (box, points) => lineChart(box, points,
     { unit: "%", label: "Entkopplung", pointsOnly: true, target: limit, targetLabel: `${limit} %` }),
     `Unter der Linie (${limit} %) ist gut`);
@@ -76,11 +83,14 @@ function renderHistory({ configured, history_loaded_at: loadedAt }) {
 }
 
 async function loadOverview() {
-  const { ok, data } = await api("GET", `/api/velo/overview?range=${range}`);
+  const requested = range;
+  const { ok, data } = await api("GET", `/api/velo/overview?range=${requested}`);
+  if (requested !== range) return; // inzwischen umgeschaltet
   setMsg("page-msg", ok ? "" : data.error || "Laden fehlgeschlagen.");
   if (!ok) return;
   renderOverview(data);
   renderHistory(data.intervals);
+  return data;
 }
 
 async function loadMonth() {
@@ -115,18 +125,34 @@ function shiftMonth(step) {
   loadMonth();
 }
 
+function historyMsg(text, failed = false) {
+  $("history-msg").className = failed ? "msg" : "hint";
+  setMsg("history-msg", text);
+}
+
 async function loadHistory() {
   const button = $("load-history");
   button.disabled = true;
-  setMsg("history-msg", "Lädt …");
-  const { ok, data } = await api("POST", "/api/intervals/backfill");
-  button.disabled = false;
-  if (!ok || !data.loaded) {
-    setMsg("history-msg", data.busy ? "Gerade läuft ein Abgleich, bitte gleich nochmals." : data.error || "Laden fehlgeschlagen.");
-    return;
+  historyMsg("Lädt …");
+  try {
+    const { ok, data } = await api("POST", "/api/intervals/backfill");
+    if (!ok || !data.loaded) {
+      historyMsg(data.busy ? "Gerade läuft ein Abgleich, bitte gleich nochmals." : data.error || "Laden fehlgeschlagen.", true);
+      return;
+    }
+    historyMsg(`${data.activities_added} Aktivitäten neu, ${data.wellness_days} Tage Fitness-Werte.`);
+    await Promise.all([loadOverview(), loadMonth()]);
+  } catch {
+    historyMsg("Keine Verbindung. Bitte nochmals versuchen.", true);
+  } finally {
+    button.disabled = false;
   }
-  setMsg("history-msg", `${data.activities_added} Aktivitäten neu, ${data.wellness_days} Tage Fitness-Werte.`);
-  await Promise.all([loadOverview(), loadMonth()]);
+}
+
+// wie die anderen Seiten: beim Oeffnen abgleichen (hoechstens alle 30 min), neue Fahrten dann nachzeichnen
+async function syncIfStale() {
+  const { ok, data } = await api("POST", "/api/intervals/sync?if_stale=1");
+  if (ok && data.synced) await Promise.all([loadOverview(), loadMonth()]);
 }
 
 for (const button of document.querySelectorAll(".range button")) {
@@ -142,5 +168,6 @@ $("prev-month").addEventListener("click", () => shiftMonth(-1));
 $("next-month").addEventListener("click", () => shiftMonth(1));
 $("load-history").addEventListener("click", loadHistory);
 
-loadOverview();
 loadMonth();
+// ohne Key gibt es nichts abzugleichen; offline zeigt die Seite den gespeicherten Stand
+loadOverview().then((data) => (data?.intervals.configured ? syncIfStale() : null)).catch(() => {});
