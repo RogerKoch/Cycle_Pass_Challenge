@@ -422,3 +422,19 @@ def test_base_value_mode_applies_profile_deficit_to_target(client):
     assert body["nutrition"]["deficit_kcal"] == 250
     reference = client.put("/api/profile", json={"base_deficit_kcal": 0}) and client.get(f"/api/plan/today{PLAN_QUERY}").get_json()
     assert body["nutrition"]["target_kcal"] == pytest.approx(reference["nutrition"]["target_kcal"] - 250)
+
+
+@pytest.mark.parametrize("base_values", [{}, BASE_VALUES])
+def test_ftp_test_day_needs_only_water_during_ride(client, app, base_values):
+    _calendar_profile(client)
+    client.put("/api/profile", json=base_values)
+    client.get("/api/plan/today")
+    _set_today(app, cycling_slot="ftp_test", planned_minutes=None, strength_session=None)
+    body = client.get("/api/plan/today").get_json()
+    assert body["fueling"]["carbs_g_total_max"] == 0
+    assert body["day_type"] == "moderater_tag"
+    assert body["nutrition"]["cycling_kcal"] == pytest.approx(740 * 35 / 60)  # Verbrauch bleibt wie intensiv
+    if base_values:
+        intra = next(s for s in body["timeline"] if s["slot"] == "intra")
+        assert intra["kcal"] == 0
+        assert not any("Gel" in option for option in intra["options"])
