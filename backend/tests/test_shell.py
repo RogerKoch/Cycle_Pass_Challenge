@@ -6,7 +6,8 @@ from backend.config import REPO_ROOT
 
 FRONTEND = REPO_ROOT / "frontend"
 PAGES = {"heute": "heute/index.html", "profil": "profil/index.html", "checkins": "checkins/index.html", "training": "training/index.html",
-         "ernaehrung": "ernaehrung/index.html", "hilfe": "hilfe/index.html"}
+         "ernaehrung": "ernaehrung/index.html", "hilfe": "hilfe/index.html",
+         "velo": "velo/index.html"}
 NAV_KEYS = set(re.findall(r'key: "(\w+)"', (FRONTEND / "shared" / "nav.js").read_text(encoding="utf-8")))
 
 
@@ -159,3 +160,11 @@ def test_no_script_is_loaded_from_a_cdn(client):
     sources = [p for p in FRONTEND.rglob("*") if p.suffix in {".js", ".html"} and "vendor" not in p.parts]
     assert [p.name for p in sources if "cdn." in p.read_text(encoding="utf-8")] == []
     assert client.get("/shared/vendor/zxing-browser.min.js").status_code == 200
+
+
+def test_velo_page_is_served_and_hidden_for_runners(client):
+    assert client.get("/velo/").status_code == 200
+    for filename in ("app.js", "style.css"):
+        assert client.get(f"/velo/{filename}").status_code == 200
+    nav = (FRONTEND / "shared" / "nav.js").read_text(encoding="utf-8")
+    assert 'review.summary.sport === "running"' in nav

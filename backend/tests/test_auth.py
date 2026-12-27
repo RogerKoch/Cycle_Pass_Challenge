@@ -100,6 +100,11 @@ def test_training_page_requires_login(auth_client):
     assert auth_client.get("/training/").status_code == 302
 
 
+def test_velo_page_and_data_require_login(auth_client):
+    assert auth_client.get("/velo/").status_code == 302
+    assert auth_client.get("/api/velo/overview").status_code == 401
+
+
 def test_password_hash_without_secret_key_fails_fast():
     class Broken(TestConfig):
         PASSWORD_HASH = generate_password_hash(PASSWORD)

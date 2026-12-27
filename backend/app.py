@@ -62,6 +62,7 @@ PROFILE_DIR = REPO_ROOT / "frontend" / "profil"
 CHECKINS_DIR = REPO_ROOT / "frontend" / "checkins"
 NUTRITION_DIR = REPO_ROOT / "frontend" / "ernaehrung"
 TRAINING_DIR = REPO_ROOT / "frontend" / "training"
+VELO_DIR = REPO_ROOT / "frontend" / "velo"
 HELP_DIR = REPO_ROOT / "frontend" / "hilfe"
 SHARED_DIR = REPO_ROOT / "frontend" / "shared"
 
@@ -118,6 +119,12 @@ def create_app(config_class: type[Config] = Config) -> Flask:
         """Liefert die mobile Trainings-Seite (PWA)."""
         return send_from_directory(TRAINING_DIR, filename)
 
+    @app.get("/velo/")
+    @app.get("/velo/<path:filename>")
+    def velo_page(filename: str = "index.html"):
+        """Liefert die Velo-Seite (Formstand, Kalender, Verlaeufe)."""
+        return send_from_directory(VELO_DIR, filename)
+
     @app.get("/hilfe/")
     @app.get("/hilfe/<path:filename>")
     def help_page(filename: str = "index.html"):
@@ -151,6 +158,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     from backend.api.profile_routes import profile_bp
     from backend.api.intervals_routes import intervals_bp
     from backend.api.review_routes import review_bp
+    from backend.api.velo_routes import velo_bp
 
     app.register_blueprint(profile_bp)
     app.register_blueprint(checkins_bp)
@@ -163,6 +171,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(meal_templates_bp)
     app.register_blueprint(calendar_bp)
     app.register_blueprint(review_bp)
+    app.register_blueprint(velo_bp)
     app.register_blueprint(intervals_bp)
     app.register_blueprint(benchmarks_bp)
     app.register_blueprint(events_bp)

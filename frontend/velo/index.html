@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e141c" media="(prefers-color-scheme: dark)">
+  <title>Velo</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icon.svg">
+  <link rel="stylesheet" href="../shared/shared.css">
+  <link rel="stylesheet" href="../shared/forms.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-nav="velo">
+  <script src="../shared/nav.js" defer></script>
+  <main>
+    <header class="page-head">
+      <h1>Velo</h1>
+    </header>
+    <p class="msg" id="page-msg" role="status"></p>
+
+    <div class="range" role="group" aria-label="Zeitraum der Verläufe">
+      <button type="button" data-range="program" aria-pressed="true">Seit Programmstart</button>
+      <button type="button" data-range="12m" aria-pressed="false">12 Monate</button>
+    </div>
+
+    <dl class="tiles" id="tiles"></dl>
+    <p class="hint" id="tiles-hint"></p>
+
+    <div class="velo-grid">
+      <section aria-labelledby="month-title">
+        <div class="month-head">
+          <button type="button" id="prev-month" class="icon-btn" aria-label="Vorheriger Monat">‹</button>
+          <h2 id="month-title"></h2>
+          <button type="button" id="next-month" class="icon-btn" aria-label="Nächster Monat">›</button>
+        </div>
+        <div class="velo-cal" id="calendar"></div>
+        <div class="legend">
+          <span><i class="indoor"></i>drinnen</span><span><i class="outdoor"></i>draussen</span><span><i class="done"></i>erledigt</span>
+          <span><i class="skipped"></i>ausgelassen</span><span><i class="planned"></i>geplant</span>
+        </div>
+        <p class="hint">Zahl = Trainingsbelastung (Load)</p>
+      </section>
+
+      <section>
+        <h2>Stunden pro Woche</h2>
+        <div class="chart" id="weeks-chart"></div>
+        <p class="hint" id="weeks-hint">Balken Ist, gestrichelt Soll aus dem Plan</p>
+      </section>
+
+      <section>
+        <h2>Fitness und Form <a class="info" href="../hilfe/#velo" aria-label="Erklärung">ⓘ</a></h2>
+        <div class="chart" id="fitness-chart"></div>
+        <p class="hint" id="fitness-hint"></p>
+      </section>
+
+      <section>
+        <h2 id="power-title">Leistung bei festem Puls</h2>
+        <div class="chart" id="power-chart"></div>
+        <p class="hint" id="power-hint"></p>
+      </section>
+
+      <section>
+        <h2>Entkopplung lange Fahrten</h2>
+        <div class="chart" id="decoupling-chart"></div>
+        <p class="hint" id="decoupling-hint"></p>
+      </section>
+
+      <section>
+        <h2>FTP pro kg</h2>
+        <div class="chart" id="ftp-chart"></div>
+        <p class="hint" id="ftp-hint"></p>
+      </section>
+    </div>
+
+    <section id="history" hidden>
+      <h2>Historie</h2>
+      <p class="hint" id="history-hint"></p>
+      <button type="button" id="load-history">Historie laden</button>
+      <p class="msg" id="history-msg" role="status"></p>
+    </section>
+  </main>
+
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

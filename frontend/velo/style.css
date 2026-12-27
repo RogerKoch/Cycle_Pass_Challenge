@@ -1,0 +1,36 @@
+/* Velo-Seite; ergaenzt shared/shared.css und shared/forms.css (Karten, Charts) */
+section h2 { margin: 0 0 4px; }
+
+.range { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--line); margin: 8px 0; }
+.range button { flex: 1; border: 0; background: transparent; color: var(--muted); font-size: 0.85rem; padding: 0 4px; }
+.range button[aria-pressed="true"] { background: var(--card); color: var(--text); font-weight: 700; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
+.tile { background: var(--card); border-radius: var(--radius); padding: 10px; }
+.tile dt, .tile .note { color: var(--muted); font-size: 0.75rem; }
+.tile dd { margin: 0; }
+.tile .big { font: 700 1.6rem/1.2 var(--font-head); }
+.tile .big.warn { color: var(--warn); }
+
+.velo-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; align-items: start; }
+@media (min-width: 900px) {
+  body[data-nav="velo"] main { max-width: 1180px; }
+  .velo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.month-head { display: flex; align-items: center; justify-content: space-between; }
+.velo-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 6px; text-align: center; }
+.velo-cal .dh { font-size: 0.75rem; color: var(--muted); }
+.velo-cal .day {
+  display: flex; flex-direction: column; justify-content: center; min-height: 40px; border: 2px solid transparent;
+  border-radius: 8px; font-size: 0.75rem; line-height: 1.25; color: var(--muted);
+}
+.velo-cal .day b { font-size: 0.8rem; min-height: 1em; }
+.velo-cal .indoor, .legend .indoor { background: var(--accent); color: var(--on-accent); }
+.velo-cal .outdoor, .legend .outdoor { background: var(--ok); color: var(--on-accent); }
+.velo-cal .done, .legend .done { background: var(--accent-soft); color: var(--accent); }
+.velo-cal .skipped, .legend .skipped { background: color-mix(in srgb, var(--warn) 18%, var(--card)); color: var(--warn); }
+.velo-cal .planned, .legend .planned { border: 1px dashed var(--border-strong); }
+.velo-cal .today { border: 2px solid var(--text); }
+.legend .done { border-color: var(--accent); }
+.legend .skipped { border-color: var(--warn); }

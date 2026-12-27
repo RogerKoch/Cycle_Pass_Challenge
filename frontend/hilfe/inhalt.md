@@ -261,6 +261,22 @@ Die Radeinheiten der nächsten 7 Tage landen automatisch als Workout in Zwift.
 
 Garmins eigener Kalorienwert wird nicht verwendet (ohne Leistung oft zu tief).
 
+<a id="velo"></a>
+
+### Velo-Seite
+Formstand und Verläufe aus den Fahrten von intervals.icu (Zwift, Garmin).
+
+| Wert | Bedeutung |
+|---|---|
+| Fitness | Trainingsbelastung über rund 6 Wochen; steigt langsam |
+| Ermüdung | Belastung der letzten rund 7 Tage |
+| Form | Fitness minus Ermüdung: negativ = im Aufbau, positiv = erholt; orange unter −30 % der Fitness (Faustregel) |
+| Leistung bei 135 bpm | Watt, die du bei diesem Puls trittst (Fahrten mit mindestens 20 min in Puls-Zone 2) |
+| Entkopplung | wie stark der Puls gegen die Leistung wegdriftet (lockere Fahrten ab 90 min); unter 5 % ist gut |
+| Stunden pro Woche | gefahren gegen geplant; abgesagte Tage zählen im Soll mit |
+
+- **Historie laden:** holt einmalig bis zu 12 Monate Fahrten. Kalender und kcal vergangener Tage ändern sich nicht.
+
 <a id="kraft"></a>
 
 ## 4 · Kraft
