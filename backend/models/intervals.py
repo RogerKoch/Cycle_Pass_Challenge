@@ -26,6 +26,12 @@ class IcuActivity(db.Model):
     intensity: float | None = db.Column(db.Float, nullable=True)
     # lokal entfernt: Sync ueberschreibt die Zeile, laesst dieses Flag aber stehen
     ignored: bool = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    trainer: bool | None = db.Column(db.Boolean, nullable=True)
+    decoupling: float | None = db.Column(db.Float, nullable=True)
+    power_hr_z2: float | None = db.Column(db.Float, nullable=True)
+    power_hr_z2_mins: int | None = db.Column(db.Integer, nullable=True)
+    # per Nachimport geholt: zaehlt nur fuer Auswertungen, nicht fuer Kalender und kcal vergangener Tage
+    history: bool = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
 
     def to_record(self) -> ActivityRecord:
         """Sicht fuer die Engine."""
@@ -42,6 +48,10 @@ class IcuActivity(db.Model):
             weighted_watts=self.weighted_watts,
             avg_hr=self.avg_hr,
             intensity=self.intensity,
+            trainer=self.trainer,
+            decoupling=self.decoupling,
+            power_hr_z2=self.power_hr_z2,
+            power_hr_z2_mins=self.power_hr_z2_mins,
         )
 
 
@@ -59,6 +69,8 @@ class IcuWellness(db.Model):
     sleep_secs: int | None = db.Column(db.Integer, nullable=True)
     sleep_score: float | None = db.Column(db.Float, nullable=True)
     checkin_id: int | None = db.Column(db.Integer, db.ForeignKey("checkins.id"), nullable=True)
+    ctl: float | None = db.Column(db.Float, nullable=True)  # Fitness
+    atl: float | None = db.Column(db.Float, nullable=True)  # Ermuedung
 
 
 class IntegrationState(db.Model):
@@ -78,10 +90,11 @@ class IntegrationState(db.Model):
 
 
 def imported_records(day_from: date, day_to: date) -> dict[date, list[ActivityRecord]]:
-    """Importierte Aktivitaeten im Zeitraum, nach Tag gruppiert."""
+    """Importierte Aktivitaeten im Zeitraum, nach Tag gruppiert (ohne Nachimport, ohne ausgeblendete)."""
     result: dict[date, list[ActivityRecord]] = {}
     rows = IcuActivity.query.filter(
-        IcuActivity.day >= day_from, IcuActivity.day <= day_to, IcuActivity.ignored.is_(False)
+        IcuActivity.day >= day_from, IcuActivity.day <= day_to, IcuActivity.ignored.is_(False),
+        IcuActivity.history.is_(False),
     ).all()
     for row in rows:
         result.setdefault(row.day, []).append(row.to_record())

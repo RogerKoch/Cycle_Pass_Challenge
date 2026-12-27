@@ -12,6 +12,7 @@ from backend.integrations.intervals_icu import (
     STATE_LAST_ERROR,
     STATE_LAST_SYNC,
     IcuError,
+    backfill,
     configured_client,
     get_state,
     is_stale,
@@ -84,6 +85,23 @@ def sync_and_push(client) -> tuple[dict, int]:
         }, 200
     finally:
         _sync_lock.release()
+
+
+@intervals_bp.post("/backfill")
+def run_backfill():
+    """Holt einmalig bis zu 12 Monate Historie (nur fuer Auswertungen, siehe `backfill`)."""
+    client = configured_client()
+    if client is None:
+        return jsonify({"loaded": False, "error": "intervals.icu nicht konfiguriert (INTERVALS_ICU_API_KEY)"}), 409
+    if not _sync_lock.acquire(blocking=False):
+        return jsonify({"loaded": False, "error": None, "busy": True}), 200
+    try:
+        result = backfill(client, date.today())
+    except IcuError as exc:
+        return jsonify({"loaded": False, "error": str(exc)}), 502
+    finally:
+        _sync_lock.release()
+    return jsonify({"loaded": True, "error": None, **asdict(result)}), 200
 
 
 @intervals_bp.post("/sync")

@@ -142,3 +142,17 @@ def test_adds_row_variant_column_to_existing_benchmarks(app):
     add_missing_columns()
 
     assert "row_variant" in {c["name"] for c in inspect(db.engine).get_columns("strength_benchmarks")}
+
+
+def test_adds_dashboard_columns_and_old_activities_keep_counting(app):
+    for column in ("history", "trainer", "decoupling", "power_hr_z2", "power_hr_z2_mins"):
+        db.session.execute(text(f"ALTER TABLE icu_activities DROP COLUMN {column}"))
+    for column in ("ctl", "atl"):
+        db.session.execute(text(f"ALTER TABLE icu_wellness DROP COLUMN {column}"))
+    db.session.execute(text("INSERT INTO icu_activities (icu_id, day, type, ignored) VALUES ('i1', '2026-10-01', 'Ride', 0)"))
+    db.session.commit()
+
+    add_missing_columns()
+
+    assert db.session.execute(text("SELECT history FROM icu_activities")).scalar() == 0
+    assert {"ctl", "atl"} <= {c["name"] for c in inspect(db.engine).get_columns("icu_wellness")}
