@@ -8,6 +8,7 @@ const STATES = {
 
 let range = "program";
 let shownMonth = localToday().slice(0, 7);
+let selectedDay = null;
 
 const num = (value, digits = 0) => fmt(value, digits).replace(".", ",");
 const signed = (value) => {
@@ -52,14 +53,13 @@ function renderOverview(data) {
     "Balken Ist, gestrichelt Soll aus dem Plan");
   renderChart("fitness", data.fitness, (box, points) => lineChart(box,
     points.map((p) => ({ date: p.date, value: p.fitness })),
-    // ein einzelner Tag ergibt keine Linie, dann den Punkt zeigen
-    { second: points.map((p) => ({ date: p.date, value: p.form })), dots: points.length < 2, decimals: 0, label: "Fitness" }),
+    { second: points.map((p) => ({ date: p.date, value: p.form })), decimals: 0, label: "Fitness", secondLabel: "Form" }),
     "Blau Fitness, braun Form");
   const power = data.power;
   $("power-title").textContent = `Leistung bei ${power.reference_hr} bpm`
     + (power.points.length ? ` · ${num(power.points.at(-1).value)} W` : "");
   renderChart("power", power, (box, points) => lineChart(box, points,
-    { unit: "W", decimals: 0, label: "Leistung", dots: points.length <= 60 }),
+    { unit: "W", decimals: 0, label: "Leistung" }),
     "Mehr Watt beim gleichen Puls = fitter");
   const limit = data.decoupling.limit_pct;
   const latest = ({ points }, digits, unit) => (points.length ? ` · ${num(points.at(-1).value, digits)} ${unit}` : "");
@@ -105,16 +105,60 @@ async function loadMonth() {
   for (const name of ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]) grid.append(el("span", name, "dh"));
   for (let i = 0; i < (first.getDay() + 6) % 7; i++) grid.append(el("span"));
   for (const day of data.days) {
-    const cell = el("span", undefined, `day ${day.state || ""}`);
+    const cell = el("button", undefined, `cell day ${day.state || ""}`);
+    cell.type = "button";
     if (day.date === localToday()) cell.classList.add("today");
     const load = day.load === null ? "" : num(day.load);
     const fallback = { done: "✓", skipped: "–", indoor: "✓", outdoor: "✓" }[day.state] || "";
     cell.append(el("span", String(Number(day.date.slice(8)))), el("b", load || fallback));
     const text = [dayLabel(day.date), STATES[day.state], load && `Load ${load}`].filter(Boolean).join(", ");
-    cell.setAttribute("role", "img");
     cell.setAttribute("aria-label", text);
-    cell.title = text;
+    cell.setAttribute("aria-pressed", String(day.date === selectedDay));
+    cell.addEventListener("click", () => {
+      selectedDay = day.date;
+      for (const other of grid.querySelectorAll(".day")) other.setAttribute("aria-pressed", String(other === cell));
+      renderDay(day);
+    });
     grid.append(cell);
+  }
+  renderDay(data.days.find((d) => d.date === selectedDay));
+}
+
+function duration(minutes) {
+  const total = Math.round(minutes);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")} h`;
+}
+
+// Details des angetippten Tags unter dem Kalender
+function renderDay(day) {
+  const box = $("day-detail");
+  box.replaceChildren();
+  if (!day) return;
+  const title = new Date(`${day.date}T12:00:00`).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
+  box.append(el("h3", title));
+  if (day.plan) box.append(el("p", `Plan: ${day.plan.title} · ${duration(day.plan.minutes)}`, "hint"));
+  for (const ride of day.rides) {
+    box.append(el("p", `${ride.name || "Fahrt"} · ${ride.indoor ? "drinnen" : "draussen"}`, "ride-name"));
+    const values = [
+      ["Dauer", ride.minutes, duration],
+      ["Load", ride.load, num],
+      ["Leistung Ø", ride.avg_watts, (v) => `${num(v)} W`],
+      ["Gewichtet", ride.weighted_watts, (v) => `${num(v)} W`],
+      ["Puls Ø", ride.avg_hr, (v) => `${num(v)} bpm`],
+      ["Intensität", ride.intensity, (v) => `${num(v)} %`],
+      ["Entkopplung", ride.decoupling, (v) => `${num(v, 1)} %`],
+    ].filter(([, value]) => value !== null);
+    const list = el("dl", undefined, "ride-values");
+    for (const [label, value, format] of values) {
+      const item = el("div");
+      item.append(el("dt", label), el("dd", format(value)));
+      list.append(item);
+    }
+    box.append(list);
+  }
+  if (!day.rides.length) {
+    box.append(el("p", { skipped: "Keine Fahrt: ausgelassen.", done: "Als erledigt gemeldet, ohne Aufzeichnung.",
+      planned: "Noch nicht gefahren." }[day.state] || "Keine Fahrt.", "hint"));
   }
 }
 

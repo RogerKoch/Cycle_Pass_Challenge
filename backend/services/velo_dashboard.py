@@ -179,8 +179,23 @@ def overview(profile: UserProfile, today: date, selected: str) -> dict:
     }
 
 
+def _ride_details(ride: ActivityRecord) -> dict:
+    """Kennzahlen einer Fahrt fuer die Tagesdetails."""
+    return {
+        "name": ride.name,
+        "indoor": metrics.is_indoor(ride),
+        "minutes": ride.moving_seconds / 60 if ride.moving_seconds else None,
+        "load": ride.training_load,
+        "avg_watts": ride.avg_watts,
+        "weighted_watts": ride.weighted_watts,
+        "avg_hr": ride.avg_hr,
+        "intensity": ride.intensity,
+        "decoupling": ride.decoupling,
+    }
+
+
 def month(profile: UserProfile, year: int, number: int, today: date) -> list[dict]:
-    """Kalendertage eines Monats mit Zustand (engine.velo_metrics) und Trainingsbelastung."""
+    """Kalendertage eines Monats mit Zustand (engine.velo_metrics), Load, Fahrten und geplanter Einheit."""
     first = date(year, number, 1)
     last = date(year, number, monthrange(year, number)[1])
     rides = _rides(first, last)
@@ -191,5 +206,11 @@ def month(profile: UserProfile, year: int, number: int, today: date) -> list[dic
         row, session = plan.get(day, (None, None))
         records = rides.get(day, [])
         state = metrics.day_state(day, today, records, row.status if row else None, session is not None)
-        days.append({"date": day.isoformat(), "state": state, "load": metrics.ride_load(records)})
+        days.append({
+            "date": day.isoformat(),
+            "state": state,
+            "load": metrics.ride_load(records),
+            "rides": [_ride_details(r) for r in records],
+            "plan": {"title": session.title, "minutes": session.minutes} if session else None,
+        })
     return days

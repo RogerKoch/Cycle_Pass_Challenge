@@ -83,7 +83,9 @@ def test_history_rides_count_and_hidden_rides_do_not(client, profile):
     assert [p["value"] for p in data["power"]["points"]] == [pytest.approx(162)]
     assert [p["value"] for p in data["decoupling"]["points"]] == [4.0]
     assert data["weeks"]["points"][-1]["hours"] == 2
-    assert month_day(client, TODAY) == {"date": TODAY.isoformat(), "state": "outdoor", "load": 80}
+    day = month_day(client, TODAY)
+    assert (day["state"], day["load"]) == ("outdoor", 80)
+    assert [(r["minutes"], r["decoupling"], r["indoor"]) for r in day["rides"]] == [(120, 4.0, False)]
 
 
 def test_twelve_months_reaches_before_program_start_without_target(client, profile):
@@ -100,6 +102,15 @@ def test_feedback_without_import_counts_as_done(client, profile):
     db.session.commit()
     assert get_overview(client)["weeks"]["points"][-1]["hours"] == 1.5
     assert month_day(client, TODAY)["state"] == "done"
+
+
+def test_day_carries_the_planned_session(client, profile):
+    tomorrow = TODAY + timedelta(days=1)
+    db.session.add(TrainingDay(day_date=tomorrow, cycling_slot="lang", status="planned"))
+    db.session.commit()
+    day = month_day(client, tomorrow)
+    assert day["rides"] == []
+    assert day["plan"]["title"] and day["plan"]["minutes"] > 0
 
 
 def test_days_before_program_start_are_empty(client, profile):

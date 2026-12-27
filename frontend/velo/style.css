@@ -22,8 +22,9 @@ section h2 { margin: 0 0 4px; }
 .velo-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 6px; text-align: center; }
 .velo-cal .dh { font-size: 0.75rem; color: var(--muted); }
 .velo-cal .day {
-  display: flex; flex-direction: column; justify-content: center; min-height: 40px; border: 2px solid transparent;
-  border-radius: 8px; font-size: 0.75rem; line-height: 1.25; color: var(--muted);
+  display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 44px; padding: 0;
+  border: 2px solid transparent; border-radius: 8px; font-size: 0.75rem; line-height: 1.25; color: var(--muted);
+  background: transparent;
 }
 .velo-cal .day b { font-size: 0.8rem; min-height: 1em; }
 .velo-cal .indoor, .legend .indoor { background: var(--accent); color: var(--on-accent); }
@@ -34,3 +35,12 @@ section h2 { margin: 0 0 4px; }
 .velo-cal .today { border: 2px solid var(--text); }
 .legend .done { border-color: var(--accent); }
 .legend .skipped { border-color: var(--warn); }
+.velo-cal .day[aria-pressed="true"] { outline: 3px solid var(--highlight); outline-offset: -1px; }
+
+#day-detail:not(:empty) { border-top: 1px solid var(--line); margin-top: 8px; }
+#day-detail h3 { margin: 10px 0 4px; }
+#day-detail p { margin: 4px 0; }
+.ride-name { font-weight: 600; }
+.ride-values { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.ride-values dt { color: var(--muted); font-size: 0.75rem; }
+.ride-values dd { margin: 0; font-weight: 700; }
