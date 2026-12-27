@@ -418,6 +418,8 @@ Sind im Profil die **Basis-Tageswerte** (kcal, Eiweiss, KH, Fett) eingetragen, z
 | 75–150 min | 30–60 g |
 | über 150 min oder Intervalle/Tempo | 60–90 g, Mischung 2:1 Glukose:Fruktose |
 
+Ausnahme Ramp-Test (bis 60 min): während der Fahrt nur Wasser, obwohl er intensiv ist.
+
 Nach der Ausfahrt: 1,0–1,2 g KH pro kg in den ersten Stunden.
 
 <a id="events"></a>
