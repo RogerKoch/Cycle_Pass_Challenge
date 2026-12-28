@@ -164,5 +164,3 @@ section h2 { margin: 0 0 4px; }
 .zone-row b { text-align: right; font-variant-numeric: tabular-nums; }
 .ride-tiles .big { font-size: 1.3rem; white-space: nowrap; }
 .blocks th, .blocks td { white-space: nowrap; }
-.vchart .half1 { fill: var(--series-1); opacity: 0.75; }
-.vchart .half2 { fill: none; stroke: var(--series-2); stroke-width: 1.5; }

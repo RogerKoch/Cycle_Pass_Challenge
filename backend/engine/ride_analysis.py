@@ -1,8 +1,9 @@
-"""Auswertung einer Fahrt: Intervalle mit Soll aus dem Plan, Leistung gegen Puls je Minute (reine Funktionen)."""
+"""Auswertung einer Fahrt: Intervalle mit Soll aus dem Plan, Puls-Drift zwischen den Haelften (reine Funktionen)."""
 
 MIN_BLOCK_SECONDS = 30  # kuerzere Bloecke sind Schnipsel der Erkennung
 MATCH = 0.8  # so viel muessen sich Block und Planabschnitt gegenseitig decken
-MIN_MINUTES = 10  # weniger Punkte sagen nichts
+MIN_MINUTES = 20  # 30 min Fahrt abzueglich Einfahren
+WARMUP_SECONDS = 10 * 60  # Einfahren wuerde die Drift kuenstlich erhoehen
 MIN_WATTS = 50  # Minutenschnitt darunter ist Rollen oder Stillstand
 
 
@@ -30,25 +31,39 @@ def blocks(intervals: list[dict], segments: list[dict]) -> list[dict]:
     return result if len(result) > 1 else []  # ein Block = die ganze Fahrt
 
 
-def minute_points(streams: dict) -> list[list[int]]:
-    """Ein Punkt je Minute: [Watt, Puls, Haelfte 1|2].
+def half_comparison(streams: dict) -> dict | None:
+    """Watt und Puls der 1. und 2. Haelfte samt Puls-Drift.
 
-    Watt ist der Schnitt samt Rollen, damit er nicht von der Verdichtung (Fahrtlaenge) abhaengt. Die Haelften
-    teilen die gezeigten Punkte, Pausen verschieben die Grenze also nicht.
+    Gezaehlt werden ganze Minuten nach dem Einfahren, ohne Rollen und Stillstand; die Haelften teilen diese
+    Minuten, Pausen verschieben die Grenze also nicht. Watt ist der Schnitt samt Rollsekunden, damit er nicht
+    von der Verdichtung (Fahrtlaenge) abhaengt.
+
+    Returns:
+        {"first": {"watts", "hr"}, "second": {...}, "drift": % weniger Watt je Herzschlag in der 2. Haelfte};
+        None bei zu kurzer Fahrt oder ohne Leistung und Puls.
     """
     times = streams.get("time") or []
     watts, hr = streams.get("watts"), streams.get("heartrate")
     if not times or not watts or not hr:
-        return []
+        return None
     minutes: dict[int, list[tuple[float, float]]] = {}
     for t, w, h in zip(times, watts, hr):
-        if w is not None and h:
+        if t >= WARMUP_SECONDS and w is not None and h:
             minutes.setdefault(int(t // 60), []).append((w, h))
     points = [
-        [round(sum(w for w, _ in values) / len(values)), round(sum(h for _, h in values) / len(values))]
+        (sum(w for w, _ in values) / len(values), sum(h for _, h in values) / len(values))
         for _, values in sorted(minutes.items())
     ]
     points = [point for point in points if point[0] >= MIN_WATTS]
     if len(points) < MIN_MINUTES:
-        return []
-    return [[*point, 1 if i < len(points) / 2 else 2] for i, point in enumerate(points)]
+        return None
+    middle = len(points) // 2
+    first, second = (
+        (sum(w for w, _ in half) / len(half), sum(h for _, h in half) / len(half))
+        for half in (points[:middle], points[middle:])
+    )
+    return {
+        "first": {"watts": round(first[0]), "hr": round(first[1])},
+        "second": {"watts": round(second[0]), "hr": round(second[1])},
+        "drift": round((1 - (second[0] / second[1]) / (first[0] / first[1])) * 100, 1),
+    }

@@ -94,7 +94,7 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
         reload: Verlaufsdaten neu holen statt die gespeicherten zu nehmen.
 
     Returns:
-        {"ride", "plan", "streams", "zone_limits", "reason", "blocks", "points"}; None, wenn es die Fahrt nicht gibt oder sie ausgeblendet ist.
+        {"ride", "plan", "streams", "zone_limits", "reason", "blocks", "halves"}; None, wenn es die Fahrt nicht gibt oder sie ausgeblendet ist.
     """
     row = IcuActivity.query.filter_by(icu_id=icu_id, ignored=False).first()
     if row is None or not row.to_record().is_ride:
@@ -103,6 +103,7 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
     data, reason = _load(client, icu_id, indoor, reload)
     streams = {k: v for k, v in data.items() if k not in EXTRA_KEYS}
     plan = _planned(profile, row)
+    blocks = ride_analysis.blocks(data.get("intervals", []), plan["segments"] if plan else [])
     ride = {
         "id": row.icu_id, "name": metrics.display_name(row.name), "date": row.day.isoformat(), "indoor": indoor,
         "minutes": row.moving_seconds / 60 if row.moving_seconds else None,
@@ -113,6 +114,6 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
     return {
         "ride": ride, "plan": plan, "streams": streams,
         "zone_limits": data.get("zones", {}), "reason": reason,
-        "blocks": ride_analysis.blocks(data.get("intervals", []), plan["segments"] if plan else []),
-        "points": ride_analysis.minute_points(streams),
+        "blocks": blocks,
+        "halves": None if blocks else ride_analysis.half_comparison(streams),  # nur bei gleichmaessigen Fahrten
     }
