@@ -35,10 +35,10 @@ function vDateTicks(t0, t1) {
 }
 
 // spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, xTicks?: [{ time, text }], panels: [{ height: [schmal, breit], title?, decimals?,
-//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots", values: [Zahl | null], cls,
+//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "band" (values = oben, low = unten), values: [Zahl | null], cls,
 //   parts?: [{ values, cls }] (nur "stack": values = Summe) }],
 //   refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
-//   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void }
+//   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void, onRange?: (i0, i1) => void (Bereich mit der Maus gezogen) }
 // Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
 function vTipLine(line) {
   const span = document.createElement("span");
@@ -88,7 +88,7 @@ function vDraw(container) {
   for (const panel of spec.panels) {
     top += panel.title ? (panels.length ? 38 : 26) : 8;
     const height = panel.height[narrow ? 0 : 1];
-    const values = panel.series.flatMap((s) => s.values).concat((panel.refs || []).map((r) => r.value))
+    const values = panel.series.flatMap((s) => (s.low ? s.values.concat(s.low) : s.values)).concat((panel.refs || []).map((r) => r.value))
       .filter((v) => v !== null);
     const bars = panel.series.some((s) => s.kind === "bars" || s.kind === "stack");
     let lo = panel.domain ? panel.domain[0] : bars ? 0 : Math.min(...values);
@@ -158,7 +158,7 @@ function vDraw(container) {
     cursor.setAttribute("x2", px);
     for (const { panel, y } of panels) {
       for (const series of panel.series) {
-        if (series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
+        if (series.kind !== "band" && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
       }
     }
     if (!spec.tip) return;
@@ -167,14 +167,42 @@ function vDraw(container) {
   };
   container._select = select;
 
-  const point = (event) => {
+  const nearest = (event) => {
     const px = event.clientX - svg.getBoundingClientRect().left;
     let best = 0;
     for (let i = 1; i < spec.times.length; i++) if (Math.abs(at(i) - px) < Math.abs(at(best) - px)) best = i;
-    select(best);
+    return best;
   };
+  const point = (event) => select(nearest(event));
   svg.addEventListener("pointerdown", point);
   svg.addEventListener("pointermove", point);
+  if (spec.onRange) {
+    // nur mit der Maus: am Handy braucht es die Geste zum Scrollen und fuer die Werte
+    let start = null;
+    const drag = vNode("rect", { class: "drag", y: 0, height: top, visibility: "hidden" });
+    svg.insertBefore(drag, cursor);
+    const stop = () => { start = null; drag.setAttribute("visibility", "hidden"); };
+    svg.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      start = nearest(event);
+      svg.setPointerCapture(event.pointerId);
+    });
+    svg.addEventListener("pointermove", (event) => {
+      if (start === null) return;
+      const a = at(start), b = at(nearest(event));
+      drag.setAttribute("x", Math.min(a, b));
+      drag.setAttribute("width", Math.abs(b - a));
+      drag.setAttribute("visibility", "visible");
+    });
+    svg.addEventListener("pointercancel", stop);
+    svg.addEventListener("pointerup", (event) => {
+      if (start === null) return;
+      const a = Math.min(start, nearest(event)), b = Math.max(start, nearest(event));
+      const wide = at(b) - at(a) > 8; // sonst war es ein Klick
+      stop();
+      if (wide) spec.onRange(a, b);
+    });
+  }
   svg.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") select(null); });
   svg.addEventListener("blur", () => select(null));
   svg.addEventListener("keydown", (event) => {
@@ -217,6 +245,17 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
         svg.append(vNode("rect", { class: `seg ${part.cls}`, x: left + gap / 2, width: Math.max(1, width - gap),
           y: bottom, height: Math.max(0.5, size - 1) }));
       }
+    }
+    return;
+  }
+  if (series.kind === "band") {
+    // gleiche Vorgabe = eine Flaeche, sonst entstehen Streifen
+    const same = (i, j) => series.values[i] === series.values[j] && series.low[i] === series.low[j];
+    for (let i = 0, j = 0; i < spec.times.length - 1; i = j) {
+      for (j = i + 1; j < spec.times.length - 1 && same(i, j); j++);
+      if (series.values[i] === null) continue;
+      svg.append(vNode("rect", { class: "target", x: x(spec.times[i]), width: x(spec.times[j]) - x(spec.times[i]),
+        y: y(series.values[i]), height: Math.max(2, y(series.low[i]) - y(series.values[i])) }));
     }
     return;
   }

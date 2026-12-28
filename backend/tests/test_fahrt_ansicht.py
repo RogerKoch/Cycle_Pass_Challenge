@@ -1,0 +1,93 @@
+from datetime import date, timedelta
+
+import pytest
+
+from backend.engine.ride_streams import condense
+from backend.extensions import db
+from backend.integrations.intervals_icu import IcuError, parse_streams
+from backend.models.intervals import IcuActivity
+from backend.models.user_profile import UserProfile
+
+TODAY = date.today()
+
+
+class StreamClient:
+    def __init__(self, error=None, streams=None):
+        self.error = error
+        self.calls = 0
+        self.streams = streams if streams is not None else {
+            "time": [0, 1], "watts": [100, 200], "lat": [46.5, 46.6], "lng": [8.0, 8.1], "altitude": [500, 510],
+        }
+
+    def fetch_streams(self, icu_id):
+        self.calls += 1
+        if self.error:
+            raise IcuError(self.error)
+        return self.streams
+
+
+@pytest.fixture()
+def profile(app):
+    row = UserProfile(age=49, height_cm=173, program_start_date=TODAY - timedelta(days=30))
+    db.session.add(row)
+    db.session.commit()
+
+
+def _ride(app, fake, **kwargs):
+    app.config["INTERVALS_ICU_CLIENT"] = fake
+    values = {"icu_id": "i1", "day": TODAY, "type": "Ride", "name": "Pass", "moving_seconds": 3600}
+    db.session.add(IcuActivity(**{**values, **kwargs}))
+    db.session.commit()
+
+
+def test_condense_averages_values_and_keeps_the_first_time_and_position():
+    result = condense({"time": [0, 1, 2, 3], "watts": [100, 200, None, 300], "lat": [None, 1.0, 2.0, 3.0],
+                       "heartrate": [None] * 4}, max_points=2)
+    assert result == {"time": [0, 2], "watts": [150.0, 300.0], "lat": [1.0, 2.0]}
+
+
+def test_parse_streams_splits_latlng_and_skips_unknown_types():
+    body = [{"type": "time", "data": [0]}, {"type": "latlng", "data": [46.5], "data2": [8.0]},
+            {"type": "watts", "data": [None]}, {"type": "temp", "data": [3]}]
+    assert parse_streams(body) == {"time": [0], "lat": [46.5], "lng": [8.0], "watts": [None]}
+
+
+def test_parse_streams_rejects_an_unexpected_body():
+    with pytest.raises(IcuError):
+        parse_streams({"error": "x"})
+
+
+def test_second_visit_uses_the_stored_streams(app, client, profile):
+    fake = StreamClient()
+    _ride(app, fake)
+    first = client.get("/api/velo/ride/i1").get_json()
+    second = client.get("/api/velo/ride/i1").get_json()
+    assert fake.calls == 1 and first["streams"] == second["streams"] and first["streams"]["lat"] == [46.5, 46.6]
+    client.post("/api/velo/ride/i1/reload")
+    assert fake.calls == 2
+
+
+def test_indoor_ride_has_no_route(app, client, profile):
+    _ride(app, StreamClient(), type="VirtualRide", elevation_gain=900)
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert set(data["streams"]) == {"time", "watts"} and data["ride"]["elevation_gain"] is None
+
+
+@pytest.mark.parametrize("fake", [StreamClient(error="HTTP 500"), StreamClient(streams={}), None])
+def test_missing_streams_are_explained_and_not_stored(app, client, profile, fake):
+    _ride(app, fake)
+    app.config["INTERVALS_ICU_API_KEY"] = None
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert data["streams"] == {} and data["reason"] and data["ride"]["name"] == "Pass"
+
+
+@pytest.mark.parametrize("kwargs", [{"ignored": True}, {"type": "Run"}, {"icu_id": "other"}])
+def test_hidden_unknown_and_non_cycling_activities_are_not_found(app, client, profile, kwargs):
+    _ride(app, StreamClient(), **kwargs)
+    assert client.get("/api/velo/ride/i1").status_code == 404
+
+
+def test_calendar_rides_carry_their_id(app, client, profile):
+    _ride(app, StreamClient())
+    days = client.get(f"/api/velo/month/{TODAY:%Y-%m}").get_json()["days"]
+    assert [r["id"] for d in days for r in d["rides"]] == ["i1"]

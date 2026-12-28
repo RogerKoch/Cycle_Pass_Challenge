@@ -35,6 +35,7 @@ DASHBOARD_FIELDS = (
     "trainer", "decoupling", "power_hr_z2", "power_hr_z2_mins", "elevation_gain", "zone_secs", "hr_zone_secs",
 )
 ZONES = 7
+STREAM_TYPES = ("time", "watts", "heartrate", "cadence", "altitude", "latlng")
 CURVE_SECONDS = (5, 15, 60, 300, 1200, 3600, 7200)  # Dauern der Leistungskurve
 ACTIVITY_COLUMNS = (
     "day", "type", "name", "moving_seconds", "joules", "calories", "training_load",
@@ -143,6 +144,23 @@ def parse_power_curves(body: object) -> dict[str, dict[int, float]]:
             continue
         pairs = {_number(s): _number(v) for s, v in zip(secs, values)}
         result[str(curve.get("id"))] = {s: pairs[s] for s in CURVE_SECONDS if pairs.get(s)}
+    return result
+
+
+def parse_streams(body: object) -> dict[str, list]:
+    """Antwort von `streams`: je Messgroesse eine Liste; `latlng` wird zu `lat` und `lng`."""
+    if not isinstance(body, list):
+        raise IcuError("unerwartete Antwort von intervals.icu")
+    result = {}
+    for stream in body:
+        if not isinstance(stream, dict) or not isinstance(stream.get("data"), list):
+            continue
+        kind = stream.get("type")
+        if kind == "latlng" and isinstance(stream.get("data2"), list):
+            result["lat"] = [_number(v) for v in stream["data"]]
+            result["lng"] = [_number(v) for v in stream["data2"]]
+        elif kind in STREAM_TYPES and kind != "latlng":
+            result[kind] = [_number(v) for v in stream["data"]]
     return result
 
 
@@ -274,6 +292,15 @@ class IcuClient:
         except ValueError as exc:
             raise IcuError("keine gültige JSON-Antwort von intervals.icu") from exc
         return self._parsed(parse_power_curves, body)
+
+    def fetch_streams(self, icu_id: str) -> dict[str, list]:
+        """Sekundenwerte einer Aktivitaet."""
+        response = self._request("GET", f"/activity/{icu_id}/streams.json", params={"types": ",".join(STREAM_TYPES)})
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise IcuError("keine gültige JSON-Antwort von intervals.icu") from exc
+        return parse_streams(body)
 
     def fetch_sport_settings(self) -> list[dict]:
         """Sport-Settings des Athleten (je Sportart FTP, Zonen, ...)."""

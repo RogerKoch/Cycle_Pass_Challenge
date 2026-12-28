@@ -105,3 +105,13 @@ def imported_records(day_from: date, day_to: date) -> dict[date, list[ActivityRe
     for row in rows:
         result.setdefault(row.day, []).append(row.to_record())
     return result
+
+
+class IcuRideDetail(db.Model):
+    """Verdichtete Verlaufsdaten einer Fahrt, beim ersten Oeffnen geholt."""
+
+    __tablename__ = "icu_ride_details"
+
+    icu_id: str = db.Column(db.String(32), primary_key=True)
+    fetched_at: datetime = db.Column(db.DateTime, nullable=False)
+    data: dict = db.Column(db.JSON, nullable=False)

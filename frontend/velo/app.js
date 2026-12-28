@@ -360,6 +360,9 @@ function renderDay(day) {
       list.append(item);
     }
     box.append(list);
+    const link = el("a", "Fahrt ansehen →", "ride-link");
+    link.href = `fahrt.html?id=${encodeURIComponent(ride.id)}`;
+    box.append(link);
   }
   if (!day.rides.length) {
     box.append(el("p", { skipped: "Keine Fahrt: ausgelassen.", done: "Als erledigt gemeldet, ohne Aufzeichnung.",
