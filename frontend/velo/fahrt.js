@@ -254,7 +254,7 @@ function renderBlocks() {
     ["Puls", (b) => b.hr !== null && num(b.hr)],
   ].filter(([, value]) => rows.some(value));
   const table = makeTable(["Block", ...columns.map(([name]) => name)], rows.map((b, i) =>
-    [`${i + 1} · ${num((b.to - b.from) / 60)} min`,
+    [`${i + 1} · ${b.to - b.from < 120 ? `${b.to - b.from} s` : `${num((b.to - b.from) / 60)} min`}`,
       ...columns.map(([, value]) => value(b) || "–")]));
   table.className = "blocks";
   $("blocks").replaceChildren(table);

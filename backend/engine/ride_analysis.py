@@ -3,6 +3,7 @@
 MIN_BLOCK_SECONDS = 30  # kuerzere Bloecke sind Schnipsel der Erkennung
 MATCH = 0.8  # so viel muessen sich Block und Planabschnitt gegenseitig decken
 MIN_MINUTES = 10  # weniger Punkte sagen nichts
+MIN_WATTS = 50  # Minutenschnitt darunter ist Rollen oder Stillstand
 
 
 def blocks(intervals: list[dict], segments: list[dict]) -> list[dict]:
@@ -30,23 +31,24 @@ def blocks(intervals: list[dict], segments: list[dict]) -> list[dict]:
 
 
 def minute_points(streams: dict) -> list[list[int]]:
-    """Ein Punkt je Minute: [Watt, Puls, Haelfte 1|2]. Minuten ohne Tritt oder Puls fehlen."""
+    """Ein Punkt je Minute: [Watt, Puls, Haelfte 1|2].
+
+    Watt ist der Schnitt samt Rollen, damit er nicht von der Verdichtung (Fahrtlaenge) abhaengt. Die Haelften
+    teilen die gezeigten Punkte, Pausen verschieben die Grenze also nicht.
+    """
     times = streams.get("time") or []
     watts, hr = streams.get("watts"), streams.get("heartrate")
     if not times or not watts or not hr:
         return []
     minutes: dict[int, list[tuple[float, float]]] = {}
     for t, w, h in zip(times, watts, hr):
-        if w and h:
+        if w is not None and h:
             minutes.setdefault(int(t // 60), []).append((w, h))
-    if len(minutes) < MIN_MINUTES:
-        return []
-    half = times[-1] / 2
-    return [
-        [
-            round(sum(w for w, _ in values) / len(values)),
-            round(sum(h for _, h in values) / len(values)),
-            1 if minute * 60 < half else 2,
-        ]
-        for minute, values in sorted(minutes.items())
+    points = [
+        [round(sum(w for w, _ in values) / len(values)), round(sum(h for _, h in values) / len(values))]
+        for _, values in sorted(minutes.items())
     ]
+    points = [point for point in points if point[0] >= MIN_WATTS]
+    if len(points) < MIN_MINUTES:
+        return []
+    return [[*point, 1 if i < len(points) / 2 else 2] for i, point in enumerate(points)]

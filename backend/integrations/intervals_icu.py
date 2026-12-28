@@ -180,10 +180,11 @@ def parse_zone_limits(body: object) -> dict[str, list[int]]:
 
 def parse_intervals(body: object) -> list[dict]:
     """Erkannte Intervalle einer Aktivitaet, Zeiten in Sekunden ab Start."""
-    if not isinstance(body, dict):
+    rows = (body.get("icu_intervals") or []) if isinstance(body, dict) else None
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise IcuError("unerwartete Antwort von intervals.icu")
     result = []
-    for row in body.get("icu_intervals") or []:
+    for row in rows:
         start, end = _number(row.get("start_time")), _number(row.get("end_time"))
         if start is None or end is None:
             continue

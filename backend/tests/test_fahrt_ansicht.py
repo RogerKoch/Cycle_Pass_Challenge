@@ -6,6 +6,7 @@ from backend.engine.ride_analysis import blocks, minute_points
 from backend.engine.ride_streams import condense
 from backend.extensions import db
 from backend.integrations.intervals_icu import IcuError, parse_intervals, parse_streams, parse_zone_limits
+from backend.services import ride_detail
 from backend.models.intervals import IcuActivity, IcuRideDetail
 from backend.models.user_profile import UserProfile
 
@@ -185,3 +186,45 @@ def test_ride_page_data_contains_the_blocks(app, client, profile):
     _ride(app, StreamClient())
     data = client.get("/api/velo/ride/i1").get_json()
     assert [b["watts"] for b in data["blocks"]] == [120, 210] and data["points"] == []
+
+
+def test_coasting_counts_towards_the_minute_average():
+    times = list(range(0, 1200, 20))
+    streams = {"time": times, "watts": [240 if t % 60 == 0 else 0 for t in times], "heartrate": [130] * len(times)}
+    assert {p[0] for p in minute_points(streams)} == {80}
+
+
+def test_halves_ignore_pauses():
+    times = [*range(0, 600, 60), *range(4200, 4800, 60)]
+    streams = {"time": times, "watts": [200] * 20, "heartrate": [130] * 20}
+    assert [p[2] for p in minute_points(streams)] == [1] * 10 + [2] * 10
+
+
+@pytest.mark.parametrize("body", [[], {"icu_intervals": 5}, {"icu_intervals": [None]}])
+def test_parse_intervals_rejects_an_unexpected_body(body):
+    with pytest.raises(IcuError):
+        parse_intervals(body)
+
+
+class NoIntervals(StreamClient):
+    def fetch_intervals(self, icu_id):
+        raise IcuError("kaputt")
+
+
+def test_intervals_are_fetched_later_and_kept_when_reload_fails(app, client, profile, monkeypatch):
+    _ride(app, StreamClient())
+    monkeypatch.setattr(StreamClient, "fetch_intervals", NoIntervals.fetch_intervals)
+    first = client.get("/api/velo/ride/i1").get_json()
+    assert first["blocks"] == [] and first["streams"]["time"]
+    monkeypatch.undo()
+    assert len(client.get("/api/velo/ride/i1").get_json()["blocks"]) == 2
+    monkeypatch.setattr(StreamClient, "fetch_intervals", NoIntervals.fetch_intervals)
+    assert len(client.post("/api/velo/ride/i1/reload").get_json()["blocks"]) == 2
+
+
+def test_blocks_carry_the_target_of_the_planned_session(app, client, profile, monkeypatch):
+    plan = {"title": "Test", "minutes": 20, "segments": [{"from": 600, "to": 1200, "low": 200, "high": 214}]}
+    monkeypatch.setattr(ride_detail, "_planned", lambda *_: plan)
+    _ride(app, StreamClient())
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert [b["low"] for b in data["blocks"]] == [None, 200]
