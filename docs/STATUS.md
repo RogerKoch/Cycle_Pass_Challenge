@@ -3,7 +3,7 @@ Aktualisiert: 2026-12-27 · Branch: feature/velo-seite
 
 ## Jetzt gerade
 Security-Fix (PR #76) ist gemergt und deployed (Roger, 2026-12-26), Login funktioniert. Auf dem Server sind `certifi 2026.11.20` und `Werkzeug 3.1.9` installiert (Roger, 2026-12-26).
-I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Velo-Dashboard (I2): PR 1 Datenschicht (#77) gemergt, PR 2 Seite `/velo/` offen; beides nicht deployed. Nach dem Deploy auf Prod: `backup-db`, dann auf der Velo-Seite «Historie laden». Etappe 2 (Fahrt-Ansicht) erst nach neuem Mockup.
+I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Velo-Dashboard (I2): Datenschicht (#77) und Seite `/velo/` (#79) gemergt, noch nicht deployed. Nach dem Deploy auf Prod: `backup-db`, dann auf der Velo-Seite «Historie laden». Nächstes: Charts neu nach `docs/specs/2026-12-28-velo-charts.md` (1a Stil und Schieber, 1b neue Charts), danach Fahrt-Ansicht.
 Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chip-Felder im Desktop-Vollbild nicht (siehe unten).
 
 ## Nächste Schritte

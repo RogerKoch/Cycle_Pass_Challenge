@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Fitness und Form</title>
+<style>
+:root{--bg:#f2f5f9;--card:#fff;--text:#14202e;--muted:#526072;--line:#dfe6ee;--fit:#2a78d6;--fat:#eb6834}
+@media (prefers-color-scheme:dark){:root{--bg:#0e141c;--card:#18212d;--text:#ecf1f7;--muted:#9fadbf;--line:#2a3646;--fit:#3987e5;--fat:#d95926}}
+body{background:var(--bg);color:var(--text);font:14px system-ui,sans-serif;margin:0;padding:12px}
+main{background:var(--card);border-radius:14px;padding:14px;max-width:1100px;margin:auto}
+button{font:inherit;font-size:12px;min-height:32px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit}
+h1{font-size:16px;margin:0}
+.head{display:flex;justify-content:space-between;align-items:center}
+#info{background:var(--bg);border-radius:8px;padding:10px;line-height:1.6;margin-top:8px}
+#body{display:flex;gap:12px;margin-top:8px}
+#plot{flex:1;min-width:0}
+#read{order:2;width:96px;text-align:center}
+#read b{display:block;font-size:22px;margin-bottom:8px}
+svg{display:block;touch-action:pan-y;user-select:none}
+svg text{font-size:12px;fill:var(--muted)}
+.dual{position:relative;height:40px}
+.dual input{position:absolute;inset:0;width:100%;margin:0;appearance:none;background:none;pointer-events:none}
+.dual input::-webkit-slider-thumb{appearance:none;pointer-events:auto;width:14px;height:40px;border-radius:4px;background:var(--muted);cursor:ew-resize}
+.dual input::-moz-range-thumb{pointer-events:auto;width:12px;height:38px;border:0;border-radius:4px;background:var(--muted)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 6px}
+@media (max-width:600px){#body{flex-direction:column}#read{order:0;width:auto;display:grid;grid-template-columns:repeat(3,1fr)}#read span{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+  <div class="head"><h1>Fitness und Form</h1><button id="ibtn" aria-expanded="false" aria-label="Erklärung">ⓘ</button></div>
+  <div id="info" hidden>
+    Fitness: Trainingsbelastung im Schnitt der letzten 42 Tage.<br>
+    Ermüdung: dasselbe über 7 Tage.<br>
+    Form: Fitness minus Ermüdung. Optimal (−30 bis −10) baut auf, Frisch (5 bis 20) passt für Passtage, unter −30 zu viel.<br>
+    Faustregeln, keine gemessenen Grenzen.
+  </div>
+  <div id="body"><div id="read" aria-live="polite"></div><div id="plot"><svg id="svg" role="img" aria-label="Beispielverlauf"></svg></div></div>
+  <div class="chips"><button data-d="42">6 Wochen</button><button data-d="91">3 Monate</button><button data-d="180">6 Monate</button><button data-d="365">12 Monate</button></div>
+  <div class="dual"><svg id="mini" height="40" aria-hidden="true"></svg>
+    <input id="from" type="range" min="0" max="364" value="323" aria-label="Beginn">
+    <input id="to" type="range" min="0" max="364" value="364" aria-label="Ende"></div>
+</main>
+<script>
+const $ = (i) => document.getElementById(i), N = 365, D = [];
+let seed = 7, c = 18, a = 18, i0 = 323, i1 = 364, sel = null, geo;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < N; i++) {
+  const d = new Date(2026, 11, 28 - (N - 1 - i));
+  const load = rnd() < 0.34 ? 0 : (25 + rnd() * 55 + i * 0.03) * (Math.floor(i / 7) % 4 === 3 ? 0.45 : 1) * (d.getDay() === 6 ? 1.6 : 1);
+  const f = c - a;
+  c += (load - c) / 42;
+  a += (load - a) / 7;
+  D.push({ d, c, a, f });
+}
+const ZON = [[20, 99, "Übergang", "#d28e05"], [5, 20, "Frisch", "#338ced"], [-10, 5, "Grauzone", "#878787"],
+  [-30, -10, "Optimal", "#0a9a20"], [-99, -30, "Hohes Risiko", "#dc3c3d"]];
+const zone = (v) => ZON.find((z) => v >= z[0]) || ZON[4];
+const fd = (d, o) => d.toLocaleDateString("de-CH", o || { day: "numeric", month: "short" });
+function draw() {
+  const narrow = matchMedia("(max-width:600px)").matches, p = D[sel ?? i1];
+  $("read").innerHTML = `<span>${fd(p.d)}</span><div>Fitness<b style="color:var(--fit)">${Math.round(p.c)}</b></div>`
+    + `<div>Ermüdung<b style="color:var(--fat)">${Math.round(p.a)}</b></div><div>Form<b>${Math.round(p.f)}</b></div><span>${zone(p.f)[2]}</span>`;
+  const W = $("plot").clientWidth, H1 = narrow ? 150 : 200, H2 = narrow ? 120 : 130, L = 44, R = narrow ? 8 : 84;
+  const pts = D.slice(i0, i1 + 1), n = pts.length, top = H1 + 34, H = top + H2 + 32;
+  const x = (k) => L + 8 + (k / (n - 1)) * (W - L - R - 16);
+  const lo1 = Math.floor(Math.min(...pts.map((q) => Math.min(q.c, q.a))) / 10) * 10;
+  const hi1 = Math.ceil(Math.max(...pts.map((q) => Math.max(q.c, q.a))) / 10) * 10;
+  const step = Math.max(10, Math.ceil((hi1 - lo1) / 40) * 10);
+  const y1 = (v) => 18 + ((hi1 - v) / (hi1 - lo1)) * (H1 - 18);
+  const lo = Math.min(-35, ...pts.map((q) => q.f)), hi = Math.max(25, ...pts.map((q) => q.f));
+  const y2 = (v) => top + ((hi - v) / (hi - lo)) * H2;
+  let s = `<text x="0" y="10">Load pro Tag</text><text x="0" y="${top - 10}">Form</text>`;
+  for (let v = lo1; v <= hi1; v += step) {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y1(v)}" y2="${y1(v)}" stroke="var(--line)"/><text x="${L - 12}" y="${y1(v) + 4}" text-anchor="end">${v}</text>`;
+  }
+  for (const z of ZON) {
+    const u = Math.min(hi, z[1]), d = Math.max(lo, z[0]);
+    if (u <= d) continue;
+    s += `<rect x="${L}" width="${W - L - R}" y="${y2(u)}" height="${y2(d) - y2(u)}" fill="${z[3]}" opacity=".09"/>`;
+    if (!narrow) s += `<text x="${W - R + 10}" y="${(y2(u) + y2(d)) / 2 + 4}">${z[2]}</text>`;
+  }
+  for (const v of [20, 5, -10, -30]) s += `<text x="${L - 12}" y="${y2(v) + 4}" text-anchor="end">${v}</text>`;
+  const path = (k) => pts.map((q, j) => `${x(j)},${y1(q[k])}`).join(" ");
+  s += `<polygon points="${x(0)},${H1} ${path("c")} ${x(n - 1)},${H1}" fill="var(--fit)" opacity=".1"/>`
+    + `<polyline points="${path("a")}" fill="none" stroke="var(--fat)" stroke-width="1.5"/>`
+    + `<polyline points="${path("c")}" fill="none" stroke="var(--fit)" stroke-width="2.5"/>`;
+  for (let j = 1; j < n; j++) {
+    s += `<line x1="${x(j - 1)}" y1="${y2(pts[j - 1].f)}" x2="${x(j)}" y2="${y2(pts[j].f)}" stroke="${zone((pts[j].f + pts[j - 1].f) / 2)[3]}" stroke-width="2"/>`;
+  }
+  const marks = [];
+  pts.forEach((q, j) => {
+    if (n > 70 ? q.d.getDate() === 1 : q.d.getDay() === 1) marks.push([j, fd(q.d, n > 70 ? { month: "short" } : undefined)]);
+  });
+  const every = Math.max(1, Math.ceil(marks.length / Math.floor((W - L - R) / 70)));
+  marks.filter((_, j) => j % every === 0).forEach(([j, t]) => {
+    if (x(j) >= L + 16 && x(j) <= W - R - 16) s += `<text x="${x(j)}" y="${top + H2 + 24}" text-anchor="middle">${t}</text>`;
+  });
+  if (sel !== null) s += `<line x1="${x(sel - i0)}" x2="${x(sel - i0)}" y1="18" y2="${top + H2}" stroke="var(--muted)"/>`;
+  $("svg").setAttribute("width", W);
+  $("svg").setAttribute("height", H);
+  $("svg").innerHTML = s;
+  geo = { W, L, R, n };
+  const mw = $("mini").parentElement.clientWidth, mm = Math.max(...D.map((q) => q.c)), mx = (k) => 7 + (k / (N - 1)) * (mw - 14);
+  $("mini").setAttribute("width", mw);
+  $("mini").innerHTML = `<rect x="${mx(i0)}" width="${mx(i1) - mx(i0)}" height="40" fill="var(--fit)" opacity=".14"/>`
+    + `<polyline points="${D.map((q, k) => `${mx(k)},${38 - (q.c / mm) * 34}`).join(" ")}" fill="none" stroke="var(--fit)"/>`;
+}
+function range(from, to) {
+  i0 = from; i1 = to; sel = null;
+  $("from").value = from; $("to").value = to;
+  draw();
+}
+$("from").oninput = (e) => range(Math.min(+e.target.value, i1 - 13), i1);
+$("to").oninput = (e) => range(i0, Math.max(+e.target.value, i0 + 13));
+document.querySelectorAll("[data-d]").forEach((b) => { b.onclick = () => range(N - +b.dataset.d, N - 1); });
+const move = (e) => {
+  const px = e.clientX - $("svg").getBoundingClientRect().left;
+  const k = Math.round(((px - geo.L - 8) / (geo.W - geo.L - geo.R - 16)) * (geo.n - 1));
+  sel = i0 + Math.max(0, Math.min(geo.n - 1, k));
+  draw();
+};
+$("svg").addEventListener("pointerdown", move);
+$("svg").addEventListener("pointermove", move);
+$("ibtn").onclick = () => {
+  $("info").hidden = !$("info").hidden;
+  $("ibtn").setAttribute("aria-expanded", String(!$("info").hidden));
+};
+addEventListener("resize", draw);
+draw();
+</script>
+</body>
+</html>
