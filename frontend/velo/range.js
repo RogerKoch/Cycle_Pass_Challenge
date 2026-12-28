@@ -4,7 +4,7 @@
 
 const R_DAYS = 365;    // Index 365 = heute
 const R_MIN_SPAN = 14; // kleinster Ausschnitt in Tagen
-const R_START = 42;    // Start: 6 Wochen
+const R_START = 42;    // Start ohne (genug) Programm: 6 Wochen
 
 function rIso(index) {
   const d = new Date(`${localToday()}T12:00:00`);
@@ -19,6 +19,7 @@ function rangeControl(onChange) {
   let from = R_DAYS - R_START + 1, to = R_DAYS;
   let curve = [];
   let programStart = null;
+  let initial = true; // beim ersten Laden gilt «Programm»
 
   const index = (iso) => R_DAYS - Math.round((chartTime(localToday()) - chartTime(iso)) / DAY_MS);
   const chipFrom = (chip) => {
@@ -70,6 +71,9 @@ function rangeControl(onChange) {
     setData(points, program) {
       curve = points;
       programStart = program;
+      const start = chipFrom(chips.find((chip) => !chip.dataset.days));
+      if (initial && start !== null && start <= R_DAYS - R_MIN_SPAN + 1) from = start;
+      initial = false;
       update();
     },
   };

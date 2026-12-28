@@ -21,16 +21,31 @@
     </header>
     <p class="msg" id="page-msg" role="status"></p>
 
+    <section class="wide" aria-labelledby="month-title">
+      <div class="month-head">
+        <button type="button" id="prev-month" class="icon-btn" aria-label="Vorheriger Monat">‹</button>
+        <h2 id="month-title"></h2>
+        <button type="button" id="next-month" class="icon-btn" aria-label="Nächster Monat">›</button>
+      </div>
+      <div class="velo-cal" id="calendar"></div>
+      <div class="legend">
+        <span><i class="indoor"></i>drinnen</span><span><i class="outdoor"></i>draussen</span><span><i class="done"></i>erledigt</span>
+        <span><i class="skipped"></i>ausgelassen</span><span><i class="planned"></i>geplant</span>
+      </div>
+      <p class="hint">Zahl = Trainingsbelastung (Load) · Tag antippen für Details</p>
+      <div id="day-detail" aria-live="polite"></div>
+    </section>
+
     <dl class="tiles" id="tiles"></dl>
     <p class="hint" id="tiles-hint"></p>
 
     <section class="range-box" aria-label="Zeitraum der Verläufe">
       <div class="range-chips" id="range-chips" role="group" aria-label="Zeitraum wählen">
-        <button type="button" data-days="42" disabled>6 Wochen</button>
-        <button type="button" data-days="91" disabled>3 Monate</button>
-        <button type="button" data-days="182" disabled>6 Monate</button>
         <button type="button" data-program disabled>Programm</button>
-        <button type="button" data-days="365" disabled>12 Monate</button>
+        <button type="button" data-days="42" aria-label="6 Wochen" disabled>6 Wo</button>
+        <button type="button" data-days="91" aria-label="3 Monate" disabled>3 Mt</button>
+        <button type="button" data-days="182" aria-label="6 Monate" disabled>6 Mt</button>
+        <button type="button" data-days="365" aria-label="12 Monate" disabled>12 Mt</button>
       </div>
       <div class="range-slider">
         <svg class="vchart-mini" id="range-mini" height="40" aria-hidden="true"></svg>
@@ -56,21 +71,6 @@
       </section>
 
     <div class="velo-grid">
-      <section aria-labelledby="month-title">
-        <div class="month-head">
-          <button type="button" id="prev-month" class="icon-btn" aria-label="Vorheriger Monat">‹</button>
-          <h2 id="month-title"></h2>
-          <button type="button" id="next-month" class="icon-btn" aria-label="Nächster Monat">›</button>
-        </div>
-        <div class="velo-cal" id="calendar"></div>
-        <div class="legend">
-          <span><i class="indoor"></i>drinnen</span><span><i class="outdoor"></i>draussen</span><span><i class="done"></i>erledigt</span>
-          <span><i class="skipped"></i>ausgelassen</span><span><i class="planned"></i>geplant</span>
-        </div>
-        <p class="hint">Zahl = Trainingsbelastung (Load) · Tag antippen für Details</p>
-        <div id="day-detail" aria-live="polite"></div>
-      </section>
-
       <section>
         <div class="vhead">
           <h2 id="weeks-title">Stunden pro Woche</h2>

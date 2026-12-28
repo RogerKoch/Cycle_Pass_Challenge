@@ -32,10 +32,12 @@ Die Verläufe auf `/velo/` lesbar und verständlich machen (1a) und um Charts er
 
 **Zeitraum-Schieber** (Variante A: Ausschnitt auf Mini-Kurve)
 - Ein Schieber oben, wirkt auf alle Verläufe; nicht auf Kalender und Kacheln.
-- Knöpfe: 6 Wochen, 3 Monate, 6 Monate, Programm, 12 Monate. Start: 6 Wochen. Ersetzt die Umschaltung Programm / 12 Monate.
+- Knöpfe in einer Zeile: Programm, 6 Wo, 3 Mt, 6 Mt, 12 Mt. Start: Programm (ohne 2 Wochen Programm: 6 Wochen). Ersetzt die Umschaltung Programm / 12 Monate.
 - Kleinster Ausschnitt 2 Wochen. «Programm» nur ab Programmstart.
 
 **Formwarnung in der Kachel:** Form < −30 (absolut) statt −30 % der Fitness.
+
+**Seitenaufbau:** Monatsübersicht zuoberst über die ganze Breite, dann Kacheln, Zeitraum, Fitness und Form, übrige Charts als gleich grosse Karten.
 
 ## Muss 1b
 
