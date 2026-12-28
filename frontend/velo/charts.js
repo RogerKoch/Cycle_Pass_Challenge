@@ -61,9 +61,10 @@ function vChart(container, spec) {
     });
     container._observer.observe(container);
     // Tipp ausserhalb blendet die Werte wieder aus (am Handy gibt es kein "Maus weg")
+    // Capture: erst loeschen die anderen Charts ihre Auswahl, dann setzt der getroffene die neue
     document.addEventListener("pointerdown", (event) => {
       if (!container.contains(event.target)) container._select?.(null);
-    });
+    }, true);
   }
   vDraw(container);
 }

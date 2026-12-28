@@ -13,6 +13,7 @@ from backend.models.user_profile import UserProfile
 from backend.services.velo_dashboard import _plan
 
 GPS_KEYS = ("lat", "lng", "altitude")
+NO_STREAMS = "Keine Verlaufsdaten: intervals.icu liefert für diese Fahrt nichts (z. B. Import über Strava)."
 
 
 def _planned(profile: UserProfile, row: IcuActivity) -> dict | None:
@@ -35,7 +36,7 @@ def _load_streams(client: IcuClient | None, icu_id: str, indoor: bool, reload: b
     """Verlaufsdaten aus der DB, sonst von intervals.icu; (Daten, Grund falls leer)."""
     cached = db.session.get(IcuRideDetail, icu_id)
     if cached is not None and not reload:
-        return cached.data, None
+        return cached.data, None if cached.data else NO_STREAMS
     if client is None:
         return (cached.data if cached else {}), "Braucht die Verbindung zu intervals.icu."
     try:
@@ -45,14 +46,16 @@ def _load_streams(client: IcuClient | None, icu_id: str, indoor: bool, reload: b
     if indoor:  # auf der Rolle ist die Strecke virtuell
         streams = {k: v for k, v in streams.items() if k not in GPS_KEYS}
     if not streams.get("time"):
-        return {}, "Keine Verlaufsdaten: intervals.icu liefert für diese Fahrt nichts (z. B. Import über Strava)."
+        if cached is not None and cached.data:  # beim Neuladen nichts verlieren
+            return cached.data, NO_STREAMS
+        streams = {}  # auch "nichts" merken, sonst fragt jedes Oeffnen erneut
     if cached is None:
         cached = IcuRideDetail(icu_id=icu_id)
         db.session.add(cached)
     cached.data = streams
     cached.fetched_at = datetime.now(timezone.utc)
     db.session.commit()
-    return streams, None
+    return streams, None if streams else NO_STREAMS
 
 
 def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, reload: bool = False) -> dict | None:

@@ -78,7 +78,10 @@ function renderRoute() {
     map.fitBounds(track.getBounds(), { padding: [16, 16] });
   }
   $("profile").hidden = !streams.altitude;
-  if (!streams.altitude) return;
+  if (!streams.altitude) {
+    setMsg("route-hint", route.length ? "Keine Höhendaten zu dieser Fahrt." : "Keine GPS- und Höhendaten zu dieser Fahrt.");
+    return;
+  }
   vChart($("profile"), {
     label: "Höhenprofil; mit Pfeiltasten entlang der Strecke",
     times: streams.time,
@@ -131,14 +134,14 @@ function renderTiles() {
   const whole = !streams.time || (from === 0 && to === streams.time.length - 1);
   const part = (key) => mean(streams[key]?.slice(from, to + 1));
   const values = whole ? [
-    ["Dauer", ride.minutes, (v) => clock(v * 60)],
+    ["Fahrzeit", ride.minutes, (v) => clock(v * 60)],
     ["Load", ride.load, num],
     ["Leistung Ø", ride.avg_watts, (v) => `${num(v)} W`],
     ["Gewichtet", ride.weighted_watts, (v) => `${num(v)} W`],
     ["Puls Ø", ride.avg_hr, (v) => `${num(v)} bpm`],
     ["Höhenmeter", ride.elevation_gain, (v) => `${num(v)} m`],
   ] : [
-    ["Dauer (Ausschnitt)", streams.time[to] - streams.time[from], clock],
+    ["Zeitspanne (mit Pausen)", streams.time[to] - streams.time[from], clock],
     ["Leistung Ø", part("watts"), (v) => `${num(v)} W`],
     ["Puls Ø", part("heartrate"), (v) => `${num(v)} bpm`],
     ["Trittfrequenz Ø", part("cadence"), (v) => `${num(v)} U/min`],
@@ -153,7 +156,7 @@ function renderTiles() {
 function drawMini() {
   const s = detail.streams, mini = $("range-mini");
   const W = mini.parentElement.clientWidth || 300, H = 40, last = s.time.length - 1;
-  const x = (i) => 7 + (i / last) * (W - 14); // 7 = halbe Griffbreite
+  const x = (i) => 7 + (i / Math.max(1, last)) * (W - 14); // 7 = halbe Griffbreite
   mini.setAttribute("width", W);
   mini.replaceChildren(vNode("rect", { class: "window", x: x(from), width: x(to) - x(from), y: 0, height: H }));
   const values = s.watts || s.heartrate || s.altitude;
@@ -186,7 +189,7 @@ function setRange(a, b) {
 
 function renderZones() {
   const seconds = detail.ride[zoneSource];
-  $("zones-card").hidden = !detail.ride.zone_secs && !detail.ride.hr_zone_secs;
+  $("zones-card").hidden = false; // ohne Zonen steht der Grund in der Karte
   const max = Math.max(1, ...(seconds || []));
   $("zones").replaceChildren(...(seconds || []).map((value, i) => {
     const row = el("div", undefined, "zone-row");

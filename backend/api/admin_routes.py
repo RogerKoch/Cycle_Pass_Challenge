@@ -15,7 +15,7 @@ from backend.models.exercise_swaps import ExerciseSwap
 from backend.models.food import FoodLogEntry
 from backend.models.ftp_tests import FtpTest
 from backend.models.intake import IntakeDay
-from backend.models.intervals import IcuActivity, IcuWellness, IntegrationState
+from backend.models.intervals import IcuActivity, IcuRideDetail, IcuWellness, IntegrationState
 from backend.models.plan_adjustments import PlanAdjustment, ReviewDecision
 from backend.models.set_logs import SetLog
 from backend.models.strength_benchmarks import StrengthBenchmark
@@ -32,7 +32,7 @@ RESET_CONFIRMATION = "ZURÜCKSETZEN"
 # Reihenfolge beachtet die Fremdschluessel; `foods` und Mahlzeit-Vorlagen sind zwischen Instanzen geteilt
 # (Schema `shared`) und bleiben bewusst erhalten
 _RESET_ORDER = (
-    FoodLogEntry, IntakeDay, IcuWellness, IcuActivity, IntegrationState,
+    FoodLogEntry, IntakeDay, IcuWellness, IcuRideDetail, IcuActivity, IntegrationState,
     Checkin, BaselineMeasurement, WellbeingSignal, FtpTest, StrengthBenchmark, ExerciseSwap, SetLog, Event,
     DayComment, PlanAdjustment, ReviewDecision, TrainingDay, UserProfile,
 )

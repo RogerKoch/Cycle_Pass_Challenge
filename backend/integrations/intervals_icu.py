@@ -20,7 +20,7 @@ from backend.extensions import db
 from backend.integrations.numbers import finite_number as _number
 from backend.models.checkins import Checkin
 from backend.models.ftp_tests import FtpTest
-from backend.models.intervals import IcuActivity, IcuWellness, IntegrationState
+from backend.models.intervals import IcuActivity, IcuRideDetail, IcuWellness, IntegrationState
 
 logger = logging.getLogger(__name__)
 
@@ -381,8 +381,14 @@ def _upsert_activities(records: list[ActivityRecord], oldest: date, newest: date
         result.activities += 1
     for icu_id, row in existing.items():
         if icu_id not in seen:
-            db.session.delete(row)
+            _delete_activity(row)
             result.activities_removed += 1
+
+
+def _delete_activity(row: IcuActivity) -> None:
+    """Entfernt eine Aktivitaet samt Verlaufsdaten (GPS, Puls, Watt)."""
+    IcuRideDetail.query.filter_by(icu_id=row.icu_id).delete()
+    db.session.delete(row)
 
 
 def _auto_checkin(row: IcuWellness, linked_ids: set[int], result: SyncResult, fresh: bool) -> None:
@@ -502,7 +508,7 @@ def _backfill_activities(records: list[ActivityRecord], oldest: date, newest: da
     ).all()
     for row in own:
         if row.icu_id not in seen:
-            db.session.delete(row)
+            _delete_activity(row)
             result.activities_removed += 1
 
 

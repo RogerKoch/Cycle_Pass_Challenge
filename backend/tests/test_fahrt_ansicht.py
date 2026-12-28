@@ -5,7 +5,7 @@ import pytest
 from backend.engine.ride_streams import condense
 from backend.extensions import db
 from backend.integrations.intervals_icu import IcuError, parse_streams
-from backend.models.intervals import IcuActivity
+from backend.models.intervals import IcuActivity, IcuRideDetail
 from backend.models.user_profile import UserProfile
 
 TODAY = date.today()
@@ -73,7 +73,7 @@ def test_indoor_ride_has_no_route(app, client, profile):
     assert set(data["streams"]) == {"time", "watts"} and data["ride"]["elevation_gain"] is None
 
 
-@pytest.mark.parametrize("fake", [StreamClient(error="HTTP 500"), StreamClient(streams={}), None])
+@pytest.mark.parametrize("fake", [StreamClient(error="HTTP 500"), None])
 def test_missing_streams_are_explained_and_not_stored(app, client, profile, fake):
     _ride(app, fake)
     app.config["INTERVALS_ICU_API_KEY"] = None
@@ -91,3 +91,27 @@ def test_calendar_rides_carry_their_id(app, client, profile):
     _ride(app, StreamClient())
     days = client.get(f"/api/velo/month/{TODAY:%Y-%m}").get_json()["days"]
     assert [r["id"] for d in days for r in d["rides"]] == ["i1"]
+
+
+def test_empty_answer_is_remembered(app, client, profile):
+    fake = StreamClient(streams={})
+    _ride(app, fake)
+    client.get("/api/velo/ride/i1")
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert fake.calls == 1 and data["streams"] == {} and data["reason"]
+
+
+def test_reload_without_data_keeps_the_stored_streams(app, client, profile):
+    fake = StreamClient()
+    _ride(app, fake)
+    client.get("/api/velo/ride/i1")
+    fake.streams = {}
+    data = client.post("/api/velo/ride/i1/reload").get_json()
+    assert data["streams"]["time"] == [0, 1] and data["reason"]
+
+
+def test_reset_deletes_the_stored_streams(app, client, profile):
+    _ride(app, StreamClient())
+    client.get("/api/velo/ride/i1")
+    assert client.post("/api/admin/reset", json={"confirm": "ZURÜCKSETZEN"}).status_code == 200
+    assert IcuRideDetail.query.count() == 0
