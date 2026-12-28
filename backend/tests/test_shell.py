@@ -126,7 +126,7 @@ def test_app_manifest_starts_at_today(client):
 
 def test_page_styles_use_color_tokens_instead_of_raw_values():
     raw = re.compile(r"#[0-9a-f]{3,8}\b|rgba?\(", re.IGNORECASE)
-    styles = [p for p in FRONTEND.rglob("*.css") if p != FRONTEND / "shared" / "shared.css"]
+    styles = [p for p in FRONTEND.rglob("*.css") if p != FRONTEND / "shared" / "shared.css" and "vendor" not in p.parts]
     assert [p.name for p in styles if raw.search(p.read_text(encoding="utf-8"))] == []
 
 

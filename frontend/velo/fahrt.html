@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e141c" media="(prefers-color-scheme: dark)">
+  <title>Fahrt</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icon.svg">
+  <link rel="stylesheet" href="../shared/shared.css">
+  <link rel="stylesheet" href="../shared/forms.css">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-nav="velo">
+  <script src="../shared/nav.js" defer></script>
+  <main>
+    <header class="page-head">
+      <p><a href="./">‹ Velo</a></p>
+      <h1 id="title">Fahrt</h1>
+      <p class="hint" id="subtitle"></p>
+    </header>
+    <p class="msg" id="page-msg" role="status"></p>
+
+    <dl class="tiles ride-tiles" id="tiles"></dl>
+
+    <section id="route-card" hidden aria-labelledby="route-title">
+      <h2 id="route-title">Strecke</h2>
+      <div id="map"></div>
+      <p class="hint" id="position" aria-live="polite"></p>
+      <div class="vchart" id="profile"></div>
+      <p class="hint" id="route-hint"></p>
+    </section>
+
+    <section id="course-card" hidden aria-labelledby="course-title">
+      <div class="vhead">
+        <h2 id="course-title">Verlauf</h2>
+        <button type="button" id="whole">Ganze Fahrt</button>
+      </div>
+      <div class="range-slider">
+        <svg class="vchart-mini" id="range-mini" height="40" aria-hidden="true"></svg>
+        <input type="range" id="range-from" step="1" aria-label="Beginn des Ausschnitts">
+        <input type="range" id="range-to" step="1" aria-label="Ende des Ausschnitts">
+      </div>
+      <p class="hint" id="range-text"></p>
+      <div class="vchart" id="course"></div>
+      <p class="hint" id="course-hint"></p>
+    </section>
+
+    <section id="zones-card" hidden aria-labelledby="zones-title">
+      <h2 id="zones-title">Zeit in Zonen</h2>
+      <div class="seg-switch" id="zone-source" role="group" aria-label="Zonen nach">
+        <button type="button" data-source="hr_zone_secs" aria-pressed="true">Puls</button>
+        <button type="button" data-source="zone_secs" aria-pressed="false">Leistung</button>
+      </div>
+      <div id="zones"></div>
+      <p class="hint" id="zones-hint"></p>
+    </section>
+
+    <p><button type="button" id="reload" hidden>Verlaufsdaten neu laden</button></p>
+  </main>
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/chart.js"></script>
+  <script src="charts.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="fahrt.js"></script>
+</body>
+</html>

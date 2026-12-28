@@ -7,7 +7,8 @@ const STATES = {
 };
 
 let overviewData = null;
-let zoneSource = "power";
+let zoneSource = "hr";
+let zoneChosen = false; // bis zum ersten Antippen: ohne Puls im Zeitraum die Leistung zeigen
 // am Handy drei Gruppen, mit mehr Platz alle sieben Zonen
 const wide = matchMedia("(min-width: 700px)");
 const ZONE_GROUPS = [
@@ -181,7 +182,13 @@ function renderElevation() {
 }
 
 function renderZones() {
-  const points = visible("zones", overviewData.zones, 7).map((w) => ({ date: w.date, hours: w[zoneSource] }));
+  const weeks = visible("zones", overviewData.zones, 7);
+  const has = (source) => weeks.some((w) => w[source].some((h) => h > 0));
+  if (!zoneChosen) zoneSource = !has("hr") && has("power") ? "power" : "hr";
+  for (const button of document.querySelectorAll("#zone-source button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.source === zoneSource));
+  }
+  const points = weeks.map((w) => ({ date: w.date, hours: w[zoneSource] }));
   const sum = (list) => list.reduce((a, b) => a + b, 0);
   const total = sum(points.map((w) => sum(w.hours)));
   const easy = sum(points.map((w) => w.hours[0] + w.hours[1]));
@@ -360,6 +367,9 @@ function renderDay(day) {
       list.append(item);
     }
     box.append(list);
+    const link = el("a", "Fahrt ansehen →", "ride-link");
+    link.href = `fahrt.html?id=${encodeURIComponent(ride.id)}`;
+    box.append(link);
   }
   if (!day.rides.length) {
     box.append(el("p", { skipped: "Keine Fahrt: ausgelassen.", done: "Als erledigt gemeldet, ohne Aufzeichnung.",
@@ -407,9 +417,7 @@ async function syncIfStale() {
 for (const button of document.querySelectorAll("#zone-source button")) {
   button.addEventListener("click", () => {
     zoneSource = button.dataset.source;
-    for (const other of document.querySelectorAll("#zone-source button")) {
-      other.setAttribute("aria-pressed", String(other === button));
-    }
+    zoneChosen = true;
     if (overviewData) renderZones();
   });
 }

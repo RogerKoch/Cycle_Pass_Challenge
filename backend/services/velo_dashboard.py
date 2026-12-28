@@ -232,7 +232,8 @@ def overview(profile: UserProfile, today: date) -> dict:
 def _ride_details(ride: ActivityRecord) -> dict:
     """Kennzahlen einer Fahrt fuer die Tagesdetails."""
     return {
-        "name": ride.name,
+        "id": ride.icu_id,
+        "name": metrics.display_name(ride.name),
         "indoor": metrics.is_indoor(ride),
         "minutes": ride.moving_seconds / 60 if ride.moving_seconds else None,
         "load": ride.training_load,

@@ -14,7 +14,8 @@ Roger, Handy (kurzer Blick) und Desktop (Analyse). Recherche: [dashboard-chart-d
 - Höhenprofil unter der Karte; Darüberfahren/Ziehen/Pfeiltasten bewegt den Punkt auf der Strecke.
 - Verlauf: Leistung (mit Zielbereich aus dem Plan), Puls, Trittfrequenz als eigene Felder mit gemeinsamer Zeitachse.
 - Ausschnitt: ein Regler in einer Zeile (Mini-Kurve, zwei Griffe), am Desktop zusätzlich Bereich im Chart ziehen, Knopf «Ganze Fahrt». Verlauf, Kennzahlen und Strecke folgen.
-- Zeit in Zonen (Leistung / Puls), Farben wie auf der Velo-Seite.
+- Zeit in Zonen (Puls zuerst; ohne Puls Leistung) mit den Bereichen je Zone (bpm bzw. Watt, wie intervals.icu ausgewertet hat), Farben wie auf der Velo-Seite.
+- Höhenprofil folgt dem Ausschnitt; die Skalen im Verlauf ignorieren Nullwerte an Start und Ende.
 
 ## Muss 2b
 - Intervalle: Tabelle je Block mit Soll-Watt (Plan), Ist-Watt, Puls; ohne passenden Plan nur Ist.
