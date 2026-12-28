@@ -73,7 +73,7 @@ section h2 { margin: 0 0 4px; }
 .vinfo { background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 0.85rem; line-height: 1.5; }
 .vlegend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
 .vlegend i { display: inline-block; width: 12px; margin-right: 5px; vertical-align: middle; }
-.vlegend i.vbar { height: 10px; border-radius: 2px; background: var(--series-1); }
+.vlegend i.vbar { height: 10px; border-radius: 2px; background: var(--series-bar); }
 .vlegend i.soll { border-top: 2px dashed var(--text); }
 
 /* Fitness und Form: Werte am Handy oben, am Desktop rechts */
@@ -105,7 +105,8 @@ section h2 { margin: 0 0 4px; }
 .vchart .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
 .vchart .line2 { fill: none; stroke: var(--series-2); stroke-width: 1.5; stroke-linejoin: round; }
 .vchart .area { fill: var(--series-1); stroke: none; opacity: 0.1; }
-.vchart .dot, .vchart .vbar { fill: var(--series-1); }
+.vchart .dot { fill: var(--series-1); }
+.vchart .vbar { fill: var(--series-bar); }
 .vchart .vbar.current { opacity: 0.55; }
 .vchart .soll { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .vchart .ref { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
