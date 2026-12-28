@@ -16,14 +16,27 @@ th:first-child, td:first-child { text-align: left; }
 .finding button { margin-right: 8px; }
 
 /* Charts */
-.chart { margin: 8px 0; }
-.chart svg { width: 100%; height: auto; display: block; }
+.chart { margin: 8px 0; position: relative; }
+.chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .chart .grid { stroke: var(--line); }
 .chart .target { stroke: var(--muted); stroke-dasharray: 4 4; }
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .chart .dot { fill: var(--accent); }
-.chart .area { fill: var(--accent); opacity: 0.12; }
+.chart .zero { stroke: var(--border-strong); }
+.chart .tick { stroke: var(--border-strong); }
+.chart .cursor { stroke: var(--border-strong); }
+.chart .focus { fill: var(--card); stroke: var(--text); stroke-width: 2; }
+.chart-tip {
+  position: absolute; top: 0; z-index: 2; pointer-events: none; display: flex; flex-direction: column;
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text);
+  font-size: 0.8rem; line-height: 1.35; white-space: nowrap; box-shadow: 0 4px 14px color-mix(in srgb, var(--cam-shadow) 18%, transparent);
+}
+.chart-tip span:first-child { color: var(--muted); }
 .chart text { fill: var(--muted); font-size: 11px; }
+.chart .line2 { fill: none; stroke: var(--warn); stroke-width: 1.5; stroke-linejoin: round; }
+.chart .week-col { fill: var(--accent); }
+.chart .week-col.current { fill: var(--hero-bar); }
+.chart .soll { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
 
 /* Chips: Auswahl als Radio-/Checkbox-Gruppe (nur Farb-Variablen, Feinschliff im Design-Pass) */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; flex: 1 1 100%; min-width: 0; }

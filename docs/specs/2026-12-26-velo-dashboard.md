@@ -32,6 +32,9 @@ Neuer Navigationseintrag **Velo** (am Handy in der Leiste, nicht unter «Mehr»)
 
 **Etappe 2 – Fahrt-Ansicht**
 
+Eigene Seite pro Fahrt mit allen Zahlen und Diagrammen, erreichbar aus den Tagesdetails im Kalender (Roger, 2026-12-27).
+Diagramm-Stil: nach Vorlagen, die Roger noch liefert.
+
 - Kennzahlen: Dauer gegen Plan, Load, gewichtete Leistung, Entkopplung.
 - Leistung und Puls über die Zeit, mit Zielbereich aus der geplanten Einheit.
 - Zeit in Zonen.
