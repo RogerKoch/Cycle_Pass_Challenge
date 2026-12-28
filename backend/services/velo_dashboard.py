@@ -143,11 +143,14 @@ def overview(profile: UserProfile, today: date) -> dict:
     wellness = IcuWellness.query.filter(
         IcuWellness.day >= start, IcuWellness.day <= today, IcuWellness.ctl.isnot(None), IcuWellness.atl.isnot(None)
     ).order_by(IcuWellness.day).all()
+    weeks = _weeks(profile, start, today, rides)
+    if not any(w["hours"] or w["target_hours"] for w in weeks):
+        weeks = []  # nur leere Wochen: Grund statt leerem Raster
     return {
         "program_start": profile.program_start_date.isoformat(),
         "start": start.isoformat(),
         "tiles": _tiles(today),
-        "weeks": _element("points", _weeks(profile, start, today, rides), "Noch keine Fahrten."),
+        "weeks": _element("points", weeks, "Noch keine Fahrten."),
         "fitness": _element(
             "points",
             [

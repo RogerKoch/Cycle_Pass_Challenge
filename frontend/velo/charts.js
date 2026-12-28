@@ -34,7 +34,7 @@ function vDateTicks(t0, t1) {
   return ticks;
 }
 
-// spec: { label, times: [ms], domain: [t0, t1], barDays?, panels: [{ height: [schmal, breit], title?, decimals?,
+// spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, panels: [{ height: [schmal, breit], title?, decimals?,
 //   series: [{ kind: "line" | "area" | "bars" | "steps" | "dots", values: [Zahl | null], cls }],
 //   refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
 //   tip?: (i) => [Text], onSelect?: (i | null) => void }
@@ -183,7 +183,7 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
     for (const p of points) {
       const left = x(spec.times[p.i]), width = x(spec.times[p.i] + barMs) - left;
       const gap = Math.min(4, width * 0.2);
-      svg.append(vNode("rect", { class: `vbar ${p.i === spec.times.length - 1 ? "current" : ""}`, x: left + gap / 2,
+      svg.append(vNode("rect", { class: `vbar ${spec.lastRunning && p.i === spec.times.length - 1 ? "current" : ""}`, x: left + gap / 2,
         width: Math.max(1, width - gap), y: p.py, height: base - p.py, rx: Math.min(4, width / 4) }));
     }
     return;

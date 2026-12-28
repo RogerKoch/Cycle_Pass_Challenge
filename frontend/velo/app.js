@@ -121,6 +121,7 @@ function renderWeeks() {
     times,
     domain: [times[0], times.at(-1) + 7 * DAY_MS],
     barDays: 7,
+    lastRunning: addDays(points.at(-1).date, 6) >= localToday(),
     panels: [{ height: [160, 200], series: [
       { kind: "bars", values: points.map((w) => w.hours) },
       { kind: "steps", values: points.map((w) => w.target_hours), cls: "soll" },

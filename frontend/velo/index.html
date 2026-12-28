@@ -26,11 +26,11 @@
 
     <section class="range-box" aria-label="Zeitraum der Verläufe">
       <div class="range-chips" id="range-chips" role="group" aria-label="Zeitraum wählen">
-        <button type="button" data-days="42">6 Wochen</button>
-        <button type="button" data-days="91">3 Monate</button>
-        <button type="button" data-days="182">6 Monate</button>
-        <button type="button" data-program>Programm</button>
-        <button type="button" data-days="365">12 Monate</button>
+        <button type="button" data-days="42" disabled>6 Wochen</button>
+        <button type="button" data-days="91" disabled>3 Monate</button>
+        <button type="button" data-days="182" disabled>6 Monate</button>
+        <button type="button" data-program disabled>Programm</button>
+        <button type="button" data-days="365" disabled>12 Monate</button>
       </div>
       <div class="range-slider">
         <svg class="vchart-mini" id="range-mini" height="40" aria-hidden="true"></svg>
@@ -76,7 +76,7 @@
           <h2 id="weeks-title">Stunden pro Woche</h2>
           <button type="button" class="icon-btn" data-info="weeks-info" aria-expanded="false" aria-controls="weeks-info" aria-label="Erklärung zu Stunden pro Woche">ⓘ</button>
         </div>
-        <p class="vinfo" id="weeks-info" hidden>Gefahrene Stunden je Woche gegen das Soll aus dem Plan. Die hellere Säule ist die letzte, noch laufende Woche im Ausschnitt.</p>
+        <p class="vinfo" id="weeks-info" hidden>Gefahrene Stunden je Woche gegen das Soll aus dem Plan. Eine hellere Säule ist die noch laufende Woche.</p>
         <div class="vlegend"><span><i class="vbar"></i>gefahren</span><span><i class="soll"></i>Soll aus dem Plan</span></div>
         <div class="vchart" id="weeks-chart"></div>
         <p class="hint" id="weeks-hint"></p>

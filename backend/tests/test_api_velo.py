@@ -57,7 +57,15 @@ def test_empty_database_gives_a_reason_for_every_element(client, profile):
     assert data["intervals"]["history_loaded_at"] is None
 
 
+def test_weeks_without_rides_or_target_give_a_reason(client, profile):
+    profile.program_start_date = TODAY + timedelta(days=10)
+    db.session.commit()
+    weeks = get_overview(client)["weeks"]
+    assert weeks["points"] == [] and weeks["reason"]
+
+
 def test_program_in_the_future_has_weeks_without_target(client, profile):
+    add_ride(TODAY, history=True)
     profile.program_start_date = TODAY + timedelta(days=10)
     db.session.commit()
     data = get_overview(client)
