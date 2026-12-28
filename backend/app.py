@@ -43,6 +43,9 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("icu_activities", "power_hr_z2", "FLOAT"),
     ("icu_activities", "power_hr_z2_mins", "INTEGER"),
     ("icu_activities", "history", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("icu_activities", "elevation_gain", "FLOAT"),
+    ("icu_activities", "zone_secs", "JSON"),
+    ("icu_activities", "hr_zone_secs", "JSON"),
     ("icu_wellness", "ctl", "FLOAT"),
     ("icu_wellness", "atl", "FLOAT"),
 ]

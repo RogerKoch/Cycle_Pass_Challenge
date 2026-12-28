@@ -30,6 +30,9 @@ class IcuActivity(db.Model):
     decoupling: float | None = db.Column(db.Float, nullable=True)
     power_hr_z2: float | None = db.Column(db.Float, nullable=True)
     power_hr_z2_mins: int | None = db.Column(db.Integer, nullable=True)
+    elevation_gain: float | None = db.Column(db.Float, nullable=True)
+    zone_secs: list | None = db.Column(db.JSON(none_as_null=True), nullable=True)
+    hr_zone_secs: list | None = db.Column(db.JSON(none_as_null=True), nullable=True)
     # per Nachimport geholt: zaehlt nur fuer Auswertungen, nicht fuer Kalender und kcal vergangener Tage
     history: bool = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
 
@@ -52,6 +55,9 @@ class IcuActivity(db.Model):
             decoupling=self.decoupling,
             power_hr_z2=self.power_hr_z2,
             power_hr_z2_mins=self.power_hr_z2_mins,
+            elevation_gain=self.elevation_gain,
+            zone_secs=self.zone_secs,
+            hr_zone_secs=self.hr_zone_secs,
         )
 
 

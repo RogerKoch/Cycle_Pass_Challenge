@@ -69,6 +69,20 @@ def day_state(day: date, today: date, rides: list[ActivityRecord], status: str |
     return DAY_PLANNED
 
 
+def outdoor_elevation(rides: list[ActivityRecord]) -> float:
+    """Hoehenmeter der Fahrten draussen (auf der Rolle sind sie virtuell)."""
+    return sum(r.elevation_gain or 0 for r in rides if not is_indoor(r))
+
+
+def zone_hours(seconds: list[list[int] | None]) -> list[float]:
+    """Stunden je Zone aus den Zonenzeiten mehrerer Fahrten."""
+    totals = [0.0] * 7
+    for values in seconds:
+        for index, value in enumerate(values or []):
+            totals[index] += value / 3600
+    return totals
+
+
 def ride_load(rides: list[ActivityRecord]) -> float | None:
     """Summe der Trainingsbelastung; None, wenn keine Fahrt eine hat."""
     loads = [r.training_load for r in rides if r.training_load is not None]

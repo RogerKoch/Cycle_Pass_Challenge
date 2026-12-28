@@ -34,10 +34,25 @@ function vDateTicks(t0, t1) {
   return ticks;
 }
 
-// spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, panels: [{ height: [schmal, breit], title?, decimals?,
-//   series: [{ kind: "line" | "area" | "bars" | "steps" | "dots", values: [Zahl | null], cls }],
+// spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, xTicks?: [{ time, text }], panels: [{ height: [schmal, breit], title?, decimals?,
+//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots", values: [Zahl | null], cls,
+//   parts?: [{ values, cls }] (nur "stack": values = Summe) }],
 //   refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
-//   tip?: (i) => [Text], onSelect?: (i | null) => void }
+//   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void }
+// Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
+function vTipLine(line) {
+  const span = document.createElement("span");
+  if (typeof line === "string") {
+    span.textContent = line;
+    return span;
+  }
+  span.className = "trow";
+  const swatch = document.createElement("i");
+  if (line.cls) swatch.className = line.cls;
+  span.append(swatch, `${line.name} `, Object.assign(document.createElement("b"), { textContent: line.value }));
+  return span;
+}
+
 function vChart(container, spec) {
   container._spec = spec;
   if (!container._observer) {
@@ -75,7 +90,7 @@ function vDraw(container) {
     const height = panel.height[narrow ? 0 : 1];
     const values = panel.series.flatMap((s) => s.values).concat((panel.refs || []).map((r) => r.value))
       .filter((v) => v !== null);
-    const bars = panel.series.some((s) => s.kind === "bars");
+    const bars = panel.series.some((s) => s.kind === "bars" || s.kind === "stack");
     let lo = panel.domain ? panel.domain[0] : bars ? 0 : Math.min(...values);
     let hi = panel.domain ? panel.domain[1] : Math.max(...values);
     let ticks = panel.ticks;
@@ -111,8 +126,8 @@ function vDraw(container) {
   }
 
   // X-Beschriftung steht exakt unter ihrem Datum; was am Rand nicht passt, faellt weg
-  const ticks = vDateTicks(t0, t1);
-  const every = Math.max(1, Math.ceil(ticks.length / Math.max(1, Math.floor(plot / V_LABEL))));
+  const ticks = spec.xTicks || vDateTicks(t0, t1);
+  const every = spec.xTicks ? 1 : Math.max(1, Math.ceil(ticks.length / Math.max(1, Math.floor(plot / V_LABEL))));
   ticks.filter((_, i) => i % every === 0).forEach((tick) => {
     const px = x(tick.time);
     if (px < V_LEFT + 4 || px > W - right - 4) return;
@@ -147,7 +162,7 @@ function vDraw(container) {
       }
     }
     if (!spec.tip) return;
-    tip.replaceChildren(...spec.tip(i).map((text) => Object.assign(document.createElement("span"), { textContent: text })));
+    tip.replaceChildren(...spec.tip(i).map(vTipLine));
     tip.style.left = `${Math.max(0, px > W / 2 ? px - tip.offsetWidth - 8 : px + 8)}px`;
   };
   container._select = select;
@@ -185,6 +200,23 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
       const gap = Math.min(4, width * 0.2);
       svg.append(vNode("rect", { class: `vbar ${spec.lastRunning && p.i === spec.times.length - 1 ? "current" : ""}`, x: left + gap / 2,
         width: Math.max(1, width - gap), y: p.py, height: base - p.py, rx: Math.min(4, width / 4) }));
+    }
+    return;
+  }
+  if (series.kind === "stack") {
+    for (const p of points) {
+      const left = x(spec.times[p.i]), width = x(spec.times[p.i] + barMs) - left;
+      const gap = Math.min(4, width * 0.2);
+      const height = base - p.py;
+      let bottom = base;
+      for (const part of series.parts) {
+        const size = p.v ? (part.values[p.i] / p.v) * height : 0;
+        if (size <= 0) continue;
+        bottom -= size;
+        // 1 px Luft trennt die Abschnitte
+        svg.append(vNode("rect", { class: `seg ${part.cls}`, x: left + gap / 2, width: Math.max(1, width - gap),
+          y: bottom, height: Math.max(0.5, size - 1) }));
+      }
     }
     return;
   }

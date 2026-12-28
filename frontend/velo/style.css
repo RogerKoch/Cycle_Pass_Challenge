@@ -8,9 +8,10 @@ section h2 { margin: 0 0 4px; }
 .tile .big { font: 700 1.6rem/1.2 var(--font-head); }
 .tile .big.warn { color: var(--warn); }
 
-/* alle Chart-Karten gleich gross */
-.velo-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 12px 16px; margin: 12px 0; }
+/* Karten einer Reihe sind gleich hoch */
+.velo-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 16px; margin: 12px 0; }
 .velo-grid > section { margin: 0; }
+.velo-grid > section.collapsed { align-self: start; }
 @media (min-width: 900px) {
   body[data-nav="velo"] main { max-width: 1180px; }
   .velo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -72,7 +73,7 @@ section h2 { margin: 0 0 4px; }
 .vinfo { background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 0.85rem; line-height: 1.5; }
 .vlegend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
 .vlegend i { display: inline-block; width: 12px; margin-right: 5px; vertical-align: middle; }
-.vlegend i.vbar { height: 10px; border-radius: 2px; background: var(--series-1); }
+.vlegend i.vbar { height: 10px; border-radius: 2px; background: var(--series-bar); }
 .vlegend i.soll { border-top: 2px dashed var(--text); }
 
 /* Fitness und Form: Werte am Handy oben, am Desktop rechts */
@@ -104,7 +105,8 @@ section h2 { margin: 0 0 4px; }
 .vchart .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
 .vchart .line2 { fill: none; stroke: var(--series-2); stroke-width: 1.5; stroke-linejoin: round; }
 .vchart .area { fill: var(--series-1); stroke: none; opacity: 0.1; }
-.vchart .dot, .vchart .vbar { fill: var(--series-1); }
+.vchart .dot { fill: var(--series-1); }
+.vchart .vbar { fill: var(--series-bar); }
 .vchart .vbar.current { opacity: 0.55; }
 .vchart .soll { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .vchart .ref { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
@@ -116,3 +118,29 @@ section h2 { margin: 0 0 4px; }
 .z-grey { --zone: var(--zone-grey); }
 .z-optimal { --zone: var(--zone-optimal); }
 .z-risk { --zone: var(--zone-risk); }
+
+/* Zeit in Zonen: gedaempfte Farben, locker = blau/gruen, mittel = gelb/orange, hart = rot */
+.p1 { --zone: var(--power-zone-1); }
+.p2 { --zone: var(--power-zone-2); }
+.p3 { --zone: var(--power-zone-3); }
+.p4 { --zone: var(--power-zone-4); }
+.p5 { --zone: var(--power-zone-5); }
+.p6 { --zone: var(--power-zone-6); }
+.p7 { --zone: var(--power-zone-7); }
+.vchart .seg { fill: var(--zone); }
+.vlegend { flex-wrap: wrap; }
+.vlegend i.vbar[class*=" p"] { background: var(--zone); }
+.seg-switch { display: flex; gap: 4px; margin-top: 4px; }
+.seg-switch button { font-size: 0.8rem; }
+.seg-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+/* Leistungskurve: jetzt gegen davor */
+.vchart .prev { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.vlegend i.now { border-top: 3px solid var(--series-1); }
+.vlegend i.before { border-top: 2px dashed var(--muted); }
+
+/* Tooltip als Tabelle: Farbe, Zone, Wert rechtsbuendig; letzte Zeile = Total */
+.chart-tip .trow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.chart-tip .trow i { width: 10px; height: 10px; border-radius: 2px; background: var(--zone, transparent); }
+.chart-tip .trow b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.chart-tip .trow:last-child { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 2px; }

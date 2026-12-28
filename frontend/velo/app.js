@@ -7,6 +7,16 @@ const STATES = {
 };
 
 let overviewData = null;
+let zoneSource = "power";
+// am Handy drei Gruppen, mit mehr Platz alle sieben Zonen
+const wide = matchMedia("(min-width: 700px)");
+const ZONE_GROUPS = [
+  { name: "locker (Z1–2)", zones: [0, 1], cls: "p2" },
+  { name: "mittel (Z3–4)", zones: [2, 3], cls: "p3" },
+  { name: "hart (ab Z5)", zones: [4, 5, 6], cls: "p5" },
+];
+const ZONE_SINGLE = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ name: `Z${i + 1}`, zones: [i], cls: `p${i + 1}` }));
+const DURATIONS = { 5: "5s", 15: "15s", 60: "1m", 300: "5m", 1200: "20m", 3600: "1h", 7200: "2h" };
 // Form-Zonen wie bei intervals.icu, von oben nach unten
 const ZONES = [
   { from: 20, to: Infinity, cls: "z-transition", name: "Übergang" },
@@ -148,11 +158,110 @@ function renderSingle(name, element, heading, unit, digits, options = {}) {
   });
 }
 
+function renderElevation() {
+  const points = visible("elevation", overviewData.elevation, 7);
+  const total = points.reduce((sum, w) => sum + w.meters, 0);
+  // ohne Hoehenmeter im Zeitraum bleibt nur der Titel stehen
+  const empty = !total;
+  $("elevation-card").classList.toggle("collapsed", empty);
+  $("elevation-chart").hidden = empty;
+  if (empty) setMsg("elevation-hint", "");
+  $("elevation-title").textContent = empty ? "Höhenmeter · keine im Zeitraum" : `Höhenmeter · ${num(total)} m in den gezeigten Wochen`;
+  if (empty) return;
+  const times = points.map((w) => chartTime(w.date));
+  vChart($("elevation-chart"), {
+    label: `Höhenmeter pro Woche, zusammen ${num(total)} m`,
+    times,
+    domain: [times[0], times.at(-1) + 7 * DAY_MS],
+    barDays: 7,
+    lastRunning: addDays(points.at(-1).date, 6) >= localToday(),
+    panels: [{ height: [160, 200], series: [{ kind: "bars", values: points.map((w) => w.meters) }] }],
+    tip: (i) => [`Woche ab ${chartDay(times[i])}`, `${num(points[i].meters)} m`],
+  });
+}
+
+function renderZones() {
+  const points = visible("zones", overviewData.zones, 7).map((w) => ({ date: w.date, hours: w[zoneSource] }));
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const total = sum(points.map((w) => sum(w.hours)));
+  const easy = sum(points.map((w) => w.hours[0] + w.hours[1]));
+  $("zones-title").textContent = `Zeit in Zonen${total ? ` · ${num((easy / total) * 100)} % locker` : ""}`;
+  const groups = wide.matches ? ZONE_SINGLE : ZONE_GROUPS;
+  $("zones-legend").replaceChildren(...groups.map((g) => {
+    const item = el("span", g.name);
+    item.prepend(el("i", undefined, `vbar ${g.cls}`));
+    return item;
+  }));
+  $("zones-chart").hidden = !total;
+  if (!total) {
+    if (points.length) setMsg("zones-hint", zoneSource === "hr" ? "Keine Puls-Zonen im Zeitraum." : "Keine Leistungs-Zonen im Zeitraum.");
+    return;
+  }
+  const times = points.map((w) => chartTime(w.date));
+  const minutes = (hours) => Math.round(hours * 60);
+  const parts = groups.map((g) => ({ name: g.name, cls: g.cls, values: points.map((w) => minutes(sum(g.zones.map((z) => w.hours[z])))) }));
+  vChart($("zones-chart"), {
+    label: `Zeit in Zonen pro Woche, ${num((easy / total) * 100)} % locker`,
+    times,
+    domain: [times[0], times.at(-1) + 7 * DAY_MS],
+    barDays: 7,
+    panels: [{ height: [170, 220], title: "Minuten pro Woche",
+      series: [{ kind: "stack", values: points.map((_, i) => sum(parts.map((p) => p.values[i]))), parts }] }],
+    tip: (i) => [`Woche ab ${chartDay(times[i])}`,
+      ...parts.filter((p) => p.values[i] > 0).map((p) => ({ name: p.name, cls: p.cls, value: `${num(p.values[i])} min` })),
+      { name: "Total", value: `${num(sum(parts.map((p) => p.values[i])))} min` }],
+  });
+}
+
+// Leistungskurve: live von intervals.icu, je Zeitraum einmal; beim Ziehen am Schieber erst nach einer Pause
+const curves = new Map();
+let curveTimer = null;
+
+function drawCurve({ points, reason }) {
+  $("curve-chart").hidden = !points.length;
+  setMsg("curve-hint", points.length ? "" : reason);
+  if (!points.length) return;
+  const index = points.map((_, i) => i);
+  const watts = (w) => (w === null ? "–" : `${num(w)} W`);
+  vChart($("curve-chart"), {
+    label: `Leistungskurve, ${points.map((p) => `${DURATIONS[p.secs]} ${watts(p.now)}`).join(", ")}`,
+    times: index,
+    domain: [-0.3, points.length - 0.7],
+    xTicks: points.map((p, i) => ({ time: i, text: DURATIONS[p.secs] })),
+    panels: [{ height: [170, 220], series: [
+      { kind: "line", values: points.map((p) => p.before), cls: "prev" },
+      { kind: "line", values: points.map((p) => p.now), cls: "line", dots: true },
+    ] }],
+    tip: (i) => [`Beste ${DURATIONS[points[i].secs]}`, `jetzt ${watts(points[i].now)}`, `davor ${watts(points[i].before)}`],
+  });
+}
+
+function renderCurve() {
+  const [from, to] = period.selected();
+  const key = `${from} ${to}`;
+  clearTimeout(curveTimer);
+  if (curves.has(key)) {
+    drawCurve(curves.get(key));
+    return;
+  }
+  $("curve-chart").hidden = true; // keine alten Werte unter neuem Zeitraum
+  setMsg("curve-hint", "Lädt …");
+  curveTimer = setTimeout(async () => {
+    const failed = { points: [], reason: "Laden fehlgeschlagen." };
+    const { ok, data } = await api("GET", `/api/velo/power-curve?from=${from}&to=${to}`).catch(() => ({ ok: false }));
+    if (ok && data.points.length) curves.set(key, data);
+    if (period.selected().join(" ") === key) drawCurve(ok ? data : failed); // sonst inzwischen verschoben
+  }, 400);
+}
+
 function renderCharts() {
   if (!overviewData) return;
   const { power, decoupling, ftp } = overviewData;
   renderFitness();
   renderWeeks();
+  renderZones();
+  renderCurve();
+  renderElevation();
   renderSingle("power", power, `Leistung bei ${power.reference_hr} bpm`, "W", 0);
   renderSingle("decoupling", decoupling, "Entkopplung lange Fahrten", "%", 1,
     { kind: "dots", refs: [{ value: decoupling.limit_pct, text: `Grenze ${decoupling.limit_pct} %` }] });
@@ -161,6 +270,7 @@ function renderCharts() {
 
 function renderOverview(data) {
   overviewData = data;
+  curves.clear(); // nach einem Abgleich koennen neue Bestwerte dazugekommen sein
   renderTiles(data.tiles);
   period.setData(data.fitness.points.map((p) => ({ date: p.date, value: p.fitness })), data.program_start);
   renderCharts();
@@ -294,6 +404,16 @@ async function syncIfStale() {
   if (ok && data.synced) await Promise.all([loadOverview(), loadMonth()]);
 }
 
+for (const button of document.querySelectorAll("#zone-source button")) {
+  button.addEventListener("click", () => {
+    zoneSource = button.dataset.source;
+    for (const other of document.querySelectorAll("#zone-source button")) {
+      other.setAttribute("aria-pressed", String(other === button));
+    }
+    if (overviewData) renderZones();
+  });
+}
+wide.addEventListener("change", () => { if (overviewData) renderZones(); });
 for (const button of document.querySelectorAll("[data-info]")) {
   button.addEventListener("click", () => {
     const info = $(button.dataset.info);
