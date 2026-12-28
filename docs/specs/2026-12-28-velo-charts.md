@@ -43,8 +43,8 @@ Die Verläufe auf `/velo/` lesbar und verständlich machen (1a) und um Charts er
 
 | Chart | Inhalt | Daten (intervals.icu) |
 |---|---|---|
-| Höhenmeter | pro Woche, nur draussen, mit Summe im Zeitraum | `total_elevation_gain` |
-| Zeit in Zonen | Stunden je Zone und Woche, umschaltbar Leistung (Start) / Puls | `icu_zone_times`, `icu_hr_zone_times` |
+| Höhenmeter | pro Woche, nur draussen, mit Summe im Zeitraum; ohne Werte im Zeitraum eingeklappt (nur Titel) | `total_elevation_gain` |
+| Zeit in Zonen | Stunden je Zone und Woche, umschaltbar Leistung (Start) / Puls; Handy 3 Gruppen (locker Z1–2, mittel Z3–4, hart ab Z5), ab 700 px 7 Zonen; Farben blau, grün, gelb, orange, rot, gedämpft (nicht grell); Zonengrenzen und -zeiten von intervals.icu | `icu_zone_times`, `icu_hr_zone_times` |
 | Leistungskurve | beste Watt 5 s bis 2 h: Schieber-Zeitraum gegen gleich langen davor | `/athlete/0/power-curves` |
 
 **Daten-Auswirkung 1b:** neue Spalten über `_ADDED_COLUMNS`, auch in `DASHBOARD_FIELDS`; auf Prod danach «Historie erneut laden». Kein Push. 1a ändert keine Daten.
