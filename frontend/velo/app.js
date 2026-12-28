@@ -166,7 +166,7 @@ function renderElevation() {
   $("elevation-card").classList.toggle("collapsed", empty);
   $("elevation-chart").hidden = empty;
   if (empty) setMsg("elevation-hint", "");
-  $("elevation-title").textContent = empty ? "Höhenmeter · keine im Zeitraum" : `Höhenmeter · ${num(total)} m im Zeitraum`;
+  $("elevation-title").textContent = empty ? "Höhenmeter · keine im Zeitraum" : `Höhenmeter · ${num(total)} m in den gezeigten Wochen`;
   if (empty) return;
   const times = points.map((w) => chartTime(w.date));
   vChart($("elevation-chart"), {
@@ -241,6 +241,7 @@ function renderCurve() {
     drawCurve(curves.get(key));
     return;
   }
+  $("curve-chart").hidden = true; // keine alten Werte unter neuem Zeitraum
   setMsg("curve-hint", "Lädt …");
   curveTimer = setTimeout(async () => {
     const failed = { points: [], reason: "Laden fehlgeschlagen." };

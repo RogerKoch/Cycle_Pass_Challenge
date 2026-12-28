@@ -120,7 +120,8 @@ def parse_power_zones(rows: object) -> list[int] | None:
     if not isinstance(rows, list):
         return None
     by_id = {r.get("id"): _number(r.get("secs")) for r in rows if isinstance(r, dict)}
-    return _zone_list([by_id.get(f"Z{n}") for n in range(1, ZONES + 1)])
+    numbers = [int(k[1:]) for k in by_id if isinstance(k, str) and k[:1] == "Z" and k[1:].isdecimal()]
+    return _zone_list([by_id.get(f"Z{n}") for n in range(1, max(numbers, default=0) + 1)])
 
 
 def parse_hr_zones(rows: object) -> list[int] | None:
@@ -137,7 +138,7 @@ def parse_power_curves(body: object) -> dict[str, dict[int, float]]:
     for curve in curves:
         if not isinstance(curve, dict):
             continue
-        secs, values = curve.get("secs"), curve.get("values") or curve.get("watts")
+        secs, values = curve.get("secs"), curve.get("values")
         if not isinstance(secs, list) or not isinstance(values, list):
             continue
         pairs = {_number(s): _number(v) for s, v in zip(secs, values)}

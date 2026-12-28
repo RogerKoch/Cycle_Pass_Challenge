@@ -31,6 +31,12 @@ def test_parser_reads_elevation_and_zone_times_without_sweet_spot():
     assert record.hr_zone_secs == [10, 20, 30, 0, 0, 0, 0]
 
 
+def test_zones_above_seven_count_into_the_last_one():
+    record = parse_activity({"id": "a", "start_date_local": "2026-10-01T08:00:00",
+                             "icu_zone_times": [{"id": "Z7", "secs": 5}, {"id": "Z8", "secs": 7}]})
+    assert record.zone_secs == [0, 0, 0, 0, 0, 0, 12]
+
+
 @pytest.mark.parametrize("value", [None, [], "x", [{"id": "SS", "secs": 5}]])
 def test_parser_ignores_missing_or_unknown_zone_times(value):
     record = parse_activity({"id": "a", "start_date_local": "2026-10-01T08:00:00", "icu_zone_times": value})
@@ -97,6 +103,7 @@ def test_power_curve_without_key_explains_itself(app, client):
 
 
 @pytest.mark.parametrize("query", ["", "from=x&to=2026-10-20", "from=2026-10-20&to=2026-10-11",
-                                   "from=2020-01-01&to=2026-10-20", "from=0001-01-01&to=0001-12-01"])
+                                   "from=2020-01-01&to=2026-10-20", "from=0001-01-01&to=0001-12-01",
+                                   "from=9999-12-31&to=2026-01-01"])
 def test_power_curve_rejects_invalid_periods(client, query):
     assert client.get(f"/api/velo/power-curve?{query}").status_code == 400

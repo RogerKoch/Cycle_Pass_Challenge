@@ -1,7 +1,7 @@
 """API-Endpunkte der Velo-Seite (Uebersicht und Monatskalender)."""
 
 import re
-from datetime import date, timedelta
+from datetime import date
 
 from flask import Blueprint, jsonify, request
 
@@ -37,7 +37,7 @@ def get_power_curve():
         last = date.fromisoformat(request.args.get("to", ""))
     except ValueError:
         return jsonify({"error": "from und to erwartet (JJJJ-MM-TT)"}), 400
-    if not (first.year >= 2000 and first <= last <= first + timedelta(days=366)):
+    if not (first.year >= 2000 and first <= last and (last - first).days <= 366):
         return jsonify({"error": "Zeitraum ungültig (höchstens ein Jahr, ab 2000)"}), 400
     return jsonify(power_curve(configured_client(), first, last)), 200
 
