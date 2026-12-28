@@ -198,15 +198,18 @@ function renderZones() {
     return;
   }
   const times = points.map((w) => chartTime(w.date));
-  const parts = groups.map((g) => ({ name: g.name, cls: g.cls, values: points.map((w) => sum(g.zones.map((z) => w.hours[z]))) }));
+  const minutes = (hours) => Math.round(hours * 60);
+  const parts = groups.map((g) => ({ name: g.name, cls: g.cls, values: points.map((w) => minutes(sum(g.zones.map((z) => w.hours[z])))) }));
   vChart($("zones-chart"), {
     label: `Zeit in Zonen pro Woche, ${num((easy / total) * 100)} % locker`,
     times,
     domain: [times[0], times.at(-1) + 7 * DAY_MS],
     barDays: 7,
-    panels: [{ height: [170, 220], series: [{ kind: "stack", values: points.map((w) => sum(w.hours)), parts }] }],
+    panels: [{ height: [170, 220], title: "Minuten pro Woche",
+      series: [{ kind: "stack", values: points.map((_, i) => sum(parts.map((p) => p.values[i]))), parts }] }],
     tip: (i) => [`Woche ab ${chartDay(times[i])}`,
-      ...parts.filter((p) => p.values[i] > 0).map((p) => `${p.name} ${num(p.values[i], 1)} h`)],
+      ...parts.filter((p) => p.values[i] > 0).map((p) => ({ name: p.name, cls: p.cls, value: `${num(p.values[i])} min` })),
+      { name: "Total", value: `${num(sum(parts.map((p) => p.values[i])))} min` }],
   });
 }
 

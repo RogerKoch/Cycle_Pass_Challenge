@@ -137,3 +137,9 @@ section h2 { margin: 0 0 4px; }
 .vchart .prev { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .vlegend i.now { border-top: 3px solid var(--series-1); }
 .vlegend i.before { border-top: 2px dashed var(--muted); }
+
+/* Tooltip als Tabelle: Farbe, Zone, Wert rechtsbuendig; letzte Zeile = Total */
+.chart-tip .trow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.chart-tip .trow i { width: 10px; height: 10px; border-radius: 2px; background: var(--zone, transparent); }
+.chart-tip .trow b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.chart-tip .trow:last-child { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 2px; }

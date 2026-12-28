@@ -38,7 +38,21 @@ function vDateTicks(t0, t1) {
 //   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots", values: [Zahl | null], cls,
 //   parts?: [{ values, cls }] (nur "stack": values = Summe) }],
 //   refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
-//   tip?: (i) => [Text], onSelect?: (i | null) => void }
+//   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void }
+// Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
+function vTipLine(line) {
+  const span = document.createElement("span");
+  if (typeof line === "string") {
+    span.textContent = line;
+    return span;
+  }
+  span.className = "trow";
+  const swatch = document.createElement("i");
+  if (line.cls) swatch.className = line.cls;
+  span.append(swatch, `${line.name} `, Object.assign(document.createElement("b"), { textContent: line.value }));
+  return span;
+}
+
 function vChart(container, spec) {
   container._spec = spec;
   if (!container._observer) {
@@ -148,7 +162,7 @@ function vDraw(container) {
       }
     }
     if (!spec.tip) return;
-    tip.replaceChildren(...spec.tip(i).map((text) => Object.assign(document.createElement("span"), { textContent: text })));
+    tip.replaceChildren(...spec.tip(i).map(vTipLine));
     tip.style.left = `${Math.max(0, px > W / 2 ? px - tip.offsetWidth - 8 : px + 8)}px`;
   };
   container._select = select;
