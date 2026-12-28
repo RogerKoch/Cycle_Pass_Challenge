@@ -14,6 +14,7 @@ from backend.models.intervals import IcuActivity, IcuWellness
 from backend.models.plan_adjustments import adjustment_spans
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
+from backend.integrations.intervals_icu import CURVE_SECONDS, IcuClient, IcuError
 from backend.services.training_calendar import peek_week, resolve_cycling
 
 YEAR_DAYS = 365
@@ -106,6 +107,52 @@ def _weeks(profile: UserProfile, start: date, today: date, rides: dict[date, lis
     return weeks
 
 
+def _weekly(rides: dict[date, list[ActivityRecord]], start: date, today: date) -> tuple[list[dict], list[dict]]:
+    """Hoehenmeter und Zonenstunden je Woche; leere Listen, wenn es im ganzen Zeitraum keine Werte gibt."""
+    elevation, zones = [], []
+    monday = week_start(start)
+    while monday <= today:
+        week = [r for i in range(7) for r in rides.get(monday + timedelta(days=i), [])]
+        elevation.append({"date": monday.isoformat(), "meters": metrics.outdoor_elevation(week)})
+        zones.append({
+            "date": monday.isoformat(),
+            "power": metrics.zone_hours([r.zone_secs for r in week]),
+            "hr": metrics.zone_hours([r.hr_zone_secs for r in week]),
+        })
+        monday += timedelta(days=7)
+    if not any(w["meters"] for w in elevation):
+        elevation = []
+    if not any(any(w["power"]) or any(w["hr"]) for w in zones):
+        zones = []
+    return elevation, zones
+
+
+def power_curve(client: IcuClient | None, first: date, last: date) -> dict:
+    """Beste Watt je Dauer im Zeitraum und im gleich langen davor (live von intervals.icu).
+
+    Args:
+        client: intervals.icu-Client, None ohne API-Key.
+        first: erster Tag des Zeitraums.
+        last: letzter Tag des Zeitraums.
+
+    Returns:
+        {"points": [{secs, now, before}], "reason": Grund, wenn leer}.
+    """
+    if client is None:
+        return _element("points", [], "Braucht die Verbindung zu intervals.icu.")
+    before_last = first - timedelta(days=1)
+    before_first = before_last - (last - first)
+    now_id = f"r.{first.isoformat()}.{last.isoformat()}"
+    before_id = f"r.{before_first.isoformat()}.{before_last.isoformat()}"
+    try:
+        curves = client.fetch_power_curves([now_id, before_id])
+    except IcuError as exc:
+        return _element("points", [], str(exc))
+    now, before = curves.get(now_id, {}), curves.get(before_id, {})
+    points = [{"secs": s, "now": now.get(s), "before": before.get(s)} for s in CURVE_SECONDS if now.get(s)]
+    return _element("points", points, "Keine Leistungsdaten im Zeitraum.")
+
+
 def _series(rides: dict[date, list[ActivityRecord]], start: date, value) -> list[dict]:
     """Ein Punkt je Tag ab `start`: Mittel der Fahrten, fuer die `value` etwas liefert."""
     points = []
@@ -146,6 +193,7 @@ def overview(profile: UserProfile, today: date) -> dict:
     weeks = _weeks(profile, start, today, rides)
     if not any(w["hours"] or w["target_hours"] for w in weeks):
         weeks = []  # nur leere Wochen: Grund statt leerem Raster
+    elevation, zones = _weekly(rides, start, today)
     return {
         "program_start": profile.program_start_date.isoformat(),
         "start": start.isoformat(),
@@ -159,6 +207,8 @@ def overview(profile: UserProfile, today: date) -> dict:
             ],
             "Noch keine Fitness-Werte von intervals.icu.",
         ),
+        "elevation": _element("points", elevation, "Noch keine Höhenmeter von Fahrten draussen."),
+        "zones": _element("points", zones, "Noch keine Zonenzeiten. «Historie erneut laden» holt sie nach."),
         "power": {
             **_element(
                 "points", _series(rides, start, metrics.power_at_reference_hr),

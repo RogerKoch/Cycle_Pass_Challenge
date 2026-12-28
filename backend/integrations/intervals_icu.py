@@ -31,7 +31,11 @@ HISTORY_DAYS = 365  # Nachimport: so weit zurueck
 HISTORY_CHUNK_DAYS = 90
 STATE_HISTORY_LOADED = "history_loaded_at"
 # Felder, die erst das Velo-Dashboard braucht; nur diese fuellt der Nachimport in Sync-Zeilen nach
-DASHBOARD_FIELDS = ("trainer", "decoupling", "power_hr_z2", "power_hr_z2_mins")
+DASHBOARD_FIELDS = (
+    "trainer", "decoupling", "power_hr_z2", "power_hr_z2_mins", "elevation_gain", "zone_secs", "hr_zone_secs",
+)
+ZONES = 7
+CURVE_SECONDS = (5, 15, 60, 300, 1200, 3600, 7200)  # Dauern der Leistungskurve
 ACTIVITY_COLUMNS = (
     "day", "type", "name", "moving_seconds", "joules", "calories", "training_load",
     "avg_watts", "weighted_watts", "avg_hr", "intensity", *DASHBOARD_FIELDS,
@@ -46,7 +50,8 @@ EXTERNAL_ID_PREFIX = "cpc-"  # markiert die von der App angelegten Workouts
 ACTIVITY_FIELDS = (
     "id,start_date_local,type,name,moving_time,icu_joules,calories,icu_training_load,"
     "icu_average_watts,icu_weighted_avg_watts,average_heartrate,icu_intensity,"
-    "trainer,decoupling,icu_power_hr_z2,icu_power_hr_z2_mins,source"
+    "trainer,decoupling,icu_power_hr_z2,icu_power_hr_z2_mins,source,"
+    "total_elevation_gain,icu_zone_times,icu_hr_zone_times"
 )
 
 
@@ -101,6 +106,45 @@ class PushResult:
     deleted: int = 0
 
 
+def _zone_list(seconds: list[float | None]) -> list[int] | None:
+    """Sekunden auf genau ZONES Eintraege (hoehere Zonen zaehlen zur letzten); None ohne Werte."""
+    values = [int(s or 0) for s in seconds]
+    if not any(values):
+        return None
+    values += [0] * (ZONES - len(values))
+    return values[: ZONES - 1] + [sum(values[ZONES - 1 :])]
+
+
+def parse_power_zones(rows: object) -> list[int] | None:
+    """`icu_zone_times` ([{id: "Z1", secs}, ...]); Sweet Spot ("SS") liegt quer zu Z3/Z4 und zaehlt nicht."""
+    if not isinstance(rows, list):
+        return None
+    by_id = {r.get("id"): _number(r.get("secs")) for r in rows if isinstance(r, dict)}
+    return _zone_list([by_id.get(f"Z{n}") for n in range(1, ZONES + 1)])
+
+
+def parse_hr_zones(rows: object) -> list[int] | None:
+    """`icu_hr_zone_times` (Sekunden je Zone)."""
+    return _zone_list([_number(v) for v in rows]) if isinstance(rows, list) else None
+
+
+def parse_power_curves(body: object) -> dict[str, dict[int, float]]:
+    """Antwort von `power-curves`: je Kurven-ID die Watt fuer die Dauern in CURVE_SECONDS."""
+    curves = body.get("list") if isinstance(body, dict) else None
+    if not isinstance(curves, list):
+        raise IcuError("unerwartete Antwort von intervals.icu")
+    result = {}
+    for curve in curves:
+        if not isinstance(curve, dict):
+            continue
+        secs, values = curve.get("secs"), curve.get("values") or curve.get("watts")
+        if not isinstance(secs, list) or not isinstance(values, list):
+            continue
+        pairs = {_number(s): _number(v) for s, v in zip(secs, values)}
+        result[str(curve.get("id"))] = {s: pairs[s] for s in CURVE_SECONDS if pairs.get(s)}
+    return result
+
+
 def parse_activity(data: dict) -> ActivityRecord | None:
     """Aktivitaet aus der API-Antwort; None ohne Datum und bei Strava-Importen.
 
@@ -132,6 +176,9 @@ def parse_activity(data: dict) -> ActivityRecord | None:
         decoupling=_number(data.get("decoupling")),
         power_hr_z2=_number(data.get("icu_power_hr_z2")),
         power_hr_z2_mins=int(z2_mins) if z2_mins is not None else None,
+        elevation_gain=_number(data.get("total_elevation_gain")),
+        zone_secs=parse_power_zones(data.get("icu_zone_times")),
+        hr_zone_secs=parse_hr_zones(data.get("icu_hr_zone_times")),
     )
 
 
@@ -215,6 +262,17 @@ class IcuClient:
         """Wellness-Tage im Zeitraum (inklusive)."""
         rows = self._get(f"/athlete/{self._athlete}/wellness", {"oldest": oldest.isoformat(), "newest": newest.isoformat()})
         return [w for w in (self._parsed(parse_wellness, r) for r in rows if isinstance(r, dict)) if w is not None]
+
+    def fetch_power_curves(self, curves: list[str]) -> dict[str, dict[int, float]]:
+        """Leistungskurven je Zeitraum (`r.JJJJ-MM-TT.JJJJ-MM-TT`) aus allen Radfahrten."""
+        response = self._request(
+            "GET", f"/athlete/{self._athlete}/power-curves", params={"type": "Ride", "curves": ",".join(curves)}
+        )
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise IcuError("keine gültige JSON-Antwort von intervals.icu") from exc
+        return self._parsed(parse_power_curves, body)
 
     def fetch_sport_settings(self) -> list[dict]:
         """Sport-Settings des Athleten (je Sportart FTP, Zonen, ...)."""

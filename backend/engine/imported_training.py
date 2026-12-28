@@ -43,6 +43,9 @@ class ActivityRecord:
     decoupling: float | None = None  # Puls-Leistungs-Drift in %
     power_hr_z2: float | None = None  # W je Schlag in Puls-Zone 2
     power_hr_z2_mins: int | None = None
+    elevation_gain: float | None = None  # Hoehenmeter
+    zone_secs: list[int] | None = None  # Sekunden je Leistungszone Z1..Z7
+    hr_zone_secs: list[int] | None = None  # Sekunden je Puls-Zone
 
     @property
     def is_ride(self) -> bool:

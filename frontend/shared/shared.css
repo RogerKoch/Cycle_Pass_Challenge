@@ -31,6 +31,8 @@
   --zone-grey: #878787;
   --zone-optimal: #0a9a20;
   --zone-risk: #dc3c3d;
+  /* Zeit in Zonen Z1..Z7, gedaempft */
+  --power-zone-1: #7fa6c9; --power-zone-2: #7fae8f; --power-zone-3: #d6c07a; --power-zone-4: #d3a074; --power-zone-5: #c47a74; --power-zone-6: #a9636a; --power-zone-7: #86566d;
   --radius-card: 20px;
   --radius: 14px;
   --font-head: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;

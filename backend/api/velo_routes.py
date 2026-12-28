@@ -1,13 +1,13 @@
 """API-Endpunkte der Velo-Seite (Uebersicht und Monatskalender)."""
 
 import re
-from datetime import date
+from datetime import date, timedelta
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 
 from backend.integrations.intervals_icu import STATE_HISTORY_LOADED, configured_client, get_state
 from backend.models.user_profile import UserProfile
-from backend.services.velo_dashboard import month, overview
+from backend.services.velo_dashboard import month, overview, power_curve
 
 velo_bp = Blueprint("velo", __name__, url_prefix="/api/velo")
 
@@ -27,6 +27,19 @@ def get_overview():
             "history_loaded_at": get_state(STATE_HISTORY_LOADED),
         },
     }), 200
+
+
+@velo_bp.get("/power-curve")
+def get_power_curve():
+    """Leistungskurve ?from=&to= (JJJJ-MM-TT, hoechstens ein Jahr) gegen den gleich langen Zeitraum davor."""
+    try:
+        first = date.fromisoformat(request.args.get("from", ""))
+        last = date.fromisoformat(request.args.get("to", ""))
+    except ValueError:
+        return jsonify({"error": "from und to erwartet (JJJJ-MM-TT)"}), 400
+    if not (first.year >= 2000 and first <= last <= first + timedelta(days=366)):
+        return jsonify({"error": "Zeitraum ungültig (höchstens ein Jahr, ab 2000)"}), 400
+    return jsonify(power_curve(configured_client(), first, last)), 200
 
 
 @velo_bp.get("/month/<month_id>")

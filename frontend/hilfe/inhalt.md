@@ -274,6 +274,9 @@ Formstand und Verläufe aus den Fahrten von intervals.icu (Zwift, Garmin).
 | Leistung bei 135 bpm | Watt, die du bei diesem Puls trittst (Fahrten mit mindestens 20 min in Puls-Zone 2) |
 | Entkopplung | wie stark der Puls gegen die Leistung wegdriftet (lockere Fahrten ab 90 min); unter 5 % ist gut |
 | Stunden pro Woche | gefahren gegen geplant; abgesagte Tage zählen im Soll mit |
+| Zeit in Zonen | Stunden je Woche nach Leistung oder Puls, Zonen aus intervals.icu |
+| Leistungskurve | beste Watt je Dauer, gewählter Zeitraum gegen den gleich langen davor |
+| Höhenmeter | pro Woche, nur draussen |
 
 - **Historie laden:** holt einmalig bis zu 12 Monate Fahrten. Kalender und kcal vergangener Tage ändern sich nicht.
 

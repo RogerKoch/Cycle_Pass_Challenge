@@ -82,6 +82,32 @@
         <p class="hint" id="weeks-hint"></p>
       </section>
 
+      <section id="zones-card">
+        <div class="vhead">
+          <h2 id="zones-title">Zeit in Zonen</h2>
+          <button type="button" class="icon-btn" data-info="zones-info" aria-expanded="false" aria-controls="zones-info" aria-label="Erklärung zu Zeit in Zonen">ⓘ</button>
+        </div>
+        <p class="vinfo" id="zones-info" hidden>Stunden je Woche nach Intensität, mit den Zonen aus intervals.icu. Locker: Z1–2, mittel: Z3–4, hart: ab Z5. Für die Grundlage soll der grösste Teil locker sein.</p>
+        <div class="seg-switch" id="zone-source" role="group" aria-label="Zonen nach">
+          <button type="button" data-source="power" aria-pressed="true">Leistung</button>
+          <button type="button" data-source="hr" aria-pressed="false">Puls</button>
+        </div>
+        <div class="vlegend" id="zones-legend"></div>
+        <div class="vchart" id="zones-chart"></div>
+        <p class="hint" id="zones-hint"></p>
+      </section>
+
+      <section id="curve-card">
+        <div class="vhead">
+          <h2 id="curve-title">Leistungskurve</h2>
+          <button type="button" class="icon-btn" data-info="curve-info" aria-expanded="false" aria-controls="curve-info" aria-label="Erklärung zu Leistungskurve">ⓘ</button>
+        </div>
+        <p class="vinfo" id="curve-info" hidden>Deine besten Watt je Dauer im gewählten Zeitraum und im gleich langen davor. Nur so aussagekräftig wie deine härtesten Fahrten.</p>
+        <div class="vlegend"><span><i class="now"></i>gewählter Zeitraum</span><span><i class="before"></i>gleich lang davor</span></div>
+        <div class="vchart" id="curve-chart"></div>
+        <p class="hint" id="curve-hint"></p>
+      </section>
+
       <section>
         <div class="vhead">
           <h2 id="power-title">Leistung bei festem Puls</h2>
@@ -110,6 +136,16 @@
         <p class="vinfo" id="ftp-info" hidden>Schwellenleistung (FTP) je Kilogramm: zählt am Berg. FTP aus dem Test, Gewicht aus dem letzten Check-in davor.</p>
         <div class="vchart" id="ftp-chart"></div>
         <p class="hint" id="ftp-hint"></p>
+      </section>
+
+      <section id="elevation-card">
+        <div class="vhead">
+          <h2 id="elevation-title">Höhenmeter</h2>
+          <button type="button" class="icon-btn" data-info="elevation-info" aria-expanded="false" aria-controls="elevation-info" aria-label="Erklärung zu Höhenmeter">ⓘ</button>
+        </div>
+        <p class="vinfo" id="elevation-info" hidden>Höhenmeter je Woche, nur Fahrten draussen. Ein Passtag hat 3000 bis 4500 Höhenmeter.</p>
+        <div class="vchart" id="elevation-chart"></div>
+        <p class="hint" id="elevation-hint"></p>
       </section>
     </div>
 
