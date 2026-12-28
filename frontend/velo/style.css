@@ -1,7 +1,7 @@
 /* Velo-Seite; ergaenzt shared/shared.css und shared/forms.css (Karten, Charts) */
 section h2 { margin: 0 0 4px; }
 
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); grid-auto-rows: 1fr; gap: 8px; margin: 8px 0 0; }
 .tile { background: var(--card); border-radius: var(--radius); padding: 10px; }
 .tile dt, .tile .note { color: var(--muted); font-size: 0.75rem; }
 .tile dd { margin: 0; }

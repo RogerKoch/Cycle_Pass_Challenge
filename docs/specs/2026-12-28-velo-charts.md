@@ -37,7 +37,7 @@ Die Verläufe auf `/velo/` lesbar und verständlich machen (1a) und um Charts er
 
 **Formwarnung in der Kachel:** Form < −30 (absolut) statt −30 % der Fitness.
 
-**Seitenaufbau:** Monatsübersicht zuoberst über die ganze Breite, dann Kacheln, Zeitraum, Fitness und Form, übrige Charts als gleich grosse Karten.
+**Seitenaufbau:** Kacheln zuoberst (gleich gross, weitere möglich), dann Monatsübersicht über die ganze Breite, Zeitraum, Fitness und Form, übrige Charts als gleich grosse Karten.
 
 ## Muss 1b
 
