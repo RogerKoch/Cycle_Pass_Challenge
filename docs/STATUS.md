@@ -3,7 +3,7 @@ Aktualisiert: 2026-12-28 · Branch: main
 
 ## Jetzt gerade
 Security-Fix (PR #76) ist gemergt und deployed (Roger, 2026-12-26), Login funktioniert. Auf dem Server sind `certifi 2026.11.20` und `Werkzeug 3.1.9` installiert (Roger, 2026-12-26).
-I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Velo-Dashboard (I2): Datenschicht (#77) und Seite `/velo/` (#79) und neue Charts (#80, Etappe 1a) gemergt, noch nicht deployed. Nach dem Deploy auf Prod: `backup-db`, dann auf der Velo-Seite «Historie laden». Nächstes: Etappe 1b (Höhenmeter, Zeit in Zonen, Leistungskurve) nach `docs/specs/2026-12-28-velo-charts.md`, vorher Mockup; dann Fahrt-Ansicht (Etappe 2).
+I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Velo-Dashboard (I2): Datenschicht (#77) und Seite `/velo/` (#79) und neue Charts (#80, Etappe 1a; #81, Etappe 1b) gemergt, noch nicht deployed. Nach dem Deploy auf Prod: `backup-db`, dann auf der Velo-Seite «Historie laden». Für die Zonen in intervals.icu die Leistungszonen auf 55/75/87/105/120/150 % FTP stellen. Leistungskurve noch auf Prod mit echten Daten prüfen. Nächstes: Fahrt-Ansicht (Etappe 2), mit eigener Spec und Mockup.
 Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chip-Felder im Desktop-Vollbild nicht (siehe unten).
 
 ## Nächste Schritte
@@ -39,7 +39,7 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 - Browser-Prüfung in der Pane: temporäre Launch-Config mit leerem `CPC_INSTANCE_DIR` und DB-Kopie, Port 5059 (5060 nicht freigegeben), danach zurücksetzen.
 - Zwift-Export: einmalig intervals.icu → Settings → Zwift → Connect nötig.
 - `docs/research/event-vorbereitung.md`: Werte aus Zusammenfassungen, Primärquellen noch gegenprüfen.
-- CI (`.github/workflows/ci.yml`) prüft bei jedem PR alle Tests und ruff nur auf echte Fehler (`E9,F63,F7,F82`); 68 Stil-Befunde und 104 unformatierte Dateien sind bewusst offen. Lokal: `python -m pytest backend/tests` (857 grün, Venv `C:\dev\virtualenvs\cycle_pass_challenge`).
+- CI (`.github/workflows/ci.yml`) prüft bei jedem PR alle Tests und ruff nur auf echte Fehler (`E9,F63,F7,F82`); 68 Stil-Befunde und 104 unformatierte Dateien sind bewusst offen. Lokal: `python -m pytest backend/tests` (875 grün, Venv `C:\dev\virtualenvs\cycle_pass_challenge`).
 - Schätz-Platzhalter: Makro-Faktoren sind eine Annahme; kcal-Faktoren stehen in `engine/meal_estimate.py` und `frontend/ernaehrung/app.js` (Test hält sie gleich).
 
 ## Zuletzt erledigt
