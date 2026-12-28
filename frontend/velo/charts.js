@@ -37,7 +37,7 @@ function vDateTicks(t0, t1) {
 // spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, xTicks?: [{ time, text }], panels: [{ height: [schmal, breit], title?, decimals?,
 //   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "band" (values = oben, low = unten), values: [Zahl | null], cls,
 //   parts?: [{ values, cls }] (nur "stack": values = Summe) }],
-//   refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
+//   clamp?: true (Werte ausserhalb von domain an den Rand), refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
 //   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void, onRange?: (i0, i1) => void (Bereich mit der Maus gezogen) }
 // Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
 function vTipLine(line) {
@@ -104,7 +104,7 @@ function vDraw(container) {
       hi = ticks[ticks.length - 1];
     }
     const from = top;
-    const y = (v) => from + ((hi - v) / (hi - lo)) * height;
+    const y = (v) => from + ((hi - (panel.clamp ? Math.min(hi, Math.max(lo, v)) : v)) / (hi - lo)) * height;
     if (panel.title) svg.append(vNode("text", { x: 0, y: from - 12 }, panel.title));
     for (const zone of panel.zones || []) {
       const upper = Math.min(hi, zone.to), lower = Math.max(lo, zone.from);

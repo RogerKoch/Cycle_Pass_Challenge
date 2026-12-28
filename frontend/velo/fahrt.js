@@ -9,7 +9,7 @@ const rideId = new URLSearchParams(location.search).get("id") || "";
 
 let detail = null;
 let from = 0, to = 0;       // Ausschnitt als Index in den Verlaufsdaten
-let zoneSource = "zone_secs";
+let zoneSource = "hr_zone_secs";
 let map = null, track = null, part = null, marker = null;
 
 function clock(seconds) {
@@ -80,15 +80,21 @@ function renderRoute() {
   $("profile").hidden = !streams.altitude;
   if (!streams.altitude) {
     setMsg("route-hint", route.length ? "Keine Höhendaten zu dieser Fahrt." : "Keine GPS- und Höhendaten zu dieser Fahrt.");
-    return;
   }
+}
+
+// Hoehenprofil des gewaehlten Ausschnitts
+function renderProfile() {
+  const s = detail.streams;
+  if ($("route-card").hidden || !s.altitude) return;
+  const times = s.time.slice(from, to + 1);
   vChart($("profile"), {
     label: "Höhenprofil; mit Pfeiltasten entlang der Strecke",
-    times: streams.time,
-    domain: [streams.time[0], streams.time.at(-1)],
-    xTicks: timeTicks(streams.time[0], streams.time.at(-1)),
-    panels: [{ height: [70, 90], title: "Höhe (m)", series: [{ kind: "area", values: streams.altitude, cls: "height" }] }],
-    onSelect: showPosition,
+    times,
+    domain: [times[0], times.at(-1)],
+    xTicks: timeTicks(times[0], times.at(-1)),
+    panels: [{ height: [70, 90], title: "Höhe (m)", series: [{ kind: "area", values: s.altitude.slice(from, to + 1), cls: "height" }] }],
+    onSelect: (i) => showPosition(i === null ? null : from + i),
   });
 }
 
@@ -101,6 +107,19 @@ function target(times) {
     : null;
 }
 
+// Linie ohne Nullen am Anfang und Ende; die Skala richtet sich nach den gefahrenen Werten (ohne die
+// untersten 2 %), Ausreisser nach unten (Stillstand, Rollen) liegen am unteren Rand
+function trace(values, extra = []) {
+  const list = [...values];
+  for (let i = 0; i < list.length && !list[i]; i++) list[i] = null;
+  for (let i = list.length - 1; i >= 0 && !list[i]; i--) list[i] = null;
+  const known = list.filter((v) => v > 0).sort((a, b) => a - b);
+  if (!known.length) return { values: list };
+  const lows = extra.filter((v) => v !== null);
+  const lo = Math.min(known[Math.floor(known.length * 0.02)], ...lows);
+  return { values: list, domain: [lo, Math.max(known.at(-1), lo + 1, ...lows)], clamp: true };
+}
+
 function renderCourse() {
   const s = detail.streams;
   const slice = (list) => list.slice(from, to + 1);
@@ -108,11 +127,15 @@ function renderCourse() {
   const panels = [];
   if (s.watts) {
     const band = target(times);
-    panels.push({ height: [110, 150], title: band ? "Leistung (W) · Ziel aus dem Plan hinterlegt" : "Leistung (W)",
-      series: [...(band ? [band] : []), { kind: "line", values: slice(s.watts), cls: "line thin" }] });
+    const { values, domain, clamp } = trace(slice(s.watts), band ? [...band.values, ...band.low] : []);
+    panels.push({ height: [110, 150], domain, clamp, title: band ? "Leistung (W) · Ziel aus dem Plan hinterlegt" : "Leistung (W)",
+      series: [...(band ? [band] : []), { kind: "line", values, cls: "line thin" }] });
   }
-  if (s.heartrate) panels.push({ height: [80, 100], title: "Puls (bpm)", series: [{ kind: "line", values: slice(s.heartrate), cls: "line2" }] });
-  if (s.cadence) panels.push({ height: [60, 70], title: "Trittfrequenz (U/min)", series: [{ kind: "line", values: slice(s.cadence), cls: "line3" }] });
+  for (const [key, height, title, cls] of [["heartrate", [80, 100], "Puls (bpm)", "line2"], ["cadence", [60, 70], "Trittfrequenz (U/min)", "line3"]]) {
+    if (!s[key]) continue;
+    const { values, domain, clamp } = trace(slice(s[key]));
+    panels.push({ height, domain, clamp, title, series: [{ kind: "line", values, cls }] });
+  }
   $("course").hidden = !panels.length;
   const missing = [!s.watts && "Leistung", !s.heartrate && "Puls", !s.cadence && "Trittfrequenz"].filter(Boolean);
   setMsg("course-hint", missing.length ? `Ohne ${missing.join(", ")}: nicht aufgezeichnet.` : "");
@@ -183,13 +206,26 @@ function setRange(a, b) {
   setMsg("range-text", whole ? "Ganze Fahrt · Griffe ziehen für einen Ausschnitt" : `${clock(s.time[from])} – ${clock(s.time[to])}`);
   drawMini();
   renderTiles();
+  renderProfile();
   renderCourse();
   if (part) part.setLatLngs(whole ? [] : latlngs(from, to));
 }
 
+// "bis 134", "135–149", ..., "über 176"
+function zoneRange(limits, i) {
+  if (!limits || i >= limits.length) return "";
+  if (i === 0) return `bis ${limits[0]}`;
+  return i === limits.length - 1 ? `über ${limits[i - 1]}` : `${limits[i - 1] + 1}–${limits[i]}`;
+}
+
 function renderZones() {
-  const seconds = detail.ride[zoneSource];
   $("zones-card").hidden = false; // ohne Zonen steht der Grund in der Karte
+  const seconds = detail.ride[zoneSource];
+  const hr = zoneSource === "hr_zone_secs";
+  const limits = detail.zone_limits[hr ? "hr" : "power"];
+  for (const button of document.querySelectorAll("#zone-source button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.source === zoneSource));
+  }
   const max = Math.max(1, ...(seconds || []));
   $("zones").replaceChildren(...(seconds || []).map((value, i) => {
     const row = el("div", undefined, "zone-row");
@@ -197,10 +233,12 @@ function renderZones() {
     bar.style.width = `${(value / max) * 100}%`;
     const track = el("span");
     track.append(bar);
-    row.append(el("span", `Z${i + 1}`), track, el("b", `${num(value / 60)} min`));
+    const range = zoneRange(limits, i);
+    row.append(el("span", `Z${i + 1}`), el("small", range && `${range} ${hr ? "bpm" : "W"}`), track,
+      el("b", `${num(value / 60)} min`));
     return row;
   }));
-  setMsg("zones-hint", seconds ? "" : zoneSource === "zone_secs" ? "Keine Leistungs-Zonen." : "Keine Puls-Zonen.");
+  setMsg("zones-hint", seconds ? "" : hr ? "Keine Puls-Zonen." : "Keine Leistungs-Zonen.");
 }
 
 function render() {
@@ -218,6 +256,8 @@ function render() {
   $("course-card").hidden = !streams.time;
   if (streams.time) setRange(0, to);
   else renderTiles();
+  // zuerst Puls; ohne Puls, aber mit Leistung: Leistung
+  zoneSource = !ride.hr_zone_secs && ride.zone_secs ? "zone_secs" : "hr_zone_secs";
   renderZones();
 }
 
@@ -241,9 +281,6 @@ $("reload").addEventListener("click", () => load(true));
 for (const button of document.querySelectorAll("#zone-source button")) {
   button.addEventListener("click", () => {
     zoneSource = button.dataset.source;
-    for (const other of document.querySelectorAll("#zone-source button")) {
-      other.setAttribute("aria-pressed", String(other === button));
-    }
     renderZones();
   });
 }

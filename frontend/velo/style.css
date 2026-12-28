@@ -158,7 +158,8 @@ section h2 { margin: 0 0 4px; }
 .vchart polyline.height { fill: none; stroke: var(--muted); stroke-width: 1.5; }
 .vchart .target { fill: var(--series-1); opacity: 0.2; }
 .vchart .drag { fill: var(--series-1); opacity: 0.14; }
-.zone-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 4.5rem; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.85rem; }
+.zone-row small { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zone-row { display: grid; grid-template-columns: 1.6rem 6rem minmax(0, 1fr) 4rem; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.85rem; }
 .zone-row i { display: block; height: 12px; border-radius: 2px; background: var(--zone); }
 .zone-row b { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 699px) { .ride-tiles .big { font-size: 1.3rem; white-space: nowrap; } }

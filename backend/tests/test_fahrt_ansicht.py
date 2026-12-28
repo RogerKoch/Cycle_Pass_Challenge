@@ -4,7 +4,7 @@ import pytest
 
 from backend.engine.ride_streams import condense
 from backend.extensions import db
-from backend.integrations.intervals_icu import IcuError, parse_streams
+from backend.integrations.intervals_icu import IcuError, parse_streams, parse_zone_limits
 from backend.models.intervals import IcuActivity, IcuRideDetail
 from backend.models.user_profile import UserProfile
 
@@ -24,6 +24,9 @@ class StreamClient:
         if self.error:
             raise IcuError(self.error)
         return self.streams
+
+    def fetch_zone_limits(self, icu_id):
+        return {"power": [131, 179], "hr": [134, 149]}
 
 
 @pytest.fixture()
@@ -115,3 +118,18 @@ def test_reset_deletes_the_stored_streams(app, client, profile):
     client.get("/api/velo/ride/i1")
     assert client.post("/api/admin/reset", json={"confirm": "ZURÜCKSETZEN"}).status_code == 200
     assert IcuRideDetail.query.count() == 0
+
+
+def test_zone_limits_turn_ftp_percent_into_watts():
+    body = {"icu_ftp": 200, "icu_power_zones": [55, 75, 999], "icu_hr_zones": [134, 149]}
+    assert parse_zone_limits(body) == {"power": [110, 150, 1998], "hr": [134, 149]}
+
+
+def test_zone_limits_are_added_to_already_stored_rides(app, client, profile):
+    _ride(app, StreamClient())
+    client.get("/api/velo/ride/i1")
+    row = db.session.get(IcuRideDetail, "i1")
+    row.data = {"time": [0, 1]}
+    db.session.commit()
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert data["zone_limits"]["hr"] == [134, 149] and data["streams"] == {"time": [0, 1]}

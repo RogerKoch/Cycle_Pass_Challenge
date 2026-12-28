@@ -32,30 +32,51 @@ def _planned(profile: UserProfile, row: IcuActivity) -> dict | None:
     return {"title": session.title, "minutes": session.minutes, "segments": segments}
 
 
-def _load_streams(client: IcuClient | None, icu_id: str, indoor: bool, reload: bool) -> tuple[dict, str | None]:
-    """Verlaufsdaten aus der DB, sonst von intervals.icu; (Daten, Grund falls leer)."""
-    cached = db.session.get(IcuRideDetail, icu_id)
-    if cached is not None and not reload:
-        return cached.data, None if cached.data else NO_STREAMS
-    if client is None:
-        return (cached.data if cached else {}), "Braucht die Verbindung zu intervals.icu."
+def _zone_limits(client: IcuClient, icu_id: str) -> dict | None:
+    """Zonengrenzen; None bei Fehler, damit die Seite trotzdem erscheint und es spaeter neu versucht."""
     try:
-        streams = condense(client.fetch_streams(icu_id))
-    except IcuError as exc:
-        return (cached.data if cached else {}), str(exc)
-    if indoor:  # auf der Rolle ist die Strecke virtuell
-        streams = {k: v for k, v in streams.items() if k not in GPS_KEYS}
-    if not streams.get("time"):
-        if cached is not None and cached.data:  # beim Neuladen nichts verlieren
-            return cached.data, NO_STREAMS
-        streams = {}  # auch "nichts" merken, sonst fragt jedes Oeffnen erneut
+        return client.fetch_zone_limits(icu_id)
+    except IcuError:
+        return None
+
+
+def _store(cached: IcuRideDetail | None, icu_id: str, data: dict) -> None:
     if cached is None:
         cached = IcuRideDetail(icu_id=icu_id)
         db.session.add(cached)
-    cached.data = streams
+    cached.data = data  # neues Objekt, sonst merkt SQLAlchemy die Aenderung nicht
     cached.fetched_at = datetime.now(timezone.utc)
     db.session.commit()
-    return streams, None if streams else NO_STREAMS
+
+
+def _load(client: IcuClient | None, icu_id: str, indoor: bool, reload: bool) -> tuple[dict, str | None]:
+    """Verlaufsdaten samt "zones" aus der DB, sonst von intervals.icu; (Daten, Grund falls keine Verlaeufe)."""
+    cached = db.session.get(IcuRideDetail, icu_id)
+    old = dict(cached.data) if cached else {}
+    has_streams = bool(old.get("time"))
+    if cached is not None and not reload:
+        if "zones" not in old and client is not None:
+            zones = _zone_limits(client, icu_id)
+            if zones is not None:
+                old["zones"] = zones
+                _store(cached, icu_id, dict(old))
+        return old, None if has_streams else NO_STREAMS
+    if client is None:
+        return old, "Braucht die Verbindung zu intervals.icu."
+    try:
+        streams = condense(client.fetch_streams(icu_id))
+    except IcuError as exc:
+        return old, str(exc)
+    if indoor:  # auf der Rolle ist die Strecke virtuell
+        streams = {k: v for k, v in streams.items() if k not in GPS_KEYS}
+    if not streams.get("time"):
+        if has_streams:  # beim Neuladen nichts verlieren
+            return old, NO_STREAMS
+        streams = {}  # auch "nichts" merken, sonst fragt jedes Oeffnen erneut
+    zones = _zone_limits(client, icu_id)
+    data = {**streams, **({"zones": zones} if zones is not None else {})}
+    _store(cached, icu_id, data)
+    return data, None if streams else NO_STREAMS
 
 
 def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, reload: bool = False) -> dict | None:
@@ -68,13 +89,14 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
         reload: Verlaufsdaten neu holen statt die gespeicherten zu nehmen.
 
     Returns:
-        {"ride", "plan", "streams", "reason"}; None, wenn es die Fahrt nicht gibt oder sie ausgeblendet ist.
+        {"ride", "plan", "streams", "zone_limits", "reason"}; None, wenn es die Fahrt nicht gibt oder sie ausgeblendet ist.
     """
     row = IcuActivity.query.filter_by(icu_id=icu_id, ignored=False).first()
     if row is None or not row.to_record().is_ride:
         return None
     indoor = metrics.is_indoor(row.to_record())
-    streams, reason = _load_streams(client, icu_id, indoor, reload)
+    data, reason = _load(client, icu_id, indoor, reload)
+    streams = {k: v for k, v in data.items() if k != "zones"}
     ride = {
         "id": row.icu_id, "name": row.name, "date": row.day.isoformat(), "indoor": indoor,
         "minutes": row.moving_seconds / 60 if row.moving_seconds else None,
@@ -82,4 +104,7 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
         "avg_hr": row.avg_hr, "elevation_gain": None if indoor else row.elevation_gain,
         "zone_secs": row.zone_secs, "hr_zone_secs": row.hr_zone_secs,
     }
-    return {"ride": ride, "plan": _planned(profile, row), "streams": streams, "reason": reason}
+    return {
+        "ride": ride, "plan": _planned(profile, row), "streams": streams,
+        "zone_limits": data.get("zones", {}), "reason": reason,
+    }
