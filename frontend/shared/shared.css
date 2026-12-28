@@ -24,6 +24,13 @@
   --ok-soft: #dcf0e2;
   --warn: #9a5b00;
   --danger: #b3261e;
+  --series-1: #2a78d6;      /* Datenreihen in Charts, nie fuer Status */
+  --series-2: #eb6834;
+  --zone-transition: #b57800; /* Form-Zonen: Zustand, immer mit Namen */
+  --zone-fresh: #338ced;
+  --zone-grey: #878787;
+  --zone-optimal: #0a9a20;
+  --zone-risk: #dc3c3d;
   --radius-card: 20px;
   --radius: 14px;
   --font-head: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -45,6 +52,8 @@
     --ok-soft: #1f3326;
     --warn: #f0a640;
     --danger: #f2827a;
+    --series-1: #3987e5;
+    --series-2: #d95926;
   }
 }
 

@@ -16,9 +16,6 @@ from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
 from backend.services.training_calendar import peek_week, resolve_cycling
 
-RANGE_PROGRAM = "program"
-RANGE_YEAR = "12m"
-RANGES = (RANGE_PROGRAM, RANGE_YEAR)
 YEAR_DAYS = 365
 FITNESS_DELTA_DAYS = 28
 
@@ -72,7 +69,7 @@ def _tiles(today: date) -> dict:
             "fitness": latest.ctl,
             "fatigue": latest.atl,
             "form": form,
-            "form_warning": metrics.form_warning(latest.ctl, form),
+            "form_warning": metrics.form_warning(form),
             "fitness_delta": latest.ctl - earlier.ctl if earlier else None,
         },
         "reason": None,
@@ -131,50 +128,53 @@ def _ftp_per_kg(start: date, today: date) -> list[dict]:
     return points
 
 
-def overview(profile: UserProfile, today: date, selected: str) -> dict:
-    """Uebersicht: Kacheln und Verlaeufe ab Programmstart oder ueber 12 Monate.
+def overview(profile: UserProfile, today: date) -> dict:
+    """Uebersicht: Kacheln und Verlaeufe ueber 12 Monate; den Ausschnitt waehlt das Frontend.
 
     Args:
         profile: Nutzerprofil.
         today: heute.
-        selected: RANGE_PROGRAM oder RANGE_YEAR.
 
     Returns:
         JSON-faehiges dict; jedes Element traegt Daten oder `reason`.
     """
-    start = today - timedelta(days=YEAR_DAYS) if selected == RANGE_YEAR else profile.program_start_date
+    start = today - timedelta(days=YEAR_DAYS)
     rides = _rides(start - timedelta(days=start.weekday()), today)
     wellness = IcuWellness.query.filter(
         IcuWellness.day >= start, IcuWellness.day <= today, IcuWellness.ctl.isnot(None), IcuWellness.atl.isnot(None)
     ).order_by(IcuWellness.day).all()
-    started = start <= today
-    empty = None if started else f"Das Programm startet am {start:%d.%m.%Y}. Frühere Werte: 12 Monate wählen."
+    weeks = _weeks(profile, start, today, rides)
+    if not any(w["hours"] or w["target_hours"] for w in weeks):
+        weeks = []  # nur leere Wochen: Grund statt leerem Raster
     return {
-        "range": selected,
+        "program_start": profile.program_start_date.isoformat(),
         "start": start.isoformat(),
         "tiles": _tiles(today),
-        "weeks": _element("points", _weeks(profile, start, today, rides) if started else [], empty),
+        "weeks": _element("points", weeks, "Noch keine Fahrten."),
         "fitness": _element(
             "points",
-            [{"date": w.day.isoformat(), "fitness": w.ctl, "form": w.ctl - w.atl} for w in wellness],
-            empty or "Noch keine Fitness-Werte von intervals.icu.",
+            [
+                {"date": w.day.isoformat(), "fitness": w.ctl, "fatigue": w.atl, "form": w.ctl - w.atl}
+                for w in wellness
+            ],
+            "Noch keine Fitness-Werte von intervals.icu.",
         ),
         "power": {
             **_element(
                 "points", _series(rides, start, metrics.power_at_reference_hr),
-                empty or "Braucht Fahrten mit Leistungsmesser und mindestens 20 Minuten in Puls-Zone 2.",
+                "Braucht Fahrten mit Leistungsmesser und mindestens 20 Minuten in Puls-Zone 2.",
             ),
             "reference_hr": metrics.REFERENCE_HR,
         },
         "decoupling": {
             **_element(
                 "points", _series(rides, start, metrics.long_ride_decoupling),
-                empty or "Braucht lockere Fahrten ab 90 Minuten mit Puls und Leistung.",
+                "Braucht lockere Fahrten ab 90 Minuten mit Puls und Leistung.",
             ),
             "limit_pct": metrics.DECOUPLING_LIMIT_PCT,
         },
         "ftp": _element(
-            "points", _ftp_per_kg(start, today), empty or "Braucht einen FTP-Test und ein Gewicht davor."
+            "points", _ftp_per_kg(start, today), "Braucht einen FTP-Test und ein Gewicht davor."
         ),
     }
 

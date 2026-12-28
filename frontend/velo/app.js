@@ -6,7 +6,15 @@ const STATES = {
   indoor: "drinnen", outdoor: "draussen", done: "erledigt", skipped: "ausgelassen", planned: "geplant",
 };
 
-let range = "program";
+let overviewData = null;
+// Form-Zonen wie bei intervals.icu, von oben nach unten
+const ZONES = [
+  { from: 20, to: Infinity, cls: "z-transition", name: "Übergang" },
+  { from: 5, to: 20, cls: "z-fresh", name: "Frisch" },
+  { from: -10, to: 5, cls: "z-grey", name: "Grauzone" },
+  { from: -30, to: -10, cls: "z-optimal", name: "Optimal" },
+  { from: -Infinity, to: -30, cls: "z-risk", name: "Hohes Risiko" },
+];
 let shownMonth = localToday().slice(0, 7);
 let selectedDay = null;
 
@@ -38,38 +46,127 @@ function renderTiles({ values, reason }) {
   if (values.date !== localToday()) setMsg("tiles-hint", `Stand ${dayLabel(values.date)}`);
 }
 
-// Chart oder, ohne Daten, der Grund dafuer
-function renderChart(name, { points, reason }, draw, hint = "") {
-  const box = $(`${name}-chart`);
-  box.hidden = !points.length;
-  if (points.length) draw(box, points);
-  setMsg(`${name}-hint`, reason || hint);
+const NO_DATA = "Keine Werte im Zeitraum.";
+
+// Chart oder, ohne Daten, der Grund dafuer; liefert die Punkte im Ausschnitt
+function visible(name, { points, reason }, days = 1) {
+  const [from, to] = period.selected();
+  const list = points.filter((p) => addDays(p.date, days - 1) >= from && p.date <= to);
+  $(`${name}-chart`).hidden = !list.length;
+  setMsg(`${name}-hint`, list.length ? "" : points.length ? NO_DATA : reason);
+  return list;
+}
+
+function addDays(iso, days) {
+  const d = new Date(chartTime(iso) + days * DAY_MS);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+const domain = () => period.selected().map(chartTime);
+
+// Titel mit dem letzten Wert im Ausschnitt
+function title(id, text, points, format) {
+  $(id).textContent = text + (points.length ? ` · ${format(points.at(-1))}` : "");
+}
+
+function renderReadout(point) {
+  const box = $("fitness-readout");
+  box.replaceChildren();
+  if (!point) return;
+  const zone = ZONES.find((z) => point.form >= z.from);
+  const value = (label, text, cls) => {
+    const item = el("div", undefined, "value");
+    const name = el("span", label, "name");
+    if (cls) name.prepend(el("i", undefined, cls));
+    item.append(name, el("b", text));
+    return item;
+  };
+  const state = el("span", zone.name, "state");
+  state.prepend(el("i", undefined, `dot ${zone.cls}`));
+  box.append(el("span", chartDate(point.date), "date"), value("Fitness", num(point.fitness), "s1"),
+    value("Ermüdung", num(point.fatigue), "s2"), value("Form", signed(point.form)), state);
+}
+
+function renderFitness() {
+  const points = visible("fitness", overviewData.fitness);
+  $("fitness-readout").hidden = !points.length;
+  if (!points.length) return;
+  const column = (key) => points.map((p) => p[key]);
+  const forms = column("form");
+  vChart($("fitness-chart"), {
+    label: `Fitness, Ermüdung und Form, zuletzt Fitness ${num(points.at(-1).fitness)}, Form ${signed(points.at(-1).form)}`,
+    times: points.map((p) => chartTime(p.date)),
+    domain: domain(),
+    panels: [
+      { height: [150, 220], title: "Load pro Tag", series: [
+        { kind: "area", values: column("fitness"), cls: "line" },
+        { kind: "line", values: column("fatigue"), cls: "line2" },
+      ] },
+      { height: [120, 140], title: "Form", zones: ZONES, ticks: [-30, -10, 5, 20],
+        domain: [Math.min(-35, ...forms), Math.max(25, ...forms)], series: [{ kind: "zoned", values: forms }] },
+    ],
+    onSelect: (i) => renderReadout(points[i ?? points.length - 1]),
+  });
+}
+
+function renderWeeks() {
+  const points = visible("weeks", overviewData.weeks, 7);
+  // die laufende Woche ist noch unvollstaendig und wird so benannt
+  title("weeks-title", "Stunden pro Woche", points,
+    (w) => `${num(w.hours, 1)} h${addDays(w.date, 6) >= localToday() ? " diese Woche" : ""}`);
+  if (!points.length) return;
+  const times = points.map((w) => chartTime(w.date));
+  vChart($("weeks-chart"), {
+    label: `Stunden pro Woche, letzte Woche ${num(points.at(-1).hours, 1)} h`,
+    times,
+    domain: [times[0], times.at(-1) + 7 * DAY_MS],
+    barDays: 7,
+    lastRunning: addDays(points.at(-1).date, 6) >= localToday(),
+    panels: [{ height: [160, 200], series: [
+      { kind: "bars", values: points.map((w) => w.hours) },
+      { kind: "steps", values: points.map((w) => w.target_hours), cls: "soll" },
+    ] }],
+    tip: (i) => [`Woche ab ${chartDay(times[i])}`, `gefahren ${num(points[i].hours, 1)} h`,
+      ...(points[i].target_hours === null ? [] : [`Soll ${num(points[i].target_hours, 1)} h`])],
+  });
+}
+
+// Verlauf mit einer Reihe
+function renderSingle(name, element, heading, unit, digits, options = {}) {
+  const points = visible(name, element);
+  const format = (p) => `${num(p.value, digits)} ${unit}`;
+  title(`${name}-title`, heading, points, format);
+  if (!points.length) return;
+  vChart($(`${name}-chart`), {
+    label: `${heading}: zuletzt ${format(points.at(-1))}`,
+    times: points.map((p) => chartTime(p.date)),
+    domain: domain(),
+    panels: [{ height: [160, 200], refs: options.refs, series: [
+      { kind: options.kind || "line", values: points.map((p) => p.value), cls: "line", dots: true },
+    ] }],
+    tip: (i) => [chartDate(points[i].date), format(points[i])],
+  });
+}
+
+function renderCharts() {
+  if (!overviewData) return;
+  const { power, decoupling, ftp } = overviewData;
+  renderFitness();
+  renderWeeks();
+  renderSingle("power", power, `Leistung bei ${power.reference_hr} bpm`, "W", 0);
+  renderSingle("decoupling", decoupling, "Entkopplung lange Fahrten", "%", 1,
+    { kind: "dots", refs: [{ value: decoupling.limit_pct, text: `Grenze ${decoupling.limit_pct} %` }] });
+  renderSingle("ftp", ftp, "FTP pro kg", "W/kg", 2);
 }
 
 function renderOverview(data) {
+  overviewData = data;
   renderTiles(data.tiles);
-  renderChart("weeks", data.weeks, (box, points) => barChart(box,
-    points.map((w) => ({ date: w.date, value: w.hours, target: w.target_hours })), { unit: "h", label: "Stunden pro Woche" }),
-    "Balken Ist, gestrichelt Soll aus dem Plan");
-  renderChart("fitness", data.fitness, (box, points) => lineChart(box,
-    points.map((p) => ({ date: p.date, value: p.fitness })),
-    { second: points.map((p) => ({ date: p.date, value: p.form })), decimals: 0, label: "Fitness", secondLabel: "Form" }),
-    "Blau Fitness, braun Form");
-  const power = data.power;
-  $("power-title").textContent = `Leistung bei ${power.reference_hr} bpm`
-    + (power.points.length ? ` · ${num(power.points.at(-1).value)} W` : "");
-  renderChart("power", power, (box, points) => lineChart(box, points,
-    { unit: "W", decimals: 0, label: "Leistung" }),
-    "Mehr Watt beim gleichen Puls = fitter");
-  const limit = data.decoupling.limit_pct;
-  const latest = ({ points }, digits, unit) => (points.length ? ` · ${num(points.at(-1).value, digits)} ${unit}` : "");
-  $("decoupling-title").textContent = `Entkopplung lange Fahrten${latest(data.decoupling, 1, "%")}`;
-  $("ftp-title").textContent = `FTP pro kg${latest(data.ftp, 2, "W/kg")}`;
-  renderChart("decoupling", data.decoupling, (box, points) => lineChart(box, points,
-    { unit: "%", label: "Entkopplung", pointsOnly: true, target: limit, targetLabel: `${limit} %` }),
-    `Unter der Linie (${limit} %) ist gut`);
-  renderChart("ftp", data.ftp, (box, points) => lineChart(box, points, { unit: "W/kg", decimals: 2, label: "FTP pro kg" }));
+  period.setData(data.fitness.points.map((p) => ({ date: p.date, value: p.fitness })), data.program_start);
+  renderCharts();
 }
+
+const period = rangeControl(renderCharts);
 
 function renderHistory({ configured, history_loaded_at: loadedAt }) {
   $("history").hidden = false;
@@ -83,9 +180,7 @@ function renderHistory({ configured, history_loaded_at: loadedAt }) {
 }
 
 async function loadOverview() {
-  const requested = range;
-  const { ok, data } = await api("GET", `/api/velo/overview?range=${requested}`);
-  if (requested !== range) return; // inzwischen umgeschaltet
+  const { ok, data } = await api("GET", "/api/velo/overview");
   setMsg("page-msg", ok ? "" : data.error || "Laden fehlgeschlagen.");
   if (!ok) return;
   renderOverview(data);
@@ -199,13 +294,11 @@ async function syncIfStale() {
   if (ok && data.synced) await Promise.all([loadOverview(), loadMonth()]);
 }
 
-for (const button of document.querySelectorAll(".range button")) {
+for (const button of document.querySelectorAll("[data-info]")) {
   button.addEventListener("click", () => {
-    range = button.dataset.range;
-    for (const other of document.querySelectorAll(".range button")) {
-      other.setAttribute("aria-pressed", String(other === button));
-    }
-    loadOverview();
+    const info = $(button.dataset.info);
+    info.hidden = !info.hidden;
+    button.setAttribute("aria-expanded", String(!info.hidden));
   });
 }
 $("prev-month").addEventListener("click", () => shiftMonth(-1));

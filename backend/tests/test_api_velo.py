@@ -27,8 +27,8 @@ def add_ride(day, icu_id="i1", **kwargs):
     db.session.commit()
 
 
-def get_overview(client, selected="program"):
-    response = client.get(f"/api/velo/overview?range={selected}")
+def get_overview(client):
+    response = client.get("/api/velo/overview")
     assert response.status_code == 200
     return response.get_json()
 
@@ -44,7 +44,7 @@ def test_without_profile_both_endpoints_answer_404(client):
     assert client.get("/api/velo/month/2026-10").status_code == 404
 
 
-@pytest.mark.parametrize("url", ["/api/velo/overview?range=all", "/api/velo/month/2026-13", "/api/velo/month/abc"])
+@pytest.mark.parametrize("url", ["/api/velo/month/2026-13", "/api/velo/month/abc"])
 def test_invalid_parameters_are_rejected(client, profile, url):
     assert client.get(url).status_code == 400
 
@@ -57,12 +57,28 @@ def test_empty_database_gives_a_reason_for_every_element(client, profile):
     assert data["intervals"]["history_loaded_at"] is None
 
 
-def test_program_in_the_future_explains_itself(client, profile):
+def test_weeks_without_rides_or_target_give_a_reason(client, profile):
+    profile.program_start_date = TODAY + timedelta(days=10)
+    db.session.commit()
+    weeks = get_overview(client)["weeks"]
+    assert weeks["points"] == [] and weeks["reason"]
+
+
+def test_program_in_the_future_has_weeks_without_target(client, profile):
+    add_ride(TODAY, history=True)
     profile.program_start_date = TODAY + timedelta(days=10)
     db.session.commit()
     data = get_overview(client)
-    assert data["weeks"]["points"] == []
-    assert "12 Monate" in data["weeks"]["reason"]
+    assert data["program_start"] == profile.program_start_date.isoformat()
+    assert all(w["target_hours"] is None for w in data["weeks"]["points"])
+
+
+def test_fitness_points_carry_fatigue(client, profile):
+    db.session.add(IcuWellness(day=TODAY, ctl=36, atl=50))
+    db.session.commit()
+    assert get_overview(client)["fitness"]["points"] == [
+        {"date": TODAY.isoformat(), "fitness": 36, "fatigue": 50, "form": -14}
+    ]
 
 
 def test_tiles_show_latest_fitness_with_change_over_four_weeks(client, profile):
@@ -73,7 +89,7 @@ def test_tiles_show_latest_fitness_with_change_over_four_weeks(client, profile):
     db.session.commit()
     values = get_overview(client)["tiles"]["values"]
     assert (values["fitness"], values["fatigue"], values["form"], values["fitness_delta"]) == (36, 50, -14, 6)
-    assert values["form_warning"] is True
+    assert values["form_warning"] is False
 
 
 def test_history_rides_count_and_hidden_rides_do_not(client, profile):
@@ -88,10 +104,9 @@ def test_history_rides_count_and_hidden_rides_do_not(client, profile):
     assert [(r["minutes"], r["decoupling"], r["indoor"]) for r in day["rides"]] == [(120, 4.0, False)]
 
 
-def test_twelve_months_reaches_before_program_start_without_target(client, profile):
+def test_overview_reaches_before_program_start_without_target(client, profile):
     add_ride(START - timedelta(days=60), history=True, power_hr_z2=1.0, power_hr_z2_mins=30)
-    assert get_overview(client)["power"]["points"] == []
-    data = get_overview(client, "12m")
+    data = get_overview(client)
     assert len(data["power"]["points"]) == 1
     assert data["weeks"]["points"][0]["target_hours"] is None
     assert data["weeks"]["points"][-1]["target_hours"] > 0
@@ -128,6 +143,6 @@ def test_ftp_per_kg_uses_the_weight_before_the_test(client, profile):
 
 
 def test_looking_does_not_create_training_days(client, profile):
-    get_overview(client, "12m")
+    get_overview(client)
     client.get(f"/api/velo/month/{TODAY + timedelta(days=90):%Y-%m}")
     assert TrainingDay.query.count() == 0

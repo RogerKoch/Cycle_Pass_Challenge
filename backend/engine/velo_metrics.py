@@ -10,7 +10,7 @@ MIN_POWER_HR_MINUTES = 20  # weniger Minuten in Puls-Z2 sind zu zufaellig
 MIN_DECOUPLING_SECONDS = 90 * 60
 MAX_DECOUPLING_INTENSITY = 76  # IF in %, darueber ist es keine Grundlagenfahrt
 DECOUPLING_LIMIT_PCT = 5
-FORM_WARNING_SHARE = 0.30  # Form unter -30 % der Fitness (Faustregel nach Friel)
+FORM_WARNING_LIMIT = -30  # Grenze zum hohen Risiko (Faustregel nach Friel), wie die Zonen im Chart
 
 DAY_INDOOR = "indoor"
 DAY_OUTDOOR = "outdoor"
@@ -24,9 +24,9 @@ def is_indoor(ride: ActivityRecord) -> bool:
     return ride.type == "VirtualRide" or bool(ride.trainer)
 
 
-def form_warning(fitness: float, form: float) -> bool:
-    """True, wenn die Form tiefer liegt als -30 % der Fitness."""
-    return form < -FORM_WARNING_SHARE * fitness
+def form_warning(form: float) -> bool:
+    """True, wenn die Form tiefer liegt als -30."""
+    return form < FORM_WARNING_LIMIT
 
 
 def power_at_reference_hr(ride: ActivityRecord) -> float | None:

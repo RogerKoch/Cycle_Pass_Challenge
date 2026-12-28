@@ -20,9 +20,9 @@ def test_indoor_is_virtual_or_trainer(kwargs, indoor):
     assert metrics.is_indoor(ride(**kwargs)) is indoor
 
 
-def test_form_warns_only_below_minus_30_percent_of_fitness():
-    assert metrics.form_warning(40, -12.1)
-    assert not metrics.form_warning(40, -12)
+def test_form_warns_only_below_minus_30():
+    assert metrics.form_warning(-30.1)
+    assert not metrics.form_warning(-30)
 
 
 def test_power_needs_twenty_minutes_in_zone_2():
