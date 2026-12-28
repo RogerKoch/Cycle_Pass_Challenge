@@ -133,3 +133,12 @@ def test_zone_limits_are_added_to_already_stored_rides(app, client, profile):
     db.session.commit()
     data = client.get("/api/velo/ride/i1").get_json()
     assert data["zone_limits"]["hr"] == [134, 149] and data["streams"] == {"time": [0, 1]}
+
+
+@pytest.mark.parametrize(("stored", "shown"), [
+    ("Zwift - Intervals icu: Rekom-Spin", "Zwift - Rekom-Spin"), ("Intervals.icu: Grundlage", "Grundlage"),
+    ("Furka", "Furka"), (None, None),
+])
+def test_ride_names_drop_the_intervals_prefix(app, client, profile, stored, shown):
+    _ride(app, StreamClient(), name=stored)
+    assert client.get("/api/velo/ride/i1").get_json()["ride"]["name"] == shown

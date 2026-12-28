@@ -98,7 +98,7 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
     data, reason = _load(client, icu_id, indoor, reload)
     streams = {k: v for k, v in data.items() if k != "zones"}
     ride = {
-        "id": row.icu_id, "name": row.name, "date": row.day.isoformat(), "indoor": indoor,
+        "id": row.icu_id, "name": metrics.display_name(row.name), "date": row.day.isoformat(), "indoor": indoor,
         "minutes": row.moving_seconds / 60 if row.moving_seconds else None,
         "load": row.training_load, "avg_watts": row.avg_watts, "weighted_watts": row.weighted_watts,
         "avg_hr": row.avg_hr, "elevation_gain": None if indoor else row.elevation_gain,

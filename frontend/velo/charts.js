@@ -113,10 +113,15 @@ function vDraw(container) {
         y: y(upper), height: y(lower) - y(upper) }));
       if (!narrow) svg.append(vNode("text", { x: W - right + 8, y: (y(upper) + y(lower)) / 2 + 4 }, zone.name));
     }
-    for (const tick of ticks) {
-      svg.append(vNode("line", { class: "grid", x1: V_LEFT, x2: W - right, y1: y(tick), y2: y(tick) }),
-        vNode("text", { x: V_LEFT - V_GAP, y: y(tick) + 4, "text-anchor": "end" }, chartNum(tick, decimals)));
-    }
+    // liegen die Linien zu eng, nur jede zweite beschriften
+    const every = height / Math.max(1, ticks.length - 1) < 22 ? 2 : 1;
+    if (ticks.every((t, i) => i % every || Number.isInteger(t))) decimals = 0;
+    ticks.forEach((tick, i) => {
+      svg.append(vNode("line", { class: "grid", x1: V_LEFT, x2: W - right, y1: y(tick), y2: y(tick) }));
+      if (i % every === 0) {
+        svg.append(vNode("text", { x: V_LEFT - V_GAP, y: y(tick) + 4, "text-anchor": "end" }, chartNum(tick, decimals)));
+      }
+    });
     for (const series of panel.series) vSeries(svg, series, { spec, x, y, at, base: from + height, barMs, zones: panel.zones });
     for (const ref of panel.refs || []) {
       svg.append(vNode("line", { class: `ref ${ref.cls || ""}`, x1: V_LEFT, x2: W - right, y1: y(ref.value), y2: y(ref.value) }),

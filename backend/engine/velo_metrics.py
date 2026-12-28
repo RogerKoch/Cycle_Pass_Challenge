@@ -1,5 +1,6 @@
 """Kennzahlen der Velo-Seite (reine Funktionen, ohne DB). Regeln: docs/specs/2026-12-26-velo-dashboard-plan.md."""
 
+import re
 from datetime import date
 
 from backend.engine.imported_training import ActivityRecord
@@ -67,6 +68,11 @@ def day_state(day: date, today: date, rides: list[ActivityRecord], status: str |
     if status == STATUS_SKIPPED or day < today:
         return DAY_SKIPPED
     return DAY_PLANNED
+
+
+def display_name(name: str | None) -> str | None:
+    """Fahrtname ohne den Zusatz, den Zwift bei Workouts aus intervals.icu voranstellt."""
+    return re.sub(r"intervals[ .]icu:\s*", "", name, flags=re.IGNORECASE) if name else name
 
 
 def outdoor_elevation(rides: list[ActivityRecord]) -> float:
