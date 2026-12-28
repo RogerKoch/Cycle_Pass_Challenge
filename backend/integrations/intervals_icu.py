@@ -178,6 +178,23 @@ def parse_zone_limits(body: object) -> dict[str, list[int]]:
     return result
 
 
+def parse_intervals(body: object) -> list[dict]:
+    """Erkannte Intervalle einer Aktivitaet, Zeiten in Sekunden ab Start."""
+    if not isinstance(body, dict):
+        raise IcuError("unerwartete Antwort von intervals.icu")
+    result = []
+    for row in body.get("icu_intervals") or []:
+        start, end = _number(row.get("start_time")), _number(row.get("end_time"))
+        if start is None or end is None:
+            continue
+        watts, hr = _number(row.get("average_watts")), _number(row.get("average_heartrate"))
+        result.append({
+            "from": int(start), "to": int(end), "work": row.get("type") == "WORK",
+            "watts": None if watts is None else round(watts), "hr": None if hr is None else round(hr),
+        })
+    return result
+
+
 def parse_activity(data: dict) -> ActivityRecord | None:
     """Aktivitaet aus der API-Antwort; None ohne Datum und bei Strava-Importen.
 
@@ -324,6 +341,15 @@ class IcuClient:
         except ValueError as exc:
             raise IcuError("keine gültige JSON-Antwort von intervals.icu") from exc
         return parse_zone_limits(body)
+
+    def fetch_intervals(self, icu_id: str) -> list[dict]:
+        """Von intervals.icu erkannte Intervalle einer Aktivitaet."""
+        response = self._request("GET", f"/activity/{icu_id}/intervals")
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise IcuError("keine gültige JSON-Antwort von intervals.icu") from exc
+        return parse_intervals(body)
 
     def fetch_sport_settings(self) -> list[dict]:
         """Sport-Settings des Athleten (je Sportart FTP, Zonen, ...)."""

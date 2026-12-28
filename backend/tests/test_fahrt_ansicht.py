@@ -2,9 +2,10 @@ from datetime import date, timedelta
 
 import pytest
 
+from backend.engine.ride_analysis import blocks, minute_points
 from backend.engine.ride_streams import condense
 from backend.extensions import db
-from backend.integrations.intervals_icu import IcuError, parse_streams, parse_zone_limits
+from backend.integrations.intervals_icu import IcuError, parse_intervals, parse_streams, parse_zone_limits
 from backend.models.intervals import IcuActivity, IcuRideDetail
 from backend.models.user_profile import UserProfile
 
@@ -27,6 +28,12 @@ class StreamClient:
 
     def fetch_zone_limits(self, icu_id):
         return {"power": [131, 179], "hr": [134, 149]}
+
+    def fetch_intervals(self, icu_id):
+        return [
+            {"from": 0, "to": 600, "work": False, "watts": 120, "hr": 110},
+            {"from": 600, "to": 1200, "work": True, "watts": 210, "hr": 150},
+        ]
 
 
 @pytest.fixture()
@@ -142,3 +149,39 @@ def test_zone_limits_are_added_to_already_stored_rides(app, client, profile):
 def test_ride_names_drop_the_intervals_prefix(app, client, profile, stored, shown):
     _ride(app, StreamClient(), name=stored)
     assert client.get("/api/velo/ride/i1").get_json()["ride"]["name"] == shown
+
+
+def test_blocks_get_the_target_only_when_they_match_the_plan():
+    intervals = [
+        {"from": 0, "to": 905, "work": False}, {"from": 905, "to": 2100, "work": True},
+        {"from": 2100, "to": 2102, "work": False}, {"from": 2102, "to": 5000, "work": False},
+    ]
+    segments = [{"from": 0, "to": 900, "low": 110, "high": 150}, {"from": 900, "to": 2100, "low": 200, "high": 214}]
+    result = blocks(intervals, segments)
+    assert [(b["low"], b["high"]) for b in result] == [(110, 150), (200, 214), (None, None)]
+
+
+def test_a_single_block_is_no_table():
+    assert blocks([{"from": 0, "to": 3600, "work": False}], []) == []
+
+
+def test_minute_points_skip_minutes_without_pedalling_and_mark_the_half():
+    times = list(range(0, 1200, 30))
+    streams = {"time": times, "watts": [0 if t < 60 else 200 for t in times], "heartrate": [130] * len(times)}
+    points = minute_points(streams)
+    assert len(points) == 19 and points[0] == [200, 130, 1] and points[-1] == [200, 130, 2]
+    assert minute_points({"time": times, "heartrate": [130] * len(times)}) == []
+
+
+def test_parse_intervals_rounds_values_and_skips_rows_without_times():
+    body = {"icu_intervals": [
+        {"type": "WORK", "start_time": 10, "end_time": 70, "average_watts": 200.4, "average_heartrate": None},
+        {"type": "WORK", "start_time": None, "end_time": 70},
+    ]}
+    assert parse_intervals(body) == [{"from": 10, "to": 70, "work": True, "watts": 200, "hr": None}]
+
+
+def test_ride_page_data_contains_the_blocks(app, client, profile):
+    _ride(app, StreamClient())
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert [b["watts"] for b in data["blocks"]] == [120, 210] and data["points"] == []

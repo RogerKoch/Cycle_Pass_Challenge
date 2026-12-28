@@ -1,6 +1,7 @@
 "use strict";
 
-// Seite einer Fahrt: Kennzahlen, Strecke mit Hoehenprofil, Verlauf mit Ausschnitt, Zeit in Zonen.
+// Seite einer Fahrt: Kennzahlen, Strecke mit Hoehenprofil, Verlauf mit Ausschnitt, Intervalle, Zeit in Zonen,
+// Leistung gegen Puls.
 // Nutzt vChart (charts.js) mit Sekunden ab Start als Zeitachse.
 
 const MIN_POINTS = 10; // kleinster Ausschnitt
@@ -241,6 +242,55 @@ function renderZones() {
   setMsg("zones-hint", seconds ? "" : hr ? "Keine Puls-Zonen." : "Keine Leistungs-Zonen.");
 }
 
+// Belastungsbloecke (ohne solche alle); Spalten ohne einen einzigen Wert fallen weg
+function renderBlocks() {
+  const work = detail.blocks.filter((b) => b.work);
+  const rows = work.length ? work : detail.blocks;
+  $("blocks-card").hidden = !rows.length;
+  if (!rows.length) return;
+  const columns = [
+    ["Soll W", (b) => b.low !== null && (b.low === b.high ? num(b.low) : `${num(b.low)}–${num(b.high)}`)],
+    ["Ist W", (b) => b.watts !== null && num(b.watts)],
+    ["Puls", (b) => b.hr !== null && num(b.hr)],
+  ].filter(([, value]) => rows.some(value));
+  const table = makeTable(["Block", ...columns.map(([name]) => name)], rows.map((b, i) =>
+    [`${i + 1} · ${num((b.to - b.from) / 60)} min`,
+      ...columns.map(([, value]) => value(b) || "–")]));
+  table.className = "blocks";
+  $("blocks").replaceChildren(table);
+}
+
+// Punktwolke: x Watt, y Puls; Antippen oder Darueberfahren nennt die Werte des naechsten Punkts
+function renderScatter() {
+  const { points } = detail;
+  $("scatter-card").hidden = !points.length;
+  if (!points.length) return;
+  const box = $("scatter");
+  const W = Math.max(280, box.clientWidth || 560), H = W < 520 ? 230 : 300, left = 44, top = 24, bottom = 24;
+  const xs = chartTicks(Math.min(...points.map((p) => p[0])), Math.max(...points.map((p) => p[0])), W < 520 ? 4 : 6).ticks;
+  const ys = chartTicks(Math.min(...points.map((p) => p[1])), Math.max(...points.map((p) => p[1])), 4).ticks;
+  const x = (v) => left + ((v - xs[0]) / (xs.at(-1) - xs[0])) * (W - left - 16);
+  const y = (v) => top + ((ys.at(-1) - v) / (ys.at(-1) - ys[0])) * (H - top - bottom);
+  const svg = vNode("svg", { width: W, height: H, role: "img", "aria-label": "Puls je Minute über der Leistung, 1. und 2. Hälfte" });
+  svg.append(vNode("text", { x: 0, y: 12 }, "Puls (bpm) · nach rechts Leistung (W)"));
+  for (const t of ys) {
+    svg.append(vNode("line", { class: "grid", x1: left, x2: W - 16, y1: y(t), y2: y(t) }),
+      vNode("text", { x: left - 10, y: y(t) + 4, "text-anchor": "end" }, num(t)));
+  }
+  for (const t of xs) svg.append(vNode("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, num(t)));
+  for (const [watts, hr, half] of points) svg.append(vNode("circle", { class: `half${half}`, cx: x(watts), cy: y(hr), r: 3 }));
+  const read = (event) => {
+    const area = svg.getBoundingClientRect();
+    const px = event.clientX - area.left, py = event.clientY - area.top;
+    const distance = (p) => (x(p[0]) - px) ** 2 + (y(p[1]) - py) ** 2;
+    const [watts, hr, half] = points.reduce((a, b) => (distance(b) < distance(a) ? b : a));
+    setMsg("scatter-text", `${num(watts)} W · ${num(hr)} bpm · ${half}. Hälfte`);
+  };
+  svg.addEventListener("pointermove", read);
+  svg.addEventListener("pointerdown", read);
+  box.replaceChildren(svg);
+}
+
 function render() {
   const { ride, plan, streams, reason } = detail;
   document.title = ride.name || "Fahrt";
@@ -259,6 +309,8 @@ function render() {
   // zuerst Puls; ohne Puls, aber mit Leistung: Leistung
   zoneSource = !ride.hr_zone_secs && ride.zone_secs ? "zone_secs" : "hr_zone_secs";
   renderZones();
+  renderBlocks();
+  renderScatter();
 }
 
 async function load(reload = false) {
@@ -285,4 +337,10 @@ for (const button of document.querySelectorAll("#zone-source button")) {
   });
 }
 new ResizeObserver(() => { if (detail?.streams.time) drawMini(); }).observe($("range-mini").parentElement);
+let scatterWidth = 0;
+new ResizeObserver(() => {
+  const width = $("scatter").clientWidth;
+  if (width && width !== scatterWidth && detail) renderScatter();
+  scatterWidth = width;
+}).observe($("scatter"));
 load();
