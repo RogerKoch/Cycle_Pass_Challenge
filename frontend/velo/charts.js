@@ -1,0 +1,215 @@
+"use strict";
+
+// Charts der Velo-Seite: Felder mit gemeinsamer Zeitachse (Linien, Balken, Punkte), Werte per Maus, Finger
+// und Pfeiltasten. Nutzt die Helfer aus shared/chart.js (chartTicks, chartTime, chartNum, chartDay, chartDate, DAY_MS).
+
+const V_LEFT = 44;  // Platz fuer die Y-Werte samt Abstand zum Chart
+const V_GAP = 10;
+const V_LABEL = 64; // Mindestabstand der X-Beschriftungen
+
+function vNode(tag, attrs = {}, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// Beschriftungen der Zeitachse: bis ~10 Wochen Montage, sonst Monate
+function vDateTicks(t0, t1) {
+  const months = t1 - t0 > 70 * DAY_MS;
+  const ticks = [];
+  const d = new Date(t0);
+  d.setHours(12, 0, 0, 0);
+  if (months) d.setDate(1);
+  else d.setDate(d.getDate() + ((8 - d.getDay()) % 7));
+  while (d.getTime() <= t1) {
+    if (d.getTime() >= t0) {
+      const name = d.toLocaleDateString("de-CH", { month: "short" }).replace(".", "");
+      const text = months ? (d.getMonth() === 0 ? `${name} ${String(d.getFullYear()).slice(2)}` : name) : chartDay(d.getTime());
+      ticks.push({ time: d.getTime(), text });
+    }
+    if (months) d.setMonth(d.getMonth() + 1);
+    else d.setDate(d.getDate() + 7);
+  }
+  return ticks;
+}
+
+// spec: { label, times: [ms], domain: [t0, t1], barDays?, panels: [{ height: [schmal, breit], title?, decimals?,
+//   series: [{ kind: "line" | "area" | "bars" | "steps" | "dots", values: [Zahl | null], cls }],
+//   refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
+//   tip?: (i) => [Text], onSelect?: (i | null) => void }
+function vChart(container, spec) {
+  container._spec = spec;
+  if (!container._observer) {
+    container._observer = new ResizeObserver(() => {
+      if (container.clientWidth && container.clientWidth !== container._width) vDraw(container);
+    });
+    container._observer.observe(container);
+    // Tipp ausserhalb blendet die Werte wieder aus (am Handy gibt es kein "Maus weg")
+    document.addEventListener("pointerdown", (event) => {
+      if (!container.contains(event.target)) container._select?.(null);
+    });
+  }
+  vDraw(container);
+}
+
+function vDraw(container) {
+  const spec = container._spec;
+  const hadFocus = container.contains(document.activeElement);
+  container._width = container.clientWidth;
+  const W = Math.max(280, container.clientWidth || 560);
+  const narrow = W < 520;
+  const zoned = spec.panels.some((p) => p.zones);
+  const right = zoned && !narrow ? 92 : 10;
+  const [t0, t1] = spec.domain;
+  const plot = W - V_LEFT - right - V_GAP;
+  const x = (t) => (t1 === t0 ? V_LEFT + plot / 2 : V_LEFT + V_GAP / 2 + ((t - t0) / (t1 - t0)) * plot);
+  const barMs = (spec.barDays || 0) * DAY_MS;
+  const at = (i) => x(spec.times[i] + barMs / 2);
+
+  const svg = vNode("svg", { width: W, tabindex: 0, role: "img", "aria-label": spec.label });
+  const panels = [];
+  let top = 0;
+  for (const panel of spec.panels) {
+    top += panel.title ? (panels.length ? 38 : 26) : 8;
+    const height = panel.height[narrow ? 0 : 1];
+    const values = panel.series.flatMap((s) => s.values).concat((panel.refs || []).map((r) => r.value))
+      .filter((v) => v !== null);
+    const bars = panel.series.some((s) => s.kind === "bars");
+    let lo = panel.domain ? panel.domain[0] : bars ? 0 : Math.min(...values);
+    let hi = panel.domain ? panel.domain[1] : Math.max(...values);
+    let ticks = panel.ticks;
+    let decimals = 0;
+    if (!ticks) {
+      const nice = chartTicks(lo, bars ? Math.max(1, hi) : hi, narrow ? 3 : 4);
+      ticks = nice.ticks;
+      decimals = nice.decimals;
+      lo = ticks[0];
+      hi = ticks[ticks.length - 1];
+    }
+    const from = top;
+    const y = (v) => from + ((hi - v) / (hi - lo)) * height;
+    if (panel.title) svg.append(vNode("text", { x: 0, y: from - 12 }, panel.title));
+    for (const zone of panel.zones || []) {
+      const upper = Math.min(hi, zone.to), lower = Math.max(lo, zone.from);
+      if (upper <= lower) continue;
+      svg.append(vNode("rect", { class: `band ${zone.cls}`, x: V_LEFT, width: W - V_LEFT - right,
+        y: y(upper), height: y(lower) - y(upper) }));
+      if (!narrow) svg.append(vNode("text", { x: W - right + 8, y: (y(upper) + y(lower)) / 2 + 4 }, zone.name));
+    }
+    for (const tick of ticks) {
+      svg.append(vNode("line", { class: "grid", x1: V_LEFT, x2: W - right, y1: y(tick), y2: y(tick) }),
+        vNode("text", { x: V_LEFT - V_GAP, y: y(tick) + 4, "text-anchor": "end" }, chartNum(tick, decimals)));
+    }
+    for (const series of panel.series) vSeries(svg, series, { spec, x, y, at, base: from + height, barMs, zones: panel.zones });
+    for (const ref of panel.refs || []) {
+      svg.append(vNode("line", { class: `ref ${ref.cls || ""}`, x1: V_LEFT, x2: W - right, y1: y(ref.value), y2: y(ref.value) }),
+        vNode("text", { class: "reflabel", x: W - right, y: y(ref.value) - 5, "text-anchor": "end" }, ref.text));
+    }
+    panels.push({ panel, y });
+    top += height;
+  }
+
+  // X-Beschriftung steht exakt unter ihrem Datum; was am Rand nicht passt, faellt weg
+  const ticks = vDateTicks(t0, t1);
+  const every = Math.max(1, Math.ceil(ticks.length / Math.max(1, Math.floor(plot / V_LABEL))));
+  ticks.filter((_, i) => i % every === 0).forEach((tick) => {
+    const px = x(tick.time);
+    if (px < V_LEFT + 4 || px > W - right - 4) return;
+    svg.append(vNode("line", { class: "tick", x1: px, x2: px, y1: top, y2: top + 5 }),
+      vNode("text", { x: Math.min(px, W - 22), y: top + 22, "text-anchor": "middle" }, tick.text));
+  });
+  svg.setAttribute("height", top + 28);
+
+  const cursor = vNode("line", { class: "cursor", y1: 0, y2: top, visibility: "hidden" });
+  const focus = vNode("g");
+  svg.append(cursor, focus);
+  const tip = document.createElement("div");
+  tip.className = "chart-tip";
+  tip.setAttribute("role", "status");
+  tip.hidden = true;
+
+  let selected = null;
+  const select = (i) => {
+    const changed = i !== selected;
+    selected = i;
+    cursor.setAttribute("visibility", i === null ? "hidden" : "visible");
+    focus.replaceChildren();
+    tip.hidden = i === null || !spec.tip;
+    if (changed) spec.onSelect?.(i);
+    if (i === null) return;
+    const px = at(i);
+    cursor.setAttribute("x1", px);
+    cursor.setAttribute("x2", px);
+    for (const { panel, y } of panels) {
+      for (const series of panel.series) {
+        if (series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
+      }
+    }
+    if (!spec.tip) return;
+    tip.replaceChildren(...spec.tip(i).map((text) => Object.assign(document.createElement("span"), { textContent: text })));
+    tip.style.left = `${Math.max(0, px > W / 2 ? px - tip.offsetWidth - 8 : px + 8)}px`;
+  };
+  container._select = select;
+
+  const point = (event) => {
+    const px = event.clientX - svg.getBoundingClientRect().left;
+    let best = 0;
+    for (let i = 1; i < spec.times.length; i++) if (Math.abs(at(i) - px) < Math.abs(at(best) - px)) best = i;
+    select(best);
+  };
+  svg.addEventListener("pointerdown", point);
+  svg.addEventListener("pointermove", point);
+  svg.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") select(null); });
+  svg.addEventListener("blur", () => select(null));
+  svg.addEventListener("keydown", (event) => {
+    const last = spec.times.length - 1;
+    if (event.key === "Escape") select(null);
+    else if (event.key === "ArrowLeft") select(Math.max(0, (selected ?? last + 1) - 1));
+    else if (event.key === "ArrowRight") select(Math.min(last, (selected ?? -1) + 1));
+    else return;
+    event.preventDefault();
+  });
+
+  container.replaceChildren(svg, tip);
+  spec.onSelect?.(null);
+  if (hadFocus) svg.focus();
+}
+
+function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
+  const points = series.values.map((v, i) => (v === null ? null : { px: at(i), py: y(v), v, i })).filter(Boolean);
+  if (!points.length) return;
+  if (series.kind === "bars") {
+    for (const p of points) {
+      const left = x(spec.times[p.i]), width = x(spec.times[p.i] + barMs) - left;
+      const gap = Math.min(4, width * 0.2);
+      svg.append(vNode("rect", { class: `vbar ${p.i === spec.times.length - 1 ? "current" : ""}`, x: left + gap / 2,
+        width: Math.max(1, width - gap), y: p.py, height: base - p.py, rx: Math.min(4, width / 4) }));
+    }
+    return;
+  }
+  if (series.kind === "steps") {
+    for (const p of points) {
+      svg.append(vNode("line", { class: series.cls, x1: x(spec.times[p.i]), x2: x(spec.times[p.i] + barMs), y1: p.py, y2: p.py }));
+    }
+    return;
+  }
+  if (series.kind === "zoned") {
+    for (let i = 1; i < points.length; i++) {
+      const mean = (points[i].v + points[i - 1].v) / 2;
+      const zone = zones.find((z) => mean >= z.from) || zones[zones.length - 1];
+      svg.append(vNode("line", { class: `zline ${zone.cls}`, x1: points[i - 1].px, y1: points[i - 1].py,
+        x2: points[i].px, y2: points[i].py }));
+    }
+  } else if (series.kind !== "dots") {
+    const path = points.map((p) => `${p.px},${p.py}`).join(" ");
+    if (series.kind === "area") {
+      svg.append(vNode("polygon", { class: `area ${series.cls}`, points: `${points[0].px},${base} ${path} ${points[points.length - 1].px},${base}` }));
+    }
+    svg.append(vNode("polyline", { class: series.cls, points: path }));
+  }
+  // einzelner Punkt hat keine Linie; wenige Punkte zeigen die Messungen
+  if (series.kind === "dots" || points.length === 1 || (series.dots && points.length <= 40)) {
+    for (const p of points) svg.append(vNode("circle", { class: "dot", cx: p.px, cy: p.py, r: 4 }));
+  }
+}

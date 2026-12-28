@@ -21,13 +21,39 @@
     </header>
     <p class="msg" id="page-msg" role="status"></p>
 
-    <div class="range" role="group" aria-label="Zeitraum der Verläufe">
-      <button type="button" data-range="program" aria-pressed="true">Seit Programmstart</button>
-      <button type="button" data-range="12m" aria-pressed="false">12 Monate</button>
-    </div>
-
     <dl class="tiles" id="tiles"></dl>
     <p class="hint" id="tiles-hint"></p>
+
+    <section class="range-box" aria-label="Zeitraum der Verläufe">
+      <div class="range-chips" id="range-chips" role="group" aria-label="Zeitraum wählen">
+        <button type="button" data-days="42">6 Wochen</button>
+        <button type="button" data-days="91">3 Monate</button>
+        <button type="button" data-days="182">6 Monate</button>
+        <button type="button" data-program>Programm</button>
+        <button type="button" data-days="365">12 Monate</button>
+      </div>
+      <div class="range-slider">
+        <svg class="vchart-mini" id="range-mini" height="40" aria-hidden="true"></svg>
+        <input type="range" id="range-from" min="0" max="365" step="1" aria-label="Beginn des Zeitraums">
+        <input type="range" id="range-to" min="0" max="365" step="1" aria-label="Ende des Zeitraums">
+      </div>
+      <p class="hint" id="range-text"></p>
+    </section>
+
+    <section class="wide">
+        <div class="vhead">
+          <h2 id="fitness-title">Fitness und Form</h2>
+          <button type="button" class="icon-btn" data-info="fitness-info" aria-expanded="false" aria-controls="fitness-info" aria-label="Erklärung zu Fitness und Form">ⓘ</button>
+        </div>
+        <p class="vinfo" id="fitness-info" hidden>Fitness: Trainingsbelastung im Schnitt der letzten 42 Tage. Ermüdung: dasselbe über 7 Tage. Form = Fitness minus Ermüdung: Optimal (−30 bis −10) baut auf, Frisch (5 bis 20) passt für Passtage, unter −30 ist zu viel. Faustregeln, keine gemessenen Grenzen. <a href="../hilfe/#velo">Mehr</a></p>
+        <div class="fitness-body">
+          <div class="readout" id="fitness-readout" aria-live="polite"></div>
+          <div class="fitness-plot">
+            <div class="vchart" id="fitness-chart"></div>
+          </div>
+        </div>
+        <p class="hint" id="fitness-hint"></p>
+      </section>
 
     <div class="velo-grid">
       <section aria-labelledby="month-title">
@@ -46,32 +72,43 @@
       </section>
 
       <section>
-        <h2>Stunden pro Woche</h2>
-        <div class="chart" id="weeks-chart"></div>
-        <p class="hint" id="weeks-hint">Balken Ist, gestrichelt Soll aus dem Plan</p>
+        <div class="vhead">
+          <h2 id="weeks-title">Stunden pro Woche</h2>
+          <button type="button" class="icon-btn" data-info="weeks-info" aria-expanded="false" aria-controls="weeks-info" aria-label="Erklärung zu Stunden pro Woche">ⓘ</button>
+        </div>
+        <p class="vinfo" id="weeks-info" hidden>Gefahrene Stunden je Woche gegen das Soll aus dem Plan. Die hellere Säule ist die letzte, noch laufende Woche im Ausschnitt.</p>
+        <div class="vlegend"><span><i class="vbar"></i>gefahren</span><span><i class="soll"></i>Soll aus dem Plan</span></div>
+        <div class="vchart" id="weeks-chart"></div>
+        <p class="hint" id="weeks-hint"></p>
       </section>
 
       <section>
-        <h2>Fitness und Form <a class="info" href="../hilfe/#velo" aria-label="Erklärung">ⓘ</a></h2>
-        <div class="chart" id="fitness-chart"></div>
-        <p class="hint" id="fitness-hint"></p>
-      </section>
-
-      <section>
-        <h2 id="power-title">Leistung bei festem Puls</h2>
-        <div class="chart" id="power-chart"></div>
+        <div class="vhead">
+          <h2 id="power-title">Leistung bei festem Puls</h2>
+          <button type="button" class="icon-btn" data-info="power-info" aria-expanded="false" aria-controls="power-info" aria-label="Erklärung zu Leistung bei festem Puls">ⓘ</button>
+        </div>
+        <p class="vinfo" id="power-info" hidden>Watt, die du bei diesem Puls trittst (Fahrten mit mindestens 20 Minuten in Puls-Zone 2). Mehr Watt beim gleichen Puls = fitter. Als Trend lesen: Hitze und Müdigkeit verschieben den Wert.</p>
+        <div class="vchart" id="power-chart"></div>
         <p class="hint" id="power-hint"></p>
       </section>
 
       <section>
-        <h2 id="decoupling-title">Entkopplung lange Fahrten</h2>
-        <div class="chart" id="decoupling-chart"></div>
+        <div class="vhead">
+          <h2 id="decoupling-title">Entkopplung lange Fahrten</h2>
+          <button type="button" class="icon-btn" data-info="decoupling-info" aria-expanded="false" aria-controls="decoupling-info" aria-label="Erklärung zu Entkopplung lange Fahrten">ⓘ</button>
+        </div>
+        <p class="vinfo" id="decoupling-info" hidden>Wie stark der Puls im Lauf einer lockeren Fahrt ab 90 Minuten gegen die Leistung wegdriftet. Unter 5 % ist gut.</p>
+        <div class="vchart" id="decoupling-chart"></div>
         <p class="hint" id="decoupling-hint"></p>
       </section>
 
       <section>
-        <h2 id="ftp-title">FTP pro kg</h2>
-        <div class="chart" id="ftp-chart"></div>
+        <div class="vhead">
+          <h2 id="ftp-title">FTP pro kg</h2>
+          <button type="button" class="icon-btn" data-info="ftp-info" aria-expanded="false" aria-controls="ftp-info" aria-label="Erklärung zu FTP pro kg">ⓘ</button>
+        </div>
+        <p class="vinfo" id="ftp-info" hidden>Schwellenleistung (FTP) je Kilogramm: zählt am Berg. FTP aus dem Test, Gewicht aus dem letzten Check-in davor.</p>
+        <div class="vchart" id="ftp-chart"></div>
         <p class="hint" id="ftp-hint"></p>
       </section>
     </div>
@@ -86,6 +123,8 @@
 
   <script src="../shared/ui.js"></script>
   <script src="../shared/chart.js"></script>
+  <script src="charts.js"></script>
+  <script src="range.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
