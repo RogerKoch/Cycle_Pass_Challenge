@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mockup Fahrt-Ansicht</title>
+<style>:root{--surface-2:#fff;--border:#dfe6ee;--text-secondary:#5b6b7f;--bg-accent:#e3ecf7;--text-accent:#1d4e89;--bg-neutral:#eef2f6}
+body{font-family:system-ui,sans-serif;background:#f4f7fa;color:#142033;margin:16px auto;max-width:900px;padding:0 8px}
+button{background:#fff;border:1px solid var(--border);border-radius:8px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden}</style></head><body>
+<h2 class="sr-only">Mockup der Seite einer einzelnen Fahrt: Kennzahlen, Karte, Verlauf mit Zoom-Schiebern, Zeit in Zonen, Intervalle und Leistung gegen Puls, umschaltbar zwischen Handy und Desktop.</h2>
+<style>
+#f{--w:#2a78d6;--h:#eb6834;font-size:13px}
+@media (prefers-color-scheme:dark){#f{--w:#3987e5;--h:#d95926}}
+#f button{font-size:12px;min-height:32px;padding:0 10px}
+#f button[aria-pressed="true"]{background:var(--bg-accent);color:var(--text-accent)}
+#f .c{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+#f .t{font-size:15px;font-weight:500;margin-bottom:6px}
+#f .k{display:grid;gap:6px;margin-bottom:10px}
+#f .k div{background:var(--surface-2);border:.5px solid var(--border);border-radius:10px;padding:8px}
+#f .k b{display:block;font-size:18px;font-weight:500}
+#f .k span,#f .s{color:var(--text-secondary);font-size:12px}
+#f svg{display:block}
+#f svg text{font-size:12px;fill:var(--text-secondary)}
+#f table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#f td,#f th{text-align:right;padding:4px 2px;border-bottom:.5px solid var(--border);font-weight:400}
+#f th{color:var(--text-secondary);font-size:12px}
+#f td:first-child,#f th:first-child{text-align:left}
+#f input{width:100%}
+#f .g{display:grid;gap:0 10px}
+</style>
+<div id="f">
+<div style="display:flex;gap:4px;align-items:center;margin-bottom:10px">Ansicht <button data-v="1" aria-pressed="false">Handy 375</button><button data-v="0" aria-pressed="true">Desktop</button></div>
+<div id="page" style="margin:0 auto">
+<div class="s">‹ Velo</div>
+<div style="font-size:18px;font-weight:500">Sweet Spot 3×12 min</div>
+<div class="s" style="margin-bottom:8px">Di., 22. Dez. 2026 · draussen · geplant: 75 min Sweet Spot</div>
+<div class="k" id="k"></div>
+<div class="c"><div class="t">Strecke</div><div id="map"></div><div class="s">Hier schematisch; in der App mit Hintergrundkarte.</div></div>
+<div class="c"><div class="t">Verlauf</div><div class="s" id="sel"></div><div id="st"></div>
+<label class="s">Ausschnitt von <input type="range" id="a" min="0" max="75" value="0" step="1"></label>
+<label class="s">bis <input type="range" id="b" min="0" max="75" value="75" step="1"></label>
+<button id="all">Ganze Fahrt</button></div>
+<div class="g" id="g">
+<div class="c"><div class="t">Intervalle</div><table><thead><tr><th>Block</th><th>Soll W</th><th>Ist W</th><th>Puls</th></tr></thead><tbody><tr><td>1 · 12 min</td><td>210–225</td><td>219</td><td>148</td></tr><tr><td>2 · 12 min</td><td>210–225</td><td>221</td><td>153</td></tr><tr><td>3 · 12 min</td><td>210–225</td><td>214</td><td>157</td></tr></tbody></table></div>
+<div class="c"><div class="t">Zeit in Zonen</div><div id="z"></div></div>
+<div class="c"><div class="t">Leistung gegen Puls</div><div class="s">● 1. Hälfte &nbsp; ○ 2. Hälfte · je Punkt 1 min</div><div id="x"></div></div>
+</div></div></div>
+<script>{
+const $=i=>document.getElementById(i);let phone=0;
+const N=300,W=[],H=[],C=[],E=[];let hr=110;
+for(let i=0;i<N;i++){const m=i/4,iv=(m>15&&m<27)||(m>32&&m<44)||(m>49&&m<61);const w=(iv?218:m<10?120+m*4:140)+Math.sin(i*1.7)*9+Math.sin(i*.31)*6;hr+=((w*.62+14+m*.12)-hr)*.09;W.push(w);H.push(hr);C.push(86+Math.sin(i*.9)*5-(iv?3:0));E.push(430+260*Math.sin(m/24)**2+m*1.5)}
+function panel(el,arr,a,b,h,lo,hi,label,color,band){const Wd=el.clientWidth,L=36,x=i=>L+(i-a)/(b-a)*(Wd-L-4),y=v=>18+(1-(v-lo)/(hi-lo))*h;let s=`<text x="0" y="12">${label}</text>`;
+if(band)[[15,27],[32,44],[49,61]].forEach(([p,q])=>{const l=Math.max(p*4,a),r=Math.min(q*4,b);if(r>l)s+=`<rect x="${x(l)}" width="${x(r)-x(l)}" y="${y(225)}" height="${y(210)-y(225)}" fill="${color}" opacity=".22"/>`});
+[lo,(lo+hi)/2,hi].forEach(v=>s+=`<line x1="${L}" x2="${Wd-4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`);
+let p='';for(let i=a;i<b;i++)p+=`${x(i)},${y(Math.min(hi,Math.max(lo,arr[i])))} `;
+return `<svg width="${Wd}" height="${h+26}">${s}<polyline points="${p}" fill="none" stroke="${color}" stroke-width="1.5"/></svg>`}
+function draw(){$('page').style.maxWidth=phone?'375px':'100%';
+$('k').style.gridTemplateColumns=`repeat(${phone?3:6},1fr)`;
+$('g').style.gridTemplateColumns=phone?'1fr':'1fr 1fr';
+let a=+$('a').value,b=+$('b').value;if(b-a<3){b=Math.min(75,a+3);a=b-3}
+const i=a*4,j=b*4,avg=r=>Math.round(r.slice(i,j).reduce((p,q)=>p+q,0)/(j-i));
+$('k').innerHTML=[['Dauer','75 min'],['Load','82'],['Watt Ø',avg(W)+' W'],['Gewichtet','196 W'],['Puls Ø',avg(H)],['Höhenmeter','540 m']].map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join('');
+$('sel').textContent=(a===0&&b===75?'Ganze Fahrt':`Minute ${a}–${b}`)+` · Ø ${avg(W)} W · ${avg(H)} bpm · ${avg(C)} U/min`;
+const st=$('st'),hh=phone?70:90;
+st.innerHTML=panel(st,W,i,j,hh+20,80,260,'Leistung (W) · Zielbereich hinterlegt','var(--w)',1)+panel(st,H,i,j,hh,100,170,'Puls (bpm)','var(--h)')+panel(st,C,i,j,50,70,100,'Trittfrequenz','var(--text-secondary)')+panel(st,E,i,j,50,400,800,'Höhe (m)','var(--text-secondary)');
+const mw=$('map').clientWidth,mh=phone?170:240;let d='',q='';for(let t=0;t<=100;t++){const u=t/100*6.283,px=mw/2+Math.cos(u)*(mw*.34+18*Math.sin(u*3)),py=mh/2+Math.sin(u)*(mh*.34+14*Math.cos(u*5));d+=(t?'L':'M')+px+' '+py;if(t>=i/3&&t<=j/3)q+=(q?'L':'M')+px+' '+py}
+$('map').innerHTML=`<svg width="${mw}" height="${mh}"><rect width="100%" height="100%" rx="8" fill="var(--bg-neutral)"/><path d="M0 ${mh*.7}C${mw*.3} ${mh*.4} ${mw*.6} ${mh} ${mw} ${mh*.45}" fill="none" stroke="var(--border)" stroke-width="10"/><path d="${d}" fill="none" stroke="var(--text-secondary)" stroke-width="2"/><path d="${q}" fill="none" stroke="var(--w)" stroke-width="4"/></svg>`;
+const z=[9,31,4,29,2,0,0],col=['#7fa6c9','#7fae8f','#d6c07a','#d3a074','#c47a74','#a9636a','#86566d'];
+$('z').innerHTML=z.map((v,n)=>`<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><span class="s" style="width:20px">Z${n+1}</span><div style="flex:1"><div style="width:${v/31*100}%;height:12px;background:${col[n]};border-radius:2px"></div></div><span style="width:48px;text-align:right">${v} min</span></div>`).join('');
+const x=$('x'),xw=x.clientWidth;let s='';[120,180,240].forEach(v=>s+=`<text x="${36+(v-80)/170*(xw-46)}" y="186" text-anchor="middle">${v} W</text>`);[110,140,170].forEach(v=>s+=`<text x="28" y="${164-(v-100)/70*150}" text-anchor="end">${v}</text><line x1="36" x2="${xw}" y1="${160-(v-100)/70*150}" y2="${160-(v-100)/70*150}" stroke="var(--border)"/>`);
+for(let k=40;k<N;k+=4){const cx=36+(W[k]-80)/170*(xw-46),cy=160-(H[k]-100)/70*150,second=k>150;s+=`<circle cx="${cx}" cy="${cy}" r="3" fill="${second?'none':'var(--w)'}" stroke="var(--w)"/>`}
+x.innerHTML=`<svg width="${xw}" height="192">${s}</svg>`}
+document.querySelectorAll('#f [data-v]').forEach(e=>e.onclick=()=>{phone=+e.dataset.v;document.querySelectorAll('#f [data-v]').forEach(o=>o.setAttribute('aria-pressed',o===e));draw()});
+$('a').oninput=$('b').oninput=draw;$('all').onclick=()=>{$('a').value=0;$('b').value=75;draw()};
+new ResizeObserver(draw).observe($('f'));draw();
+}</script>
+<hr>
+<h2 class="sr-only">Zweite Fassung der Fahrt-Seite: Höhenprofil unter der Karte mit mitlaufendem Punkt auf der Strecke und ein einzeiliger Ausschnitt-Regler für den Verlauf.</h2>
+<style>
+#f2{--w:#2a78d6;--h:#eb6834;font-size:13px}
+@media (prefers-color-scheme:dark){#f2{--w:#3987e5;--h:#d95926}}
+#f2 button{font-size:12px;min-height:32px;padding:0 10px}
+#f2 button[aria-pressed="true"]{background:var(--bg-accent);color:var(--text-accent)}
+#f2 .c{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+#f2 .t{font-size:15px;font-weight:500;margin-bottom:6px}
+#f2 .s{color:var(--text-secondary);font-size:12px;min-height:18px}
+#f2 svg{display:block;touch-action:none;user-select:none}
+#f2 svg text{font-size:12px;fill:var(--text-secondary)}
+</style>
+<div id="f2">
+<div style="display:flex;gap:4px;align-items:center;margin-bottom:10px">Ansicht <button data-v="1" aria-pressed="false">Handy 375</button><button data-v="0" aria-pressed="true">Desktop</button></div>
+<div id="pg" style="margin:0 auto">
+<div class="c"><div class="t">Strecke</div><div id="m2map"></div><div class="s" id="pos" aria-live="polite"></div><div id="prof"></div></div>
+<div class="c"><div style="display:flex;justify-content:space-between;align-items:center"><div class="t" style="margin:0">Verlauf</div><button id="all2">Ganze Fahrt</button></div>
+<div id="rng"></div><div class="s" id="sel2"></div><div id="st2"></div></div>
+</div></div>
+<script>{
+const $=i=>document.getElementById(i);let phone=0,a=0,b=300,cur=110;
+const N=300,W=[],H=[],C=[],E=[];let hr=110;
+for(let i=0;i<N;i++){const m=i/4,iv=(m>15&&m<27)||(m>32&&m<44)||(m>49&&m<61);const w=(iv?218:m<10?120+m*4:140)+Math.sin(i*1.7)*9+Math.sin(i*.31)*6;hr+=((w*.62+14+m*.12)-hr)*.09;W.push(w);H.push(hr);C.push(86+Math.sin(i*.9)*5);E.push(430+260*Math.sin(m/24)**2+m*1.5)}
+const L=36,xs=(i,w,p,q)=>L+(i-p)/(q-p)*(w-L-8);
+const line=(arr,p,q,w,y)=>{let s='';for(let i=p;i<q;i++)s+=`${xs(i,w,p,q)},${y(arr[i])} `;return s};
+function route(w,h,i){const u=i/N*6.283;return[w/2+Math.cos(u)*(w*.34+18*Math.sin(u*3)),h/2+Math.sin(u)*(h*.34+14*Math.cos(u*5))]}
+function mapDraw(){const e=$('m2map'),w=e.clientWidth,h=phone?170:240;let d='',s='';for(let i=0;i<=N;i+=3){const[p,q]=route(w,h,i);d+=(i?'L':'M')+p+' '+q;if(i>=a&&i<=b)s+=(s?'L':'M')+p+' '+q}const[px,py]=route(w,h,cur);
+e.innerHTML=`<svg width="${w}" height="${h}"><rect width="100%" height="100%" rx="8" fill="var(--bg-neutral)"/><path d="M0 ${h*.7}C${w*.3} ${h*.4} ${w*.6} ${h} ${w} ${h*.45}" fill="none" stroke="var(--border)" stroke-width="10"/><path d="${d}" fill="none" stroke="var(--text-secondary)" stroke-width="2"/><path d="${s}" fill="none" stroke="var(--w)" stroke-width="4"/><circle cx="${px}" cy="${py}" r="7" fill="var(--h)" stroke="var(--surface-2)" stroke-width="2"/></svg>`;
+$('pos').textContent=`Minute ${Math.round(cur/4)} · ${Math.round(E[cur])} m · ${Math.round(W[cur])} W · ${Math.round(H[cur])} bpm`}
+function profDraw(){const e=$('prof'),w=e.clientWidth,h=80,y=v=>8+(1-(v-400)/400)*h,x=xs(cur,w,0,N);
+e.innerHTML=`<svg width="${w}" height="${h+30}" role="slider" tabindex="0" aria-label="Position auf der Strecke, Minute" aria-valuemin="0" aria-valuemax="75" aria-valuenow="${Math.round(cur/4)}">${[400,600,800].map(v=>`<line x1="${L}" x2="${w-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}<polygon points="${L},${y(400)} ${line(E,0,N,w,y)} ${w-8},${y(400)}" fill="var(--text-secondary)" opacity=".15"/><polyline points="${line(E,0,N,w,y)}" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"/><line x1="${x}" x2="${x}" y1="8" y2="${h+8}" stroke="var(--h)"/><circle cx="${x}" cy="${y(E[cur])}" r="6" fill="var(--h)" stroke="var(--surface-2)" stroke-width="2"/><text x="${L}" y="${h+26}">Höhe (m) · darüberfahren oder ziehen</text></svg>`;
+const s=e.firstChild,set=i=>{cur=Math.max(0,Math.min(N-1,i));mapDraw();profDraw();stDraw()};
+const at=ev=>Math.round((ev.clientX-e.getBoundingClientRect().left-L)/(w-L-8)*N);
+e.onpointermove=e.onpointerdown=ev=>set(at(ev));
+s.onkeydown=ev=>{if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){ev.preventDefault();set(cur+(ev.key==='ArrowRight'?4:-4));e.firstChild.focus()}}}
+function rngDraw(){const e=$('rng'),w=e.clientWidth,h=40,X=i=>8+i/N*(w-16),y=v=>4+(1-(v-90)/160)*(h-8);let p='';for(let i=0;i<N;i++)p+=`${X(i)},${y(W[i])} `;
+const hd=(i,n)=>`<rect data-h="${n}" x="${X(i)-5}" y="0" width="10" height="${h}" rx="3" fill="var(--text-secondary)" tabindex="0" role="slider" aria-label="${n?'Ende':'Anfang'} des Ausschnitts, Minute" aria-valuemin="0" aria-valuemax="75" aria-valuenow="${Math.round(i/4)}" style="cursor:ew-resize"/>`;
+e.innerHTML=`<svg width="${w}" height="${h}"><polyline points="${p}" fill="none" stroke="var(--w)" stroke-width="1.2"/><rect x="${X(a)}" y="0" width="${X(b)-X(a)}" height="${h}" fill="var(--w)" opacity=".15"/>${hd(a,0)}${hd(b,1)}</svg>`;
+e.querySelectorAll('[data-h]').forEach(r=>r.onkeydown=ev=>{const d=ev.key==='ArrowRight'?4:ev.key==='ArrowLeft'?-4:0;if(!d)return;ev.preventDefault();move(+r.dataset.h,(+r.dataset.h?b:a)+d);$('rng').querySelectorAll('[data-h]')[+r.dataset.h].focus()})}
+function move(n,i){if(n)b=Math.max(a+12,Math.min(N,i));else a=Math.min(b-12,Math.max(0,i));all()}
+let drag=null;
+$('rng').onpointerdown=ev=>{const i=idx(ev);drag=Math.abs(i-a)<Math.abs(i-b)?0:1;$('rng').setPointerCapture(ev.pointerId);move(drag,i)};
+$('rng').onpointermove=ev=>{if(drag!==null)move(drag,idx(ev))};
+$('rng').onpointerup=$('rng').onpointercancel=()=>drag=null;
+function idx(ev){const r=$('rng').getBoundingClientRect();return Math.round((ev.clientX-r.left-8)/(r.width-16)*N)}
+function stDraw(){const e=$('st2'),w=e.clientWidth,pan=(arr,h,lo,hi,label,col)=>{const y=v=>18+(1-(v-lo)/(hi-lo))*h;return `<svg width="${w}" height="${h+24}"><text x="0" y="12">${label}</text>${[lo,hi].map(v=>`<line x1="${L}" x2="${w-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}<polyline points="${line(arr,a,b,w,v=>y(Math.max(lo,Math.min(hi,v))))}" fill="none" stroke="${col}" stroke-width="1.5"/>${cur>=a&&cur<b?`<line x1="${xs(cur,w,a,b)}" x2="${xs(cur,w,a,b)}" y1="18" y2="${h+18}" stroke="var(--h)"/>`:''}</svg>`};
+e.innerHTML=pan(W,phone?80:100,80,260,'Leistung (W)','var(--w)')+pan(H,70,100,170,'Puls (bpm)','var(--h)')+pan(C,44,70,100,'Trittfrequenz','var(--text-secondary)');
+const avg=r=>Math.round(r.slice(a,b).reduce((p,q)=>p+q,0)/(b-a));
+$('sel2').textContent=(a===0&&b===N?'Ganze Fahrt':`Minute ${Math.round(a/4)}–${Math.round(b/4)}`)+` · Ø ${avg(W)} W · ${avg(H)} bpm · ${avg(C)} U/min`}
+function all(){$('pg').style.maxWidth=phone?'375px':'100%';mapDraw();profDraw();rngDraw();stDraw()}
+$('all2').onclick=()=>{a=0;b=N;all()};
+document.querySelectorAll('#f2 [data-v]').forEach(e=>e.onclick=()=>{phone=+e.dataset.v;document.querySelectorAll('#f2 [data-v]').forEach(o=>o.setAttribute('aria-pressed',o===e));all()});
+new ResizeObserver(all).observe($('f2'));all();
+}</script>
+</body></html>
