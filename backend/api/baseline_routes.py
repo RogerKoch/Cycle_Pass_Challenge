@@ -32,12 +32,15 @@ def _target_bodyfat_from_weight(profile: UserProfile, checkin: Checkin | None) -
     return bodyfat if 0 < bodyfat < 100 else None
 
 
-def resolve_baseline(profile: UserProfile, checkin: Checkin | None) -> dict[str, tuple[ResolvedValue, str | None]]:
+def resolve_baseline(
+    profile: UserProfile, checkin: Checkin | None, measurements: list[BaselineMeasurement] | None = None
+) -> dict[str, tuple[ResolvedValue, str | None]]:
     """Loest alle Baseline-Felder auf (Messwert vor Schaetzwert).
 
     Args:
         profile: Nutzerprofil (Alter, Groesse).
         checkin: neuester Check-in (Gewicht, KFA fuer die Schaetzwerte), oder None ohne Check-in.
+        measurements: bereits geladene Messwerte; None = aus der DB laden.
 
     Returns:
         Feldname -> (ResolvedValue, updated_at als ISO-String oder None).
@@ -55,7 +58,8 @@ def resolve_baseline(profile: UserProfile, checkin: Checkin | None) -> dict[str,
         estimate_updated_at = {
             field: checkin.created_at.isoformat() for field in ("rmr_kcal", "ffm_kg", "bodyfat_pct")
         }
-    measured = {m.field_name: m for m in BaselineMeasurement.query.all()}
+    measurements = BaselineMeasurement.query.all() if measurements is None else measurements
+    measured = {m.field_name: m for m in measurements}
 
     result: dict[str, tuple[ResolvedValue, str | None]] = {}
     for field in BASELINE_FIELDS:

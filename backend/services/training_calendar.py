@@ -18,10 +18,10 @@ from backend.engine.cycling_sessions import (
     is_indoor_month,
 )
 from backend.engine.event_prep import SLOT_EVENT, EventSpan, apply_event_to_session, event_context
-from backend.engine.imported_training import ImportedDay, summarize_day
+from backend.engine.imported_training import ActivityRecord, ImportedDay, summarize_day
 from backend.engine.nutrition_calc import CyclingIntensity
 from backend.engine.plan_adjustments import KIND_DELOAD, AdjustmentSpan, apply_deload, is_forced_deload
-from backend.engine.strength_benchmarks import next_due
+from backend.engine.strength_benchmarks import ExerciseStages, exercise_stages, next_due
 from backend.engine.week_plan import (
     STATUS_DONE,
     STATUS_MODIFIED,
@@ -34,10 +34,11 @@ from backend.engine.week_plan import (
 from backend.extensions import db
 from backend.integrations.intervals_icu import IcuError, PushResult, configured_client, push_workouts
 from backend.models.events import event_spans
+from backend.models.exercise_swaps import exercise_swaps
 from backend.models.ftp_tests import FtpTest
 from backend.models.intervals import imported_records
 from backend.models.plan_adjustments import PlanAdjustment, adjustment_spans
-from backend.models.strength_benchmarks import StrengthBenchmark
+from backend.models.strength_benchmarks import StrengthBenchmark, current_benchmark
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
 
@@ -56,6 +57,43 @@ class TrainingParams:
     source: str = "plan"  # plan | manual | intervals
 
 
+@dataclass
+class CalendarData:
+    """Einmal geladene Daten, um beliebig viele Tage eines Zeitraums ohne weitere Abfragen aufzuloesen."""
+
+    rows: dict[date, TrainingDay]  # gespeicherte Tage der vollen Wochen
+    records: dict[date, list[ActivityRecord]]  # importierte Aktivitaeten
+    ftp_watts: int | None
+    spans: list[AdjustmentSpan]
+    events: list[EventSpan]
+    stages: ExerciseStages
+    swaps: dict[str, str]
+
+    def imported(self, day: date, weight_kg: float | None = None) -> ImportedDay | None:
+        """Wie imported_day, aus den geladenen Aktivitaeten."""
+        records = self.records.get(day)
+        return summarize_day(records, weight_kg) if records else None
+
+
+def load_calendar_data(first: date, last: date) -> CalendarData:
+    """Laedt die Kalenderdaten der vollen Wochen von `first` bis `last` (nur lesend)."""
+    monday, sunday = week_start(first), week_start(last) + timedelta(days=6)
+    return CalendarData(
+        rows=_stored_days(monday, sunday),
+        records=imported_records(monday, sunday),
+        ftp_watts=latest_ftp(),
+        spans=adjustment_spans(),
+        events=event_spans(),
+        stages=exercise_stages(current_benchmark()),
+        swaps=exercise_swaps(),
+    )
+
+
+def _stored_days(first: date, last: date) -> dict[date, TrainingDay]:
+    rows = TrainingDay.query.filter(TrainingDay.day_date >= first, TrainingDay.day_date <= last).all()
+    return {r.day_date: r for r in rows}
+
+
 def ensure_week(profile: UserProfile, day: date) -> list[TrainingDay]:
     """Liefert die 7 Tage der Woche von `day`; fehlende Tage werden aus der Standardwoche angelegt.
 
@@ -67,11 +105,7 @@ def ensure_week(profile: UserProfile, day: date) -> list[TrainingDay]:
         TrainingDay-Zeilen Montag bis Sonntag.
     """
     monday = week_start(day)
-    sunday = monday + timedelta(days=6)
-    rows = {
-        r.day_date: r
-        for r in TrainingDay.query.filter(TrainingDay.day_date >= monday, TrainingDay.day_date <= sunday).all()
-    }
+    rows = _stored_days(monday, monday + timedelta(days=6))
     created = False
     for offset in range(7):
         current = monday + timedelta(days=offset)
@@ -89,23 +123,24 @@ def ensure_week(profile: UserProfile, day: date) -> list[TrainingDay]:
     return [rows[monday + timedelta(days=offset)] for offset in range(7)]
 
 
-def peek_week(profile: UserProfile, day: date) -> list[TrainingDay]:
+def peek_week(
+    profile: UserProfile, day: date, stored: dict[date, TrainingDay] | None = None
+) -> list[TrainingDay]:
     """Wie ensure_week, schreibt aber nichts: fehlende Tage sind transiente Standardtage (nicht in der Session).
 
     Fuer reine Anzeigen (Monatsuebersicht), damit Blaettern keine fernen Wochen in der DB festschreibt.
+    `stored`: bereits geladene Tage der Woche (CalendarData.rows); None = aus der DB laden.
     """
     monday = week_start(day)
-    rows = {
-        r.day_date: r
-        for r in TrainingDay.query.filter(TrainingDay.day_date >= monday, TrainingDay.day_date <= monday + timedelta(days=6)).all()
-    }
+    rows = _stored_days(monday, monday + timedelta(days=6)) if stored is None else stored
     week = []
     for offset in range(7):
         current = monday + timedelta(days=offset)
-        if current not in rows:
+        row = rows.get(current)
+        if row is None:
             slot, strength = default_day_plan(profile.program_start_date, current, profile.rest_weekday, profile.sport)
-            rows[current] = TrainingDay(day_date=current, cycling_slot=slot, strength_session=strength, status=STATUS_PLANNED)
-        week.append(rows[current])
+            row = TrainingDay(day_date=current, cycling_slot=slot, strength_session=strength, status=STATUS_PLANNED)
+        week.append(row)
     return week
 
 

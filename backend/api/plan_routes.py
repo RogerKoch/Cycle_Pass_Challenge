@@ -1,7 +1,7 @@
 """API-Endpunkt fuer das tagesaktuelle Rad-/Ernaehrungs-Ziel."""
 
 import logging
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 
 from flask import Blueprint, jsonify, request
@@ -29,14 +29,19 @@ from backend.engine.plan_adjustments import active_kinds, effective_deficit
 from backend.engine.training_phase import get_current_phase
 from backend.engine.week_plan import phase_week
 from backend.extensions import db
+from backend.models.baseline_measurements import BaselineMeasurement
 from backend.models.checkins import Checkin
-from backend.models.events import event_spans
-from backend.models.ftp_tests import FtpTest
 from backend.models.food import FoodLogEntry
 from backend.models.intake import IntakeDay
-from backend.models.plan_adjustments import adjustment_spans
 from backend.models.user_profile import UserProfile
-from backend.services.training_calendar import ensure_week, imported_day, peek_week, resolve_cycling, training_params
+from backend.services.training_calendar import (
+    CalendarData,
+    ensure_week,
+    load_calendar_data,
+    peek_week,
+    resolve_cycling,
+    training_params,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +59,31 @@ class _PlanError(Exception):
         super().__init__(message)
         self.message = message
         self.status = status
+
+
+@dataclass
+class PlanData:
+    """Einmal geladene Daten, um die Plaene aller Tage eines Zeitraums zu berechnen."""
+
+    profile: UserProfile | None
+    checkins: list[Checkin]  # neueste zuerst
+    measurements: list[BaselineMeasurement]
+    intake: dict[date, IntakeDay]
+    calendar: CalendarData
+
+
+def load_plan_data(first: date, last: date) -> PlanData:
+    """Laedt alles, was build_plan fuer die Tage `first` bis `last` braucht."""
+    return PlanData(
+        profile=UserProfile.query.first(),
+        checkins=Checkin.query.order_by(Checkin.checkin_date.desc(), Checkin.created_at.desc()).all(),
+        measurements=BaselineMeasurement.query.all(),
+        intake={
+            d.intake_date: d
+            for d in IntakeDay.query.filter(IntakeDay.intake_date >= first, IntakeDay.intake_date <= last).all()
+        },
+        calendar=load_calendar_data(first, last),
+    )
 
 
 @plan_bp.get("/today")
@@ -89,9 +119,10 @@ def get_days_overview():
     if end < start or (end - start).days >= MAX_OVERVIEW_DAYS:
         return jsonify({"error": f"Zeitraum muss 1 bis {MAX_OVERVIEW_DAYS} Tage umfassen"}), 400
 
+    data = load_plan_data(start, end)
     eaten = {
-        d.intake_date: {"kcal": d.kcal, "protein_g": d.protein_g, "carbs_g": d.carbs_g, "fat_g": d.fat_g}
-        for d in IntakeDay.query.filter(IntakeDay.intake_date >= start, IntakeDay.intake_date <= end).all()
+        day: {"kcal": d.kcal, "protein_g": d.protein_g, "carbs_g": d.carbs_g, "fat_g": d.fat_g}
+        for day, d in data.intake.items()
     }
     planned: dict[date, dict] = {}
     for entry in FoodLogEntry.query.filter(
@@ -104,7 +135,7 @@ def get_days_overview():
     for offset in range((end - start).days + 1):
         current = start + timedelta(days=offset)
         try:
-            plan = build_plan(current)
+            plan = build_plan(current, data=data)
             target = {"kcal": plan["nutrition"]["target_kcal"], **{k: plan["macros"][k] for k in ("protein_g", "carbs_g", "fat_g")}}
         except _PlanError:
             target = None
@@ -147,12 +178,13 @@ def get_day_plan(day: str):
         return jsonify({"error": exc.message}), exc.status
 
 
-def build_plan(day: date, manual: dict | None = None) -> dict:
+def build_plan(day: date, manual: dict | None = None, data: PlanData | None = None) -> dict:
     """Rad-Zonen und Ernaehrungsziel fuer `day`.
 
     Args:
         day: Tag; fuer vergangene und kuenftige Tage wird nichts in die DB geschrieben.
         manual: manuelle Trainingsparameter (nur heute), siehe get_today_plan.
+        data: bereits geladene Daten eines Zeitraums, der `day` enthaelt; None = aus der DB laden.
 
     Returns:
         Antwort-Dict wie /api/plan/today.
@@ -160,26 +192,24 @@ def build_plan(day: date, manual: dict | None = None) -> dict:
     Raises:
         _PlanError: Profil/Check-in fehlt, Tag vor Programmstart oder ungueltige Parameter.
     """
-    profile = UserProfile.query.first()
+    data = load_plan_data(day, day) if data is None else data
+    calendar, profile = data.calendar, data.profile
     if profile is None:
         raise _PlanError("kein Profil vorhanden", 404)
     is_today = day == date.today()
     if day < profile.program_start_date and not is_today:
         raise _PlanError("vor Programmstart", 422)
 
-    newest = Checkin.query.order_by(Checkin.checkin_date.desc(), Checkin.created_at.desc())
-    checkin = newest.filter(Checkin.checkin_date <= day).first() or newest.first()
-    if checkin is None:
+    checkins = data.checkins
+    if not checkins:
         raise _PlanError("kein Check-in vorhanden, kcal-Ziel kann nicht berechnet werden", 422)
-
-    ftp_test = FtpTest.query.order_by(FtpTest.test_date.desc(), FtpTest.created_at.desc()).first()
+    checkin = next((c for c in checkins if c.checkin_date <= day), checkins[0])
 
     training = None
     block_override = None
     measured_cycling_kcal = None
     ramp_test = False
-    spans = adjustment_spans()
-    events = event_spans()
+    spans, events = calendar.spans, calendar.events
     event_ctx = event_context(day, events)
     if manual:
         try:
@@ -190,12 +220,12 @@ def build_plan(day: date, manual: dict | None = None) -> dict:
         except (KeyError, ValueError) as exc:
             raise _PlanError(f"ungueltige oder fehlende Query-Parameter: {exc}", 400) from exc
     else:
-        week_rows = ensure_week(profile, day) if is_today else peek_week(profile, day)
+        week_rows = ensure_week(profile, day) if is_today else peek_week(profile, day, calendar.rows)
         row = next(r for r in week_rows if r.day_date == day)
         today_phase, week = phase_week(profile.program_start_date, day)
         session = resolve_cycling(row, today_phase.phase_id, week, spans, events, profile.indoor_months)
         ramp_test = session is not None and session.slot == SLOT_FTP_TEST
-        params = training_params(row, session, imported_day(day, checkin.weight_kg))
+        params = training_params(row, session, calendar.imported(day, checkin.weight_kg))
         measured_cycling_kcal = params.cycling_kcal
         block_override = row.training_block
         cycling_hours = params.cycling_minutes / 60
@@ -206,14 +236,14 @@ def build_plan(day: date, manual: dict | None = None) -> dict:
         ramp_test = ramp_test and params.cycling_minutes <= 60
         fuel_intensity = CyclingIntensity.MODERAT_BASE if ramp_test else params.cycling_intensity
         day_type = derive_day_type(params.cycling_minutes, fuel_intensity, strength_sessions)
-        training = serialize_day(row, profile, week_rows, ftp_test.ftp_watts if ftp_test else None, spans=spans, events=events)
+        training = serialize_day(row, profile, week_rows, calendar)
 
     if event_ctx is not None and event_ctx.phase == PHASE_EVENT:
         day_type = DayType.LANGER_HARTER_TAG
     phase = get_current_phase(profile.program_start_date, day)
-    zones = compute_cycling_zones(ftp_test.ftp_watts if ftp_test else None)
+    zones = compute_cycling_zones(calendar.ftp_watts)
 
-    baseline = resolve_baseline(profile, checkin)
+    baseline = resolve_baseline(profile, checkin, data.measurements)
     rmr, ffm = baseline["rmr_kcal"][0], baseline["ffm_kg"][0]
     event_nut = event_nutrition(event_ctx, checkin.weight_kg) if event_ctx is not None else None
     targets_source = "measured" if "measured" in (rmr.source, ffm.source) else "estimated"
@@ -270,7 +300,7 @@ def build_plan(day: date, manual: dict | None = None) -> dict:
         nutrition = replace(nutrition, target_kcal=kcal, deficit_kcal=base.deficit_kcal)
         macros = MacroTargets(protein_g=protein_g, fat_g=fat_g, carbs_g=carbs_g)
         fueling = sport_fueling(cycling_hours * 60, fuel_intensity if cycling_hours > 0 else None, strength_minutes)
-    intake_today = IntakeDay.query.filter_by(intake_date=day).first()
+    intake_today = data.intake.get(day)
     intake = None
     if intake_today is not None:
         intake = {

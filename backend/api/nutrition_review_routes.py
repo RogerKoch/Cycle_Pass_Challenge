@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from flask import Blueprint, jsonify, request
 
-from backend.api.plan_routes import MAX_OVERVIEW_DAYS, _PlanError, build_plan
+from backend.api.plan_routes import MAX_OVERVIEW_DAYS, _PlanError, build_plan, load_plan_data
 from backend.engine.nutrition_review import MACROS, DayInput, review_days
 from backend.models.food import FoodLogEntry
 
@@ -41,13 +41,14 @@ def get_review():
         for key in MACROS:
             meal[key] += getattr(entry, key)
 
+    data = load_plan_data(start, end)
     days = []
     for offset in range((end - start).days + 1):
         current = start + timedelta(days=offset)
         if current not in eaten:
             continue
         try:
-            plan = build_plan(current)
+            plan = build_plan(current, data=data)
         except _PlanError:
             continue
         if plan["timeline"] is None:

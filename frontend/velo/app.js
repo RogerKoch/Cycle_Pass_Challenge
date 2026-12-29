@@ -243,7 +243,8 @@ function drawCurve({ points, reason }) {
   });
 }
 
-function renderCurve() {
+// delay: beim Schieben des Zeitraums nicht fuer jeden Zwischenstand laden
+function renderCurve(delay) {
   const [from, to] = period.selected();
   const key = `${from} ${to}`;
   clearTimeout(curveTimer);
@@ -258,16 +259,16 @@ function renderCurve() {
     const { ok, data } = await api("GET", `/api/velo/power-curve?from=${from}&to=${to}`).catch(() => ({ ok: false }));
     if (ok && data.points.length) curves.set(key, data);
     if (period.selected().join(" ") === key) drawCurve(ok ? data : failed); // sonst inzwischen verschoben
-  }, 400);
+  }, delay);
 }
 
-function renderCharts() {
+function renderCharts(curveDelay) {
   if (!overviewData) return;
   const { power, decoupling, ftp } = overviewData;
   renderFitness();
   renderWeeks();
   renderZones();
-  renderCurve();
+  renderCurve(curveDelay);
   renderElevation();
   renderSingle("power", power, `Leistung bei ${power.reference_hr} bpm`, "W", 0);
   renderSingle("decoupling", decoupling, "Entkopplung lange Fahrten", "%", 1,
@@ -280,10 +281,10 @@ function renderOverview(data) {
   curves.clear(); // nach einem Abgleich koennen neue Bestwerte dazugekommen sein
   renderTiles(data.tiles);
   period.setData(data.fitness.points.map((p) => ({ date: p.date, value: p.fitness })), data.program_start);
-  renderCharts();
+  renderCharts(0);
 }
 
-const period = rangeControl(renderCharts);
+const period = rangeControl(() => renderCharts(400));
 
 function renderHistory({ configured, history_loaded_at: loadedAt }) {
   $("history").hidden = false;
