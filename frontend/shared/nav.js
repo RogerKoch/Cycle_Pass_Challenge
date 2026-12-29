@@ -106,9 +106,9 @@
   // Offene Review-Hinweise (Check-in faellig, FTP-Test, Benchmark ...) als Zaehler am Check-ins-Eintrag,
   // damit sie auch auf dem Handy (Tab-Leiste) auffallen
   const checkinsLink = nav.querySelector('a[href$="checkins/"]');
-  fetch(new URL("api/review", base), { headers: { Accept: "application/json" } })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((review) => {
+  firstReview
+    .then(({ ok, data }) => {
+      const review = ok ? data : null;
       // Laeufer haben keinen Radplan: Velo-Eintrag ausblenden
       if (review && review.summary.sport === "running") nav.querySelector('a[href$="velo/"]').remove();
       const count = review ? review.findings.length : 0;

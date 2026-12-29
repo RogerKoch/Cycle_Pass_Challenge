@@ -15,7 +15,7 @@ from backend.engine.cycling_sessions import (
     is_deload_week,
     session_watts,
 )
-from backend.engine.event_prep import SLOT_EVENT, EventContext, EventSpan, event_context, strength_blocked
+from backend.engine.event_prep import SLOT_EVENT, EventContext, event_context, strength_blocked
 from backend.engine.imported_training import ActivityRecord
 from backend.engine.nutrition_calc import CyclingIntensity
 from backend.engine.plan_adjustments import (
@@ -26,7 +26,6 @@ from backend.engine.plan_adjustments import (
     active_kinds,
     is_forced_deload,
 )
-from backend.engine.strength_benchmarks import ExerciseStages, exercise_stages
 from backend.engine.strength_sessions import mobility_routine
 from backend.engine.week_plan import (
     STATUS_DONE,
@@ -46,17 +45,14 @@ from backend.engine.week_plan import (
 )
 from backend.engine.zwo_export import session_to_zwo
 from backend.extensions import db
-from backend.models.events import event_spans
-from backend.models.exercise_swaps import exercise_swaps
 from backend.models.plan_adjustments import PlanAdjustment, adjustment_spans
-from backend.models.strength_benchmarks import current_benchmark
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
 from backend.services.training_calendar import (
+    CalendarData,
     deload_state,
     ensure_week,
-    imported_day,
-    latest_ftp,
+    load_calendar_data,
     manual_deloads,
     next_tests,
     peek_week,
@@ -148,21 +144,16 @@ def serialize_day(
     row: TrainingDay,
     profile: UserProfile,
     week_rows: list[TrainingDay],
-    ftp_watts: int | None,
+    data: CalendarData,
     full: bool = True,
-    spans: list[AdjustmentSpan] | None = None,
-    stages: ExerciseStages | None = None,
-    events: list[EventSpan] | None = None,
 ) -> dict:
     """Kalendertag als JSON; `full` ergaenzt Mobility, Slot-Auswahl und Ersatztage."""
-    spans = adjustment_spans() if spans is None else spans
-    stages = exercise_stages(current_benchmark()) if stages is None else stages
+    spans = data.spans
     kinds = active_kinds(row.day_date, spans)
     phase, week = phase_week(profile.program_start_date, row.day_date)
     started = row.day_date >= profile.program_start_date
-    events = event_spans() if events is None else events
-    event_ctx = event_context(row.day_date, events)
-    session = resolve_cycling(row, phase.phase_id, week, spans, events, profile.indoor_months)
+    event_ctx = event_context(row.day_date, data.events)
+    session = resolve_cycling(row, phase.phase_id, week, spans, data.events, profile.indoor_months)
     strength = (
         resolve_strength(
             row.strength_session,
@@ -170,8 +161,8 @@ def serialize_day(
             week,
             KIND_STRENGTH_REDUCED in kinds,
             profile.strength_focus,
-            stages,
-            exercise_swaps(),
+            data.stages,
+            data.swaps,
             profile.equipment_profile,
             profile.sport,
         )
@@ -179,7 +170,7 @@ def serialize_day(
         else None
     )
     week_plans = [_day_plan(r) for r in week_rows]
-    imported = imported_day(row.day_date)
+    imported = data.imported(row.day_date)
     deload = is_deload_week(phase.phase_id, week) or (started and is_forced_deload(row.day_date, spans))
     result = {
         "date": row.day_date.isoformat(),
@@ -190,7 +181,7 @@ def serialize_day(
         "phase": {"phase_id": phase.phase_id, "week_in_phase": week, "deload": deload},
         "adjustments": sorted(kinds),
         "event": _serialize_event(event_ctx),
-        "cycling": _serialize_cycling(session, ftp_watts) if session else None,
+        "cycling": _serialize_cycling(session, data.ftp_watts) if session else None,
         "strength": asdict(strength) if strength else None,
         "actual": {
             "minutes": row.actual_minutes,
@@ -216,24 +207,24 @@ def serialize_day(
     return result
 
 
-def _serialize_week(profile: UserProfile, rows: list[TrainingDay]) -> dict:
-    ftp_watts, spans, stages = latest_ftp(), adjustment_spans(), exercise_stages(current_benchmark())
-    events = event_spans()
+def _week_dict(profile: UserProfile, rows: list[TrainingDay], data: CalendarData, tests: dict) -> dict:
     return {
         "week_start": rows[0].day_date.isoformat(),
-        "next_tests": next_tests(profile, date.today()),
-        "deload": deload_state(profile, rows[0].day_date, spans),
-        "days": [
-            serialize_day(r, profile, rows, ftp_watts, full=False, spans=spans, stages=stages, events=events)
-            for r in rows
-        ],
+        "next_tests": tests,
+        "deload": deload_state(profile, rows[0].day_date, data.spans),
+        "days": [serialize_day(r, profile, rows, data, full=False) for r in rows],
     }
+
+
+def _serialize_week(profile: UserProfile, rows: list[TrainingDay]) -> dict:
+    data = load_calendar_data(rows[0].day_date, rows[-1].day_date)
+    return _week_dict(profile, rows, data, next_tests(profile, date.today()))
 
 
 def _serialize_single(profile: UserProfile, day: date) -> dict:
     rows = ensure_week(profile, day)
     row = next(r for r in rows if r.day_date == day)
-    return serialize_day(row, profile, rows, latest_ftp())
+    return serialize_day(row, profile, rows, load_calendar_data(day, day))
 
 
 def _parse_date(value: str) -> date:
@@ -276,10 +267,11 @@ def get_month(month: str):
     except ValueError:
         return jsonify({"error": "ungueltiger Monat, erwartet YYYY-MM"}), 400
     last = (first + timedelta(days=31)).replace(day=1) - timedelta(days=1)
+    data, tests = load_calendar_data(first, last), next_tests(profile, date.today())
     weeks = []
     monday = week_start(first)
     while monday <= last:
-        weeks.append(_serialize_week(profile, peek_week(profile, monday)))
+        weeks.append(_week_dict(profile, peek_week(profile, monday, data.rows), data, tests))
         monday += timedelta(weeks=1)
     return jsonify({"month": month, "weeks": weeks}), 200
 
@@ -403,7 +395,7 @@ def update_day_plan(day: str):
     row.cycling_slot, row.planned_minutes, row.strength_session = slot, minutes, strength
     db.session.commit()
     push_best_effort(profile)
-    return jsonify(serialize_day(row, profile, rows, latest_ftp())), 200
+    return jsonify(serialize_day(row, profile, rows, load_calendar_data(parsed, parsed))), 200
 
 
 @calendar_bp.patch("/day/<day>")
@@ -453,7 +445,7 @@ def update_day_status(day: str):
     db.session.commit()
     if parsed >= date.today():
         push_best_effort(profile)
-    return jsonify(serialize_day(row, profile, rows, latest_ftp())), 200
+    return jsonify(serialize_day(row, profile, rows, load_calendar_data(parsed, parsed))), 200
 
 
 @calendar_bp.post("/week/<day>/reset")

@@ -92,10 +92,13 @@ function openDialog(id) {
 // ---------------------------------------------------------------- Laden
 
 async function load() {
-  const [day, week, month] = await Promise.all([
+  const [day, week, month, sets, events, illustrations] = await Promise.all([
     api("GET", `/api/calendar/day/${state.date}`),
     api("GET", `/api/calendar/week/${state.date}`),
     state.view === "monat" ? api("GET", `/api/calendar/month/${state.date.slice(0, 7)}`) : null,
+    api("GET", `/api/exercises/sets/${state.date}`),
+    api("GET", "/api/events"),
+    ILLUSTRATIONS,
   ]);
   if (!day.ok || !week.ok) {
     if (isMissingProfile(week)) return showProfileOnboarding(document.querySelector("main"), "../profil/");
@@ -103,15 +106,13 @@ async function load() {
     return;
   }
   $("page-msg").textContent = "";
-  state.illustrations = await ILLUSTRATIONS;
-  const sets = await api("GET", `/api/exercises/sets/${state.date}`);
+  state.illustrations = illustrations;
   state.sets = sets.ok ? sets.data : {};
   state.day = day.data;
   state.week = week.data;
   state.tests = week.data.next_tests;
   state.month = month && month.ok ? month.data : null;
   loadReviewBanner();
-  const events = await api("GET", "/api/events");
   state.events = events.ok ? events.data : [];
   render();
 }
@@ -272,7 +273,7 @@ async function selectDay(iso) {
 }
 
 async function loadReviewBanner() {
-  const { ok, data } = await api("GET", "/api/review");
+  const { ok, data } = await fetchReview();
   const banner = $("review-banner");
   const count = ok ? data.findings.length : 0;
   banner.hidden = count === 0;

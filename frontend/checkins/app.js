@@ -183,7 +183,7 @@ async function saveSignals(event) {
 // ---------------------------------------------------------------- Review
 
 async function loadReview() {
-  const { ok, data } = await api("GET", "/api/review");
+  const { ok, data } = await fetchReview();
   if (!ok) {
     setMsg("review-msg", data.error);
     return;

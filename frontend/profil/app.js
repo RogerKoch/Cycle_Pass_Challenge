@@ -26,7 +26,7 @@ function renderTiles() {
 }
 
 async function loadFtpTile() {
-  const { ok, data } = await api("GET", "/api/review");
+  const { ok, data } = await fetchReview();
   tiles.ftp = ok ? data.summary.ftp_watts : null;
   tiles.wkg = ok ? data.summary.watts_per_kg : null;
   renderTiles();

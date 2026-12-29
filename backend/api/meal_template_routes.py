@@ -4,6 +4,7 @@ import logging
 from datetime import date
 
 from flask import Blueprint, jsonify, request
+from sqlalchemy.orm import selectinload
 
 from backend.api.food_log_routes import add_food_entry, parse_grams, parse_meal, parse_status, recompute_intake_day
 from backend.extensions import db
@@ -27,7 +28,8 @@ def _serialize(template: MealTemplate) -> dict:
 @meal_templates_bp.get("")
 def list_templates():
     """Alle Vorlagen, alphabetisch."""
-    templates = MealTemplate.query.order_by(MealTemplate.name).all()
+    foods = selectinload(MealTemplate.items).joinedload(MealTemplateItem.food)
+    templates = MealTemplate.query.options(foods).order_by(MealTemplate.name).all()
     return jsonify([_serialize(t) for t in templates]), 200
 
 

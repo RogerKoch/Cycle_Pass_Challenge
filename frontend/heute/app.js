@@ -182,7 +182,7 @@ function renderNutrition(plan, totals, loggedMeals, isToday) {
 // ---------------------------------------------------------------- Review
 
 async function loadReviewBanner() {
-  const { ok, data } = await api("/api/review");
+  const { ok, data } = await fetchReview();
   const banner = $("review-banner");
   const count = ok ? data.findings.length : 0;
   banner.hidden = count === 0;
