@@ -1,9 +1,9 @@
 # Status
-Aktualisiert: 2026-12-28 · Branch: main
+Aktualisiert: 2026-12-29 · Branch: main
 
 ## Jetzt gerade
 Security-Fix (PR #76) ist gemergt und deployed (Roger, 2026-12-26), Login funktioniert. Auf dem Server sind `certifi 2026.11.20` und `Werkzeug 3.1.9` installiert (Roger, 2026-12-26).
-I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Velo-Dashboard (I2): Datenschicht (#77) und Seite `/velo/` (#79) und neue Charts (#80, Etappe 1a; #81, Etappe 1b) gemergt und deployed (Roger, 2026-12-28). Fahrt-Seite (#82, Etappe 2a: Karte, Höhenprofil, Verlauf, Zonen) gemergt, noch nicht deployed; nach dem Deploy `backup-db` und prüfen, ob die Karte am Handy lädt. Nach dem Deploy auf Prod: `backup-db`, dann auf der Velo-Seite «Historie laden». Für die Zonen in intervals.icu die Leistungszonen auf 55/75/87/105/120/150 % FTP stellen. Leistungskurve noch auf Prod mit echten Daten prüfen. Nächstes: Etappe 2b (Intervalle Soll/Ist, Leistung gegen Puls, Spec `docs/specs/2026-12-28-fahrt-ansicht.md`), danach prüfen, welche Charts helfen.
+I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Velo-Dashboard (I2): Datenschicht (#77) und Seite `/velo/` (#79) und neue Charts (#80, Etappe 1a; #81, Etappe 1b) gemergt und deployed (Roger, 2026-12-28). Fahrt-Seite (#82, Etappe 2a: Karte, Höhenprofil, Verlauf, Zonen) gemergt und deployed (Roger, 2026-12-28); ob die Karte am Handy lädt, ist nicht bestätigt. Intervalle Soll/Ist und Puls-Drift (#83, Etappe 2b) gemergt, noch nicht deployed; nach dem Deploy `backup-db`. Nach dem Deploy auf Prod: `backup-db`, dann auf der Velo-Seite «Historie laden». Für die Zonen in intervals.icu die Leistungszonen auf 55/75/87/105/120/150 % FTP stellen. Leistungskurve noch auf Prod mit echten Daten prüfen. Nächstes: #83 deployen, dann Dashboard-Review (Backlog I8): welche Charts helfen.
 Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chip-Felder im Desktop-Vollbild nicht (siehe unten).
 
 ## Nächste Schritte
@@ -39,7 +39,7 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 - Browser-Prüfung in der Pane: temporäre Launch-Config mit leerem `CPC_INSTANCE_DIR` und DB-Kopie, Port 5059 (5060 nicht freigegeben), danach zurücksetzen.
 - Zwift-Export: einmalig intervals.icu → Settings → Zwift → Connect nötig.
 - `docs/research/event-vorbereitung.md`: Werte aus Zusammenfassungen, Primärquellen noch gegenprüfen.
-- CI (`.github/workflows/ci.yml`) prüft bei jedem PR alle Tests und ruff nur auf echte Fehler (`E9,F63,F7,F82`); 68 Stil-Befunde und 104 unformatierte Dateien sind bewusst offen. Lokal: `python -m pytest backend/tests` (895 grün, Venv `C:\dev\virtualenvs\cycle_pass_challenge`).
+- CI (`.github/workflows/ci.yml`) prüft bei jedem PR alle Tests und ruff nur auf echte Fehler (`E9,F63,F7,F82`); 68 Stil-Befunde und 104 unformatierte Dateien sind bewusst offen. Lokal: `python -m pytest backend/tests` (907 grün, Venv `C:\dev\virtualenvs\cycle_pass_challenge`).
 - Schätz-Platzhalter: Makro-Faktoren sind eine Annahme; kcal-Faktoren stehen in `engine/meal_estimate.py` und `frontend/ernaehrung/app.js` (Test hält sie gleich).
 
 ## Zuletzt erledigt
