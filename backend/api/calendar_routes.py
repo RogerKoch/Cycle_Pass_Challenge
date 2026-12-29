@@ -2,31 +2,15 @@
 
 import logging
 import math
-from dataclasses import asdict
 from datetime import date, timedelta
 
 from flask import Blueprint, Response, jsonify, request
 
-from backend.engine.cycling_sessions import (
-    ALL_SLOTS,
-    ENDURANCE_SLOTS,
-    CyclingSession,
-    build_cycling_session,
-    is_deload_week,
-    session_watts,
-)
-from backend.engine.event_prep import SLOT_EVENT, EventContext, event_context, strength_blocked
-from backend.engine.imported_training import ActivityRecord
+from backend.api.common import parse_day, require_profile
+from backend.engine.cycling_sessions import ALL_SLOTS, ENDURANCE_SLOTS, build_cycling_session
+from backend.engine.event_prep import SLOT_EVENT
 from backend.engine.nutrition_calc import CyclingIntensity
-from backend.engine.plan_adjustments import (
-    KIND_CORE_DAILY,
-    KIND_DELOAD,
-    KIND_STRENGTH_REDUCED,
-    AdjustmentSpan,
-    active_kinds,
-    is_forced_deload,
-)
-from backend.engine.strength_sessions import mobility_routine
+from backend.engine.plan_adjustments import KIND_DELOAD
 from backend.engine.week_plan import (
     STATUS_DONE,
     STATUS_MODIFIED,
@@ -37,8 +21,6 @@ from backend.engine.week_plan import (
     default_day_plan,
     has_blocking,
     phase_week,
-    resolve_strength,
-    suggest_reschedule,
     swap_plans,
     validate_week,
     week_start,
@@ -48,6 +30,7 @@ from backend.extensions import db
 from backend.models.plan_adjustments import PlanAdjustment, adjustment_spans
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
+from backend.services.calendar_view import day_plan, serialize_day
 from backend.services.training_calendar import (
     CalendarData,
     deload_state,
@@ -70,143 +53,6 @@ MAX_NOTE_LENGTH = 200
 SWAPPABLE_STATUSES = frozenset({STATUS_PLANNED, STATUS_SKIPPED})
 
 
-def _day_plan(row: TrainingDay) -> DayPlan:
-    return DayPlan(row.day_date, row.cycling_slot, row.strength_session, row.status)
-
-
-def _serialize_cycling(session: CyclingSession, ftp_watts: int | None) -> dict:
-    watts = session_watts(session, ftp_watts)
-    return {
-        "slot": session.slot,
-        "title": session.title,
-        "minutes": session.minutes,
-        "intensity": session.intensity.value,
-        "is_key": session.is_key,
-        "adjustable": session.slot in ENDURANCE_SLOTS,
-        "adjusted": session.adjusted,
-        "indoor": session.indoor,
-        "outdoor_minutes": session.outdoor_minutes,
-        "zwift_hint": session.zwift_hint,
-        "note": session.note,
-        "ftp_watts": watts.ftp_watts,
-        "message": watts.message,
-        "segments": [asdict(s) for s in watts.segments],
-    }
-
-
-def _serialize_event(ctx: EventContext | None) -> dict | None:
-    if ctx is None:
-        return None
-    return {
-        "name": ctx.span.name,
-        "priority": ctx.span.priority,
-        "event_date": ctx.span.event_date.isoformat(),
-        "label": ctx.label,
-        "phase": ctx.phase,
-        "days_to": ctx.days_to,
-    }
-
-
-def _serialize_imported(activity: ActivityRecord) -> dict:
-    return {
-        "icu_id": activity.icu_id,
-        "name": activity.name,
-        "type": activity.type,
-        "is_ride": activity.is_ride,
-        "is_run": activity.is_run,
-        "is_strength": activity.is_strength,
-        "minutes": activity.moving_seconds / 60 if activity.moving_seconds else None,
-        "kilojoules": activity.joules / 1000 if activity.joules else None,
-        "kcal": activity.kcal,
-        "training_load": activity.training_load,
-        "avg_watts": activity.avg_watts,
-        "weighted_watts": activity.weighted_watts,
-        "avg_hr": activity.avg_hr,
-        "intensity": activity.intensity,
-    }
-
-
-def _slot_options(day: date, phase_id: str, week: int, spans: list[AdjustmentSpan], indoor_months: str) -> list[dict]:
-    """Waehlbare Einheiten mit der Standarddauer des Tages (Erholungswoche, Indoor), ohne Override und Event."""
-    options, seen = [], set()
-    for slot in ALL_SLOTS:
-        session = resolve_cycling(TrainingDay(day_date=day, cycling_slot=slot), phase_id, week, spans, [], indoor_months)
-        if session is None or (session.title, session.minutes) in seen:
-            continue
-        seen.add((session.title, session.minutes))
-        options.append(
-            {"slot": slot, "title": session.title, "minutes": session.minutes, "adjustable": slot in ENDURANCE_SLOTS}
-        )
-    return options
-
-
-def serialize_day(
-    row: TrainingDay,
-    profile: UserProfile,
-    week_rows: list[TrainingDay],
-    data: CalendarData,
-    full: bool = True,
-) -> dict:
-    """Kalendertag als JSON; `full` ergaenzt Mobility, Slot-Auswahl und Ersatztage."""
-    spans = data.spans
-    kinds = active_kinds(row.day_date, spans)
-    phase, week = phase_week(profile.program_start_date, row.day_date)
-    started = row.day_date >= profile.program_start_date
-    event_ctx = event_context(row.day_date, data.events)
-    session = resolve_cycling(row, phase.phase_id, week, spans, data.events, profile.indoor_months)
-    strength = (
-        resolve_strength(
-            row.strength_session,
-            phase.phase_id,
-            week,
-            KIND_STRENGTH_REDUCED in kinds,
-            profile.strength_focus,
-            data.stages,
-            data.swaps,
-            profile.equipment_profile,
-            profile.sport,
-        )
-        if row.strength_session and not strength_blocked(event_ctx)
-        else None
-    )
-    week_plans = [_day_plan(r) for r in week_rows]
-    imported = data.imported(row.day_date)
-    deload = is_deload_week(phase.phase_id, week) or (started and is_forced_deload(row.day_date, spans))
-    result = {
-        "date": row.day_date.isoformat(),
-        "status": row.status,
-        "note": row.note,
-        "started": started,
-        "sport": profile.sport,
-        "phase": {"phase_id": phase.phase_id, "week_in_phase": week, "deload": deload},
-        "adjustments": sorted(kinds),
-        "event": _serialize_event(event_ctx),
-        "cycling": _serialize_cycling(session, data.ftp_watts) if session else None,
-        "strength": asdict(strength) if strength else None,
-        "actual": {
-            "minutes": row.actual_minutes,
-            "intensity": row.actual_intensity,
-            "strength_done": row.actual_strength_done,
-        },
-        "imported": [_serialize_imported(a) for a in imported.activities] if imported else [],
-        "warnings": [
-            {"message": v.message, "blocking": v.blocking} for v in validate_week(week_plans) if v.day == row.day_date
-        ],
-    }
-    if full:
-        mobility = mobility_routine(profile.strength_focus, KIND_CORE_DAILY in kinds, double_day=bool(strength and session))
-        result["mobility"] = [asdict(e) for e in mobility]
-        result["slot_options"] = (
-            _slot_options(row.day_date, phase.phase_id, week, spans, profile.indoor_months) if started else []
-        )
-        result["reschedule_options"] = (
-            [d.isoformat() for d in suggest_reschedule(week_plans, row.day_date, date.today())]
-            if row.status == STATUS_SKIPPED
-            else []
-        )
-    return result
-
-
 def _week_dict(profile: UserProfile, rows: list[TrainingDay], data: CalendarData, tests: dict) -> dict:
     return {
         "week_start": rows[0].day_date.isoformat(),
@@ -227,17 +73,6 @@ def _serialize_single(profile: UserProfile, day: date) -> dict:
     return serialize_day(row, profile, rows, load_calendar_data(day, day))
 
 
-def _parse_date(value: str) -> date:
-    return date.fromisoformat(value)
-
-
-def _profile_or_error():
-    profile = UserProfile.query.first()
-    if profile is None:
-        return None, (jsonify({"error": "kein Profil vorhanden"}), 404)
-    return profile, None
-
-
 def _violation_response(violations) -> tuple:
     blocking = [v.message for v in violations if v.blocking]
     return jsonify({"error": "Regelverstoss: " + " ".join(blocking), "violations": blocking}), 409
@@ -246,22 +81,15 @@ def _violation_response(violations) -> tuple:
 @calendar_bp.get("/week/<day>")
 def get_week(day: str):
     """Woche (Mo–So) des Datums; fehlende Tage werden aus der Standardwoche erzeugt."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
-    try:
-        parsed = _parse_date(day)
-    except ValueError:
-        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    profile = require_profile()
+    parsed = parse_day(day)
     return jsonify(_serialize_week(profile, ensure_week(profile, parsed))), 200
 
 
 @calendar_bp.get("/month/<month>")
 def get_month(month: str):
     """Monat als volle Wochen (Mo–So), je Tag wie in /week; schreibgeschuetzt (keine Tage werden angelegt)."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
+    profile = require_profile()
     try:
         first = date.fromisoformat(f"{month}-01")
     except ValueError:
@@ -279,26 +107,16 @@ def get_month(month: str):
 @calendar_bp.get("/day/<day>")
 def get_day(day: str):
     """Ein Tag voll aufgeloest: Rad mit Watt, Kraft, Mobility, Hinweise, Auswahl fuer Anpassungen."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
-    try:
-        parsed = _parse_date(day)
-    except ValueError:
-        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    profile = require_profile()
+    parsed = parse_day(day)
     return jsonify(_serialize_single(profile, parsed)), 200
 
 
 @calendar_bp.get("/day/<day>/zwo")
 def get_day_zwo(day: str):
     """Radeinheit des Tages als Zwift-Workout (.zwo) zum Herunterladen."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
-    try:
-        parsed = _parse_date(day)
-    except ValueError:
-        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    profile = require_profile()
+    parsed = parse_day(day)
     row = next(r for r in ensure_week(profile, parsed) if r.day_date == parsed)
     phase, week = phase_week(profile.program_start_date, parsed)
     session = resolve_cycling(row, phase.phase_id, week, indoor_months=profile.indoor_months)
@@ -314,12 +132,10 @@ def get_day_zwo(day: str):
 @calendar_bp.post("/swap")
 def swap_days():
     """Tauscht die geplanten Inhalte zweier Tage derselben Woche (Status bleibt beim Datum)."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
+    profile = require_profile()
     payload = request.get_json(silent=True) or {}
     try:
-        day_a, day_b = _parse_date(payload["date_a"]), _parse_date(payload["date_b"])
+        day_a, day_b = date.fromisoformat(payload["date_a"]), date.fromisoformat(payload["date_b"])
     except (KeyError, TypeError, ValueError):
         return jsonify({"error": "date_a und date_b (YYYY-MM-DD) erforderlich"}), 400
     if day_a == day_b or week_start(day_a) != week_start(day_b):
@@ -332,7 +148,7 @@ def swap_days():
     a, b = by_day[day_a], by_day[day_b]
     if a.status not in SWAPPABLE_STATUSES or b.status not in SWAPPABLE_STATUSES:
         return jsonify({"error": "erledigte Tage können nicht getauscht werden"}), 409
-    violations = validate_week(swap_plans([_day_plan(r) for r in rows], day_a, day_b))
+    violations = validate_week(swap_plans([day_plan(r) for r in rows], day_a, day_b))
     if has_blocking(violations):
         return _violation_response(violations)
 
@@ -348,13 +164,8 @@ def swap_days():
 @calendar_bp.put("/day/<day>/plan")
 def update_day_plan(day: str):
     """Passt die geplante Einheit an: Rad-Slot, Dauer (nur Ausdauerfahrten), Krafteinheit."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
-    try:
-        parsed = _parse_date(day)
-    except ValueError:
-        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    profile = require_profile()
+    parsed = parse_day(day)
     if parsed < date.today() or parsed < profile.program_start_date:
         return jsonify({"error": "nur heutige und künftige Tage ab Programmstart anpassbar"}), 400
     payload = request.get_json(silent=True)
@@ -386,7 +197,7 @@ def update_day_plan(day: str):
         return jsonify({"error": "strength_session muss 'A', 'B' oder null sein"}), 400
 
     plans = [
-        DayPlan(r.day_date, slot, strength, r.status) if r is row else _day_plan(r) for r in rows
+        DayPlan(r.day_date, slot, strength, r.status) if r is row else day_plan(r) for r in rows
     ]
     violations = validate_week(plans)
     if has_blocking(violations):
@@ -401,13 +212,8 @@ def update_day_plan(day: str):
 @calendar_bp.patch("/day/<day>")
 def update_day_status(day: str):
     """Rueckmeldung bzw. Absage: status planned | done | modified | skipped."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
-    try:
-        parsed = _parse_date(day)
-    except ValueError:
-        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    profile = require_profile()
+    parsed = parse_day(day)
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict) or payload.get("status") not in STATUSES:
         return jsonify({"error": f"status muss einer von {', '.join(STATUSES)} sein"}), 400
@@ -451,13 +257,8 @@ def update_day_status(day: str):
 @calendar_bp.post("/week/<day>/reset")
 def reset_week(day: str):
     """Setzt heutige und kuenftige, nicht erledigte Tage der Woche auf die Standardwoche zurueck."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
-    try:
-        parsed = _parse_date(day)
-    except ValueError:
-        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    profile = require_profile()
+    parsed = parse_day(day)
     rows = ensure_week(profile, parsed)
     today = date.today()
     for row in rows:
@@ -474,13 +275,8 @@ def reset_week(day: str):
 @calendar_bp.post("/week/<day>/deload")
 def start_deload(day: str):
     """Startet eine Erholungswoche fuer die Woche des Datums, ab heute bis Sonntag."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
-    try:
-        parsed = _parse_date(day)
-    except ValueError:
-        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    profile = require_profile()
+    parsed = parse_day(day)
     days = remaining_days(profile, parsed)
     if not days:
         return jsonify({"error": "nur für die laufende oder eine künftige Woche möglich"}), 400
@@ -497,13 +293,8 @@ def start_deload(day: str):
 @calendar_bp.delete("/week/<day>/deload")
 def stop_deload(day: str):
     """Beendet die von Hand gestartete Erholungswoche; vergangene Tage bleiben gekuerzt."""
-    profile, error = _profile_or_error()
-    if error:
-        return error
-    try:
-        parsed = _parse_date(day)
-    except ValueError:
-        return jsonify({"error": "ungueltiges Datum, erwartet YYYY-MM-DD"}), 400
+    profile = require_profile()
+    parsed = parse_day(day)
     adjustments = manual_deloads(remaining_days(profile, parsed))
     if not adjustments:
         return jsonify({"error": "keine selbst gestartete Erholungswoche in dieser Woche"}), 404

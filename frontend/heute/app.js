@@ -1,16 +1,5 @@
 "use strict";
 
-const $ = (id) => document.getElementById(id);
-
-const PHASE_NAMES = {
-  phase0_wiedereinstieg: "Wiedereinstieg",
-  base: "Base",
-  build1: "Build 1",
-  build2: "Build 2",
-  peak_taper: "Peak/Taper",
-  passsaison: "Passsaison",
-};
-const STATUS_NAMES = { planned: "geplant", done: "erledigt", modified: "angepasst", skipped: "abgesagt" };
 const MEALS = [
   ["fruehstueck", "Frühstück"],
   ["snack", "Snack 1"],
@@ -19,40 +8,6 @@ const MEALS = [
   ["abend", "Abend"],
 ];
 const NO_TOTALS = { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
-
-async function api(path) {
-  // relativ zur App-Wurzel aufloesen (Seite liegt direkt unter <praefix>/)
-  const response = await fetch(path.replace(/^\//, ""));
-  const data = await response.json().catch(() => ({}));
-  return { ok: response.ok, status: response.status, data };
-}
-
-function localIso(date) {
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key === "class") node.className = value;
-    else node.setAttribute(key, value);
-  }
-  for (const child of children) if (child !== null && child !== undefined && child !== false) node.append(child);
-  return node;
-}
-
-const round = (value) => Math.round(Number(value));
-const today = () => localIso(new Date());
-
-function fmtMinutes(minutes) {
-  const m = round(minutes);
-  return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h` : `${m} min`;
-}
-
-function fmtDate(iso, options) {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("de-CH", options);
-}
 
 // ---------------------------------------------------------------- Training
 
@@ -179,19 +134,6 @@ function renderNutrition(plan, totals, loggedMeals, isToday) {
   }
 }
 
-// ---------------------------------------------------------------- Review
-
-async function loadReviewBanner() {
-  const { ok, data } = await fetchReview();
-  const banner = $("review-banner");
-  const count = ok ? data.findings.length : 0;
-  banner.hidden = count === 0;
-  if (!count) return;
-  const urgent = data.findings.some((f) => f.severity === "alert");
-  banner.className = urgent ? "card banner alert" : "card banner";
-  banner.textContent = `${urgent ? "⚠ " : ""}${count} offene${count === 1 ? "r Hinweis" : " Hinweise"} im Check-in-Review →`;
-}
-
 // ---------------------------------------------------------------- Laden
 
 function requestedDate() {
@@ -208,9 +150,9 @@ async function load() {
     $("kicker").append(" · ", el("a", { href: "./" }, "zurück zu heute"));
   }
   const [week, plan, log] = await Promise.all([
-    api(`/api/calendar/week/${iso}`),
-    api(isToday ? "/api/plan/today" : `/api/plan/${iso}`),
-    api(`/api/food-log/${iso}`),
+    api("GET", `/api/calendar/week/${iso}`),
+    api("GET", isToday ? "/api/plan/today" : `/api/plan/${iso}`),
+    api("GET", `/api/food-log/${iso}`),
   ]);
   if (!week.ok) {
     if (isMissingProfile(week)) return showProfileOnboarding(document.querySelector("main"), "profil/");

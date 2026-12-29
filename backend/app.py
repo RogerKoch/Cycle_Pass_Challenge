@@ -61,13 +61,9 @@ def add_missing_columns() -> None:
     db.session.commit()
 
 FRONTEND_DIR = REPO_ROOT / "frontend" / "heute"
-PROFILE_DIR = REPO_ROOT / "frontend" / "profil"
-CHECKINS_DIR = REPO_ROOT / "frontend" / "checkins"
-NUTRITION_DIR = REPO_ROOT / "frontend" / "ernaehrung"
-TRAINING_DIR = REPO_ROOT / "frontend" / "training"
-VELO_DIR = REPO_ROOT / "frontend" / "velo"
-HELP_DIR = REPO_ROOT / "frontend" / "hilfe"
 SHARED_DIR = REPO_ROOT / "frontend" / "shared"
+# Seiten unter /<name>/, je ein Ordner in frontend/; die Startseite Heute liegt unter /
+PAGES: tuple[str, ...] = ("profil", "checkins", "ernaehrung", "training", "velo", "hilfe")
 
 
 def create_app(config_class: type[Config] = Config) -> Flask:
@@ -98,41 +94,11 @@ def create_app(config_class: type[Config] = Config) -> Flask:
         """Liefert die Startseite Heute."""
         return send_from_directory(FRONTEND_DIR, "index.html")
 
-    @app.get("/profil/")
-    @app.get("/profil/<path:filename>")
-    def profile_page(filename: str = "index.html"):
-        """Liefert die Profil-Seite (Profil, intervals.icu, Startwerte, Messwerte)."""
-        return send_from_directory(PROFILE_DIR, filename)
-
-    @app.get("/checkins/")
-    @app.get("/checkins/<path:filename>")
-    def checkins_page(filename: str = "index.html"):
-        """Liefert die Check-in-Seite (Check-in, Fragebogen, Review, FTP-Test, Kraft-Benchmark)."""
-        return send_from_directory(CHECKINS_DIR, filename)
-
-    @app.get("/ernaehrung/")
-    @app.get("/ernaehrung/<path:filename>")
-    def nutrition(filename: str = "index.html"):
-        """Liefert die mobile Ernaehrungs-Seite (PWA)."""
-        return send_from_directory(NUTRITION_DIR, filename)
-
-    @app.get("/training/")
-    @app.get("/training/<path:filename>")
-    def training(filename: str = "index.html"):
-        """Liefert die mobile Trainings-Seite (PWA)."""
-        return send_from_directory(TRAINING_DIR, filename)
-
-    @app.get("/velo/")
-    @app.get("/velo/<path:filename>")
-    def velo_page(filename: str = "index.html"):
-        """Liefert die Velo-Seite (Formstand, Kalender, Verlaeufe)."""
-        return send_from_directory(VELO_DIR, filename)
-
-    @app.get("/hilfe/")
-    @app.get("/hilfe/<path:filename>")
-    def help_page(filename: str = "index.html"):
-        """Liefert die Erklaer-Seite (Begriffe, Formeln, Regeln)."""
-        return send_from_directory(HELP_DIR, filename)
+    @app.get(f"/<any({', '.join(PAGES)}):page>/")
+    @app.get(f"/<any({', '.join(PAGES)}):page>/<path:filename>")
+    def page_files(page: str, filename: str = "index.html"):
+        """Liefert eine Seite bzw. ihre Dateien aus frontend/<page>/."""
+        return send_from_directory(REPO_ROOT / "frontend" / page, filename)
 
     @app.get("/shared/<path:filename>")
     def shared_files(filename: str):
@@ -149,6 +115,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     from backend.api.benchmark_routes import benchmarks_bp
     from backend.api.calendar_routes import calendar_bp
     from backend.api.checkin_routes import checkins_bp
+    from backend.api.common import register_error_handler
     from backend.api.day_comment_routes import day_comments_bp
     from backend.api.event_routes import events_bp
     from backend.api.exercise_routes import exercises_bp
@@ -188,6 +155,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     from backend.integrations.sport_products_import import import_sport_products_command
 
     register_auth(app)
+    register_error_handler(app)
 
     app.cli.add_command(import_blv_command)
     app.cli.add_command(import_sport_products_command)

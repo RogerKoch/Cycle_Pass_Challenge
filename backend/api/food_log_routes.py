@@ -7,7 +7,6 @@ from datetime import date
 
 from flask import Blueprint, jsonify, request
 
-from backend.api.plan_routes import _PlanError, build_plan
 from backend.engine.day_timeline import SLOT_MEAL
 from backend.engine.food_calc import Nutrients, scale_nutrients
 from backend.engine.meal_estimate import ESTIMATE_LEVELS, estimate_nutrients
@@ -15,6 +14,7 @@ from backend.engine.nutrition_review import target_slot
 from backend.extensions import db
 from backend.models.food import ENTRY_STATUSES, MEALS, Food, FoodLogEntry
 from backend.models.intake import IntakeDay
+from backend.services.day_plan import PlanError, build_plan
 
 logger = logging.getLogger(__name__)
 
@@ -181,7 +181,7 @@ def create_estimate():
         return jsonify({"error": f"ungueltige Schaetzung: {exc}"}), 400
     try:
         timeline = build_plan(entry_date)["timeline"]
-    except _PlanError as exc:
+    except PlanError as exc:
         return jsonify({"error": exc.message}), exc.status
     if timeline is None:
         return jsonify({"error": "Schätzen braucht die Basis-Tageswerte im Profil (Tagesablauf)"}), 422

@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from flask import Blueprint, jsonify, request
 
-from backend.api.baseline_routes import resolve_baseline
+from backend.api.common import require_profile
 from backend.engine.baseline import calculate_energy_availability, calculate_target_weight_kg
 from backend.engine.checkin_triggers import (
     LOSS_TREND_WINDOW_DAYS,
@@ -38,6 +38,7 @@ from backend.models.strength_benchmarks import StrengthBenchmark
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
 from backend.models.wellbeing import WellbeingSignal
+from backend.services.baseline import resolve_baseline
 from backend.services.training_calendar import ensure_week, imported_day, resolve_cycling, training_params
 
 logger = logging.getLogger(__name__)
@@ -227,9 +228,7 @@ def _serialize_finding(finding: Finding) -> dict:
 @review_bp.get("/review")
 def get_review():
     """Kennzahlen, offene Befunde und Anpassungen fuer das Check-in-Review."""
-    profile = UserProfile.query.first()
-    if profile is None:
-        return jsonify({"error": "kein Profil vorhanden"}), 404
+    profile = require_profile()
     today = date.today()
     findings, summary = _review_state(profile, today)
     adjustments = PlanAdjustment.query.order_by(PlanAdjustment.start_date.desc()).all()
@@ -244,9 +243,7 @@ def get_review():
 @review_bp.post("/review/decisions")
 def decide_finding():
     """Uebernimmt oder verwirft einen offenen Befund. Uebernehmen legt dessen Anpassung ab heute an."""
-    profile = UserProfile.query.first()
-    if profile is None:
-        return jsonify({"error": "kein Profil vorhanden"}), 404
+    profile = require_profile()
     payload = request.get_json(silent=True) or {}
     key, decision = payload.get("key"), payload.get("decision")
     if not isinstance(key, str) or decision not in DECISIONS:
