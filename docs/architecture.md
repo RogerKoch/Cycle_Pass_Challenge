@@ -70,6 +70,9 @@ alpenpaesse-app/
 │   │   ├── open_food_facts.py       # Barcode-Lookup
 │   │   └── intervals_icu.py         # Garmin-Daten via intervals.icu-API (Aktivitäten, Wellness, Auto-Check-ins, Workout-Push → Zwift)
 │   ├── services/                    # Fachabläufe mit DB-Zugriff (zwischen engine/ und api/)
+│   │   ├── day_plan.py              # Tagesplan (build_plan): Zonen, kcal-Ziel, Makros, Tagesablauf
+│   │   ├── calendar_view.py         # Kalendertag als JSON (Kalender und Tagesplan)
+│   │   ├── baseline.py              # Messwert vor Schätzwert (RMR, FFM, KFA)
 │   │   └── training_calendar.py     # Wochen anlegen, Rad-Einheit auflösen, kcal-Parameter, Tests, Workout-Push
 │   └── api/                         # Flask-Endpunkte (REST)
 │       ├── profile_routes.py
@@ -82,7 +85,7 @@ alpenpaesse-app/
 │   ├── heute/                       # Startseite Heute
 │   ├── profil/                      # Profil, intervals.icu, Startwerte (FTP/Benchmark), Messwerte
 │   ├── checkins/                    # Check-in, Fragebogen, Review, FTP-Test, Kraft-Benchmark
-│   ├── shared/                      # shared.css (Design-System), nav.js (Navigation), ui.js/chart.js/test-forms.js/forms.css (Formular-Seiten, Charts)
+│   ├── shared/                      # shared.css (Design-System), nav.js (Navigation), core.js (Helfer für Heute/Training/Essen), ui.js/chart.js/test-forms.js/forms.css (Formular-Seiten, Charts)
 │   ├── training/                    # mobil: Tagesplan (Rad/Kraft/Mobility/Ernährung) + Woche
 │   ├── ernaehrung/                  # mobil: Ernährungs-Tagebuch
 │   └── passuebersicht/              # Pass-Datenbank durchsuchbar/filterbar

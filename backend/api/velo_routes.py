@@ -5,8 +5,8 @@ from datetime import date
 
 from flask import Blueprint, jsonify, request
 
+from backend.api.common import require_profile
 from backend.integrations.intervals_icu import STATE_HISTORY_LOADED, configured_client, get_state
-from backend.models.user_profile import UserProfile
 from backend.services.ride_detail import ride_detail
 from backend.services.velo_dashboard import month, overview, power_curve
 
@@ -18,9 +18,7 @@ MONTH_PATTERN = re.compile(r"(20\d{2})-(0[1-9]|1[0-2])")
 @velo_bp.get("/overview")
 def get_overview():
     """Kacheln und Verlaeufe ueber 12 Monate samt Stand der intervals.icu-Anbindung."""
-    profile = UserProfile.query.first()
-    if profile is None:
-        return jsonify({"error": "kein Profil vorhanden"}), 404
+    profile = require_profile()
     return jsonify({
         **overview(profile, date.today()),
         "intervals": {
@@ -46,9 +44,7 @@ def get_power_curve():
 @velo_bp.get("/month/<month_id>")
 def get_month(month_id: str):
     """Kalendertage eines Monats (YYYY-MM)."""
-    profile = UserProfile.query.first()
-    if profile is None:
-        return jsonify({"error": "kein Profil vorhanden"}), 404
+    profile = require_profile()
     match = MONTH_PATTERN.fullmatch(month_id)
     if match is None:
         return jsonify({"error": "Monat erwartet (YYYY-MM)"}), 400
@@ -57,9 +53,7 @@ def get_month(month_id: str):
 
 
 def _ride_response(icu_id: str, reload: bool):
-    profile = UserProfile.query.first()
-    if profile is None:
-        return jsonify({"error": "kein Profil vorhanden"}), 404
+    profile = require_profile()
     data = ride_detail(profile, icu_id, configured_client(), reload)
     if data is None:
         return jsonify({"error": "Fahrt nicht gefunden"}), 404

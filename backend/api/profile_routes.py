@@ -5,6 +5,7 @@ from datetime import date
 
 from flask import Blueprint, jsonify, request
 
+from backend.api.common import require_profile
 from backend.engine.nutrition_calc import ACTIVITY_LEVELS, DEFAULT_ACTIVITY_LEVEL, SEX_BMR_CONSTANT, SEX_MALE
 from backend.engine.strength_benchmarks import DEFAULT_INTERVAL_WEEKS, MAX_INTERVAL_WEEKS, MIN_INTERVAL_WEEKS
 from backend.engine.strength_sessions import DEFAULT_PROFILE, EQUIPMENT_PROFILES, FOCUS_NONE, FOCUS_OPTIONS
@@ -270,9 +271,7 @@ def create_profile():
 @profile_bp.put("")
 def update_profile():
     """Aktualisiert das bestehende Profil. 404 falls keins existiert."""
-    profile = UserProfile.query.first()
-    if profile is None:
-        return jsonify({"error": "kein Profil vorhanden"}), 404
+    profile = require_profile()
 
     body = request.get_json(silent=True) or {}
     try:

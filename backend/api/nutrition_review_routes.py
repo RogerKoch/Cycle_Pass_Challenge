@@ -5,9 +5,10 @@ from datetime import date, timedelta
 
 from flask import Blueprint, jsonify, request
 
-from backend.api.plan_routes import MAX_OVERVIEW_DAYS, _PlanError, build_plan, load_plan_data
+from backend.api.plan_routes import MAX_OVERVIEW_DAYS
 from backend.engine.nutrition_review import MACROS, DayInput, review_days
 from backend.models.food import FoodLogEntry
+from backend.services.day_plan import PlanError, build_plan, load_plan_data
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ def get_review():
             continue
         try:
             plan = build_plan(current, data=data)
-        except _PlanError:
+        except PlanError:
             continue
         if plan["timeline"] is None:
             return jsonify({"error": "Analyse braucht die Basis-Tageswerte im Profil (Tagesablauf)"}), 422

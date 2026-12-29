@@ -1,7 +1,5 @@
 "use strict";
 
-const $ = (id) => document.getElementById(id);
-
 // Log-Schluessel in zeitlicher Reihenfolge; training = Altwert (vor dem Tagesablauf: Snack 2 / Sport)
 const MEAL_NAMES = {
   fruehstueck: "Frühstück",
@@ -17,14 +15,6 @@ const MEAL_NAMES = {
 // Ohne Tagesablauf (Formelmodus): die fuenf klassischen Mahlzeiten
 const FORMULA_MEALS = ["fruehstueck", "snack", "mittag", "training", "abend"];
 const FORMULA_NAMES = { snack: "Snack 1", training: "Snack 2" };
-const PHASE_NAMES = {
-  phase0_wiedereinstieg: "Wiedereinstieg",
-  base: "Base",
-  build1: "Build 1",
-  build2: "Build 2",
-  peak_taper: "Peak/Taper",
-  passsaison: "Passsaison",
-};
 const ZXING_URL = "../shared/vendor/zxing-browser.min.js"; // erst beim Scannen geladen (~440 KB)
 
 const state = {
@@ -44,49 +34,7 @@ const state = {
 let scanRun = 0; // zaehlt Starts/Stopps der Kamera: veraltete Starts brechen ab
 let scanQueue = Promise.resolve();
 
-async function api(method, path, body) {
-  const options = { method, headers: {} };
-  if (body !== undefined) {
-    options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(body);
-  }
-  // relativ zur App-Wurzel aufloesen (Seite liegt unter <praefix>/ernaehrung/)
-  const response = await fetch(`..${path}`, options);
-  const data = await response.json().catch(() => ({}));
-  return { ok: response.ok, status: response.status, data };
-}
-
-function localIso(date) {
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function shiftDate(iso, days) {
-  const date = new Date(`${iso}T12:00:00`);
-  date.setDate(date.getDate() + days);
-  return localIso(date);
-}
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key === "onclick") node.addEventListener("click", value);
-    else if (key === "oninput") node.addEventListener("input", value);
-    else if (key === "class") node.className = value;
-    else node.setAttribute(key, value);
-  }
-  for (const child of children) if (child !== null && child !== undefined) node.append(child);
-  return node;
-}
-
-const round = (value) => Math.round(Number(value));
-const today = () => localIso(new Date());
 const isToday = () => state.date === today();
-
-function openDialog(id) {
-  const dialog = $(id);
-  if (!dialog.open) dialog.showModal();
-}
 
 function closeDialog(id) {
   const dialog = $(id);
@@ -185,14 +133,6 @@ function applyTarget(plan) {
 
 // ---------------------------------------------------------------- Ansichten (Tag/Woche/Monat)
 
-const VIEWS = ["tag", "woche", "monat"];
-
-function viewFromHash() {
-  const hash = location.hash.slice(1);
-  if (VIEWS.includes(hash)) return hash;
-  return window.matchMedia("(min-width: 900px)").matches ? "monat" : "tag";
-}
-
 function mondayOf(iso) {
   const date = new Date(`${iso}T12:00:00`);
   return shiftDate(iso, -((date.getDay() + 6) % 7));
@@ -209,17 +149,6 @@ function overviewRange() {
   }
   const monday = mondayOf(state.date);
   return [monday, shiftDate(monday, 6)];
-}
-
-function isoWeek(iso) {
-  const date = new Date(`${iso}T12:00:00`);
-  date.setDate(date.getDate() + 3 - ((date.getDay() + 6) % 7)); // Donnerstag der Woche
-  const firstThursday = new Date(date.getFullYear(), 0, 4);
-  return 1 + Math.round(((date - firstThursday) / 86400000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
-}
-
-function fmtDate(iso, options) {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("de-CH", options);
 }
 
 function viewLabel() {
@@ -245,26 +174,8 @@ function renderStrip() {
     { selected: state.date, today: today(), onSelect: selectDay, statusNames: { done: "im Soll" } }));
 }
 
-function applyView() {
-  $("month").hidden = state.view !== "monat";
-  $("week").hidden = state.view !== "woche";
-  $("cal-layout").classList.toggle("has-side", state.view !== "tag");
-  for (const link of document.querySelectorAll("[data-view]")) {
-    link.setAttribute("aria-current", link.dataset.view === state.view ? "page" : "false");
-  }
-}
-
-// Pfeile der Kopfzeile: Tag +-1, Woche +-7, Monat +-1 Monat
 function shiftView(direction) {
-  if (state.view === "tag") state.date = shiftDate(state.date, direction);
-  else if (state.view === "woche") state.date = shiftDate(state.date, 7 * direction);
-  else {
-    const date = new Date(`${state.date}T12:00:00`);
-    date.setDate(1);
-    date.setMonth(date.getMonth() + direction);
-    const first = localIso(date);
-    state.date = first.slice(0, 7) === today().slice(0, 7) ? today() : first;
-  }
+  state.date = shiftByView(state.view, state.date, direction);
   return loadDay();
 }
 
@@ -346,7 +257,7 @@ async function selectDay(iso) {
 
 function render() {
   $("date-label").textContent = viewLabel();
-  applyView();
+  applyView(state.view);
   renderStrip();
   if (state.view === "monat") renderMonth();
   if (state.view === "woche") renderWeek();
