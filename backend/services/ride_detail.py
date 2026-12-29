@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 
+from backend.engine import ride_analysis
 from backend.engine import velo_metrics as metrics
 from backend.engine.cycling_sessions import session_watts
 from backend.engine.ride_streams import condense
@@ -13,6 +14,7 @@ from backend.models.user_profile import UserProfile
 from backend.services.velo_dashboard import _plan
 
 GPS_KEYS = ("lat", "lng", "altitude")
+EXTRA_KEYS = ("zones", "intervals")  # neben den Verlaeufen gespeichert
 NO_STREAMS = "Keine Verlaufsdaten: intervals.icu liefert für diese Fahrt nichts (z. B. Import über Strava)."
 
 
@@ -32,12 +34,16 @@ def _planned(profile: UserProfile, row: IcuActivity) -> dict | None:
     return {"title": session.title, "minutes": session.minutes, "segments": segments}
 
 
-def _zone_limits(client: IcuClient, icu_id: str) -> dict | None:
-    """Zonengrenzen; None bei Fehler, damit die Seite trotzdem erscheint und es spaeter neu versucht."""
-    try:
-        return client.fetch_zone_limits(icu_id)
-    except IcuError:
-        return None
+def _extras(client: IcuClient, icu_id: str, have: dict) -> dict:
+    """Fehlende Zusatzdaten; was nicht klappt, fehlt und wird beim naechsten Oeffnen neu versucht."""
+    result = {}
+    for key, fetch in (("zones", client.fetch_zone_limits), ("intervals", client.fetch_intervals)):
+        if key not in have:
+            try:
+                result[key] = fetch(icu_id)
+            except IcuError:
+                pass
+    return result
 
 
 def _store(cached: IcuRideDetail | None, icu_id: str, data: dict) -> None:
@@ -50,16 +56,15 @@ def _store(cached: IcuRideDetail | None, icu_id: str, data: dict) -> None:
 
 
 def _load(client: IcuClient | None, icu_id: str, indoor: bool, reload: bool) -> tuple[dict, str | None]:
-    """Verlaufsdaten samt "zones" aus der DB, sonst von intervals.icu; (Daten, Grund falls keine Verlaeufe)."""
+    """Verlaufsdaten samt Zonen und Intervallen aus der DB, sonst von intervals.icu; (Daten, Grund falls keine Verlaeufe)."""
     cached = db.session.get(IcuRideDetail, icu_id)
     old = dict(cached.data) if cached else {}
     has_streams = bool(old.get("time"))
     if cached is not None and not reload:
-        if "zones" not in old and client is not None:
-            zones = _zone_limits(client, icu_id)
-            if zones is not None:
-                old["zones"] = zones
-                _store(cached, icu_id, dict(old))
+        extras = _extras(client, icu_id, old) if client is not None else {}
+        if extras:
+            old.update(extras)
+            _store(cached, icu_id, dict(old))
         return old, None if has_streams else NO_STREAMS
     if client is None:
         return old, "Braucht die Verbindung zu intervals.icu."
@@ -73,8 +78,8 @@ def _load(client: IcuClient | None, icu_id: str, indoor: bool, reload: bool) -> 
         if has_streams:  # beim Neuladen nichts verlieren
             return old, NO_STREAMS
         streams = {}  # auch "nichts" merken, sonst fragt jedes Oeffnen erneut
-    zones = _zone_limits(client, icu_id)
-    data = {**streams, **({"zones": zones} if zones is not None else {})}
+    kept = {key: old[key] for key in EXTRA_KEYS if key in old}  # beim Neuladen nichts verlieren
+    data = {**streams, **kept, **_extras(client, icu_id, {})}
     _store(cached, icu_id, data)
     return data, None if streams else NO_STREAMS
 
@@ -89,14 +94,16 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
         reload: Verlaufsdaten neu holen statt die gespeicherten zu nehmen.
 
     Returns:
-        {"ride", "plan", "streams", "zone_limits", "reason"}; None, wenn es die Fahrt nicht gibt oder sie ausgeblendet ist.
+        {"ride", "plan", "streams", "zone_limits", "reason", "blocks", "halves"}; None, wenn es die Fahrt nicht gibt oder sie ausgeblendet ist.
     """
     row = IcuActivity.query.filter_by(icu_id=icu_id, ignored=False).first()
     if row is None or not row.to_record().is_ride:
         return None
     indoor = metrics.is_indoor(row.to_record())
     data, reason = _load(client, icu_id, indoor, reload)
-    streams = {k: v for k, v in data.items() if k != "zones"}
+    streams = {k: v for k, v in data.items() if k not in EXTRA_KEYS}
+    plan = _planned(profile, row)
+    blocks = ride_analysis.blocks(data.get("intervals", []), plan["segments"] if plan else [])
     ride = {
         "id": row.icu_id, "name": metrics.display_name(row.name), "date": row.day.isoformat(), "indoor": indoor,
         "minutes": row.moving_seconds / 60 if row.moving_seconds else None,
@@ -105,6 +112,8 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
         "zone_secs": row.zone_secs, "hr_zone_secs": row.hr_zone_secs,
     }
     return {
-        "ride": ride, "plan": _planned(profile, row), "streams": streams,
+        "ride": ride, "plan": plan, "streams": streams,
         "zone_limits": data.get("zones", {}), "reason": reason,
+        "blocks": blocks,
+        "halves": None if blocks else ride_analysis.half_comparison(streams),  # nur bei gleichmaessigen Fahrten
     }

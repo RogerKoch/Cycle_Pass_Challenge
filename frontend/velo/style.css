@@ -163,3 +163,4 @@ section h2 { margin: 0 0 4px; }
 .zone-row i { display: block; height: 12px; border-radius: 2px; background: var(--zone); }
 .zone-row b { text-align: right; font-variant-numeric: tabular-nums; }
 .ride-tiles .big { font-size: 1.3rem; white-space: nowrap; }
+.blocks th, .blocks td { white-space: nowrap; }

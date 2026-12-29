@@ -2,9 +2,11 @@ from datetime import date, timedelta
 
 import pytest
 
+from backend.engine.ride_analysis import blocks, half_comparison
 from backend.engine.ride_streams import condense
 from backend.extensions import db
-from backend.integrations.intervals_icu import IcuError, parse_streams, parse_zone_limits
+from backend.integrations.intervals_icu import IcuError, parse_intervals, parse_streams, parse_zone_limits
+from backend.services import ride_detail
 from backend.models.intervals import IcuActivity, IcuRideDetail
 from backend.models.user_profile import UserProfile
 
@@ -27,6 +29,12 @@ class StreamClient:
 
     def fetch_zone_limits(self, icu_id):
         return {"power": [131, 179], "hr": [134, 149]}
+
+    def fetch_intervals(self, icu_id):
+        return [
+            {"from": 0, "to": 600, "work": False, "watts": 120, "hr": 110},
+            {"from": 600, "to": 1200, "work": True, "watts": 210, "hr": 150},
+        ]
 
 
 @pytest.fixture()
@@ -142,3 +150,82 @@ def test_zone_limits_are_added_to_already_stored_rides(app, client, profile):
 def test_ride_names_drop_the_intervals_prefix(app, client, profile, stored, shown):
     _ride(app, StreamClient(), name=stored)
     assert client.get("/api/velo/ride/i1").get_json()["ride"]["name"] == shown
+
+
+def test_blocks_get_the_target_only_when_they_match_the_plan():
+    intervals = [
+        {"from": 0, "to": 905, "work": False}, {"from": 905, "to": 2100, "work": True},
+        {"from": 2100, "to": 2102, "work": False}, {"from": 2102, "to": 5000, "work": False},
+    ]
+    segments = [{"from": 0, "to": 900, "low": 110, "high": 150}, {"from": 900, "to": 2100, "low": 200, "high": 214}]
+    result = blocks(intervals, segments)
+    assert [(b["low"], b["high"]) for b in result] == [(110, 150), (200, 214), (None, None)]
+
+
+def test_a_single_block_is_no_table():
+    assert blocks([{"from": 0, "to": 3600, "work": False}], []) == []
+
+
+def test_parse_intervals_rounds_values_and_skips_rows_without_times():
+    body = {"icu_intervals": [
+        {"type": "WORK", "start_time": 10, "end_time": 70, "average_watts": 200.4, "average_heartrate": None},
+        {"type": "WORK", "start_time": None, "end_time": 70},
+    ]}
+    assert parse_intervals(body) == [{"from": 10, "to": 70, "work": True, "watts": 200, "hr": None}]
+
+
+def test_ride_page_data_contains_the_blocks(app, client, profile):
+    _ride(app, StreamClient())
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert [b["watts"] for b in data["blocks"]] == [120, 210] and data["halves"] is None
+
+
+@pytest.mark.parametrize("body", [[], {"icu_intervals": 5}, {"icu_intervals": [None]}])
+def test_parse_intervals_rejects_an_unexpected_body(body):
+    with pytest.raises(IcuError):
+        parse_intervals(body)
+
+
+class NoIntervals(StreamClient):
+    def fetch_intervals(self, icu_id):
+        raise IcuError("kaputt")
+
+
+def test_intervals_are_fetched_later_and_kept_when_reload_fails(app, client, profile, monkeypatch):
+    _ride(app, StreamClient())
+    monkeypatch.setattr(StreamClient, "fetch_intervals", NoIntervals.fetch_intervals)
+    first = client.get("/api/velo/ride/i1").get_json()
+    assert first["blocks"] == [] and first["streams"]["time"]
+    monkeypatch.undo()
+    assert len(client.get("/api/velo/ride/i1").get_json()["blocks"]) == 2
+    monkeypatch.setattr(StreamClient, "fetch_intervals", NoIntervals.fetch_intervals)
+    assert len(client.post("/api/velo/ride/i1/reload").get_json()["blocks"]) == 2
+
+
+def test_blocks_carry_the_target_of_the_planned_session(app, client, profile, monkeypatch):
+    plan = {"title": "Test", "minutes": 20, "segments": [{"from": 600, "to": 1200, "low": 200, "high": 214}]}
+    monkeypatch.setattr(ride_detail, "_planned", lambda *_: plan)
+    _ride(app, StreamClient())
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert [b["low"] for b in data["blocks"]] == [None, 200]
+
+
+def _steady(times, watts, hr):
+    return {"time": times, "watts": [watts(t) for t in times], "heartrate": [hr(t) for t in times]}
+
+
+def test_drift_compares_the_halves_after_the_warm_up():
+    streams = _steady(list(range(0, 2400, 60)), lambda t: 150, lambda t: 90 if t < 600 else (128 if t < 1500 else 135))
+    result = half_comparison(streams)
+    assert result == {"first": {"watts": 150, "hr": 128}, "second": {"watts": 150, "hr": 135}, "drift": 5.2}
+
+
+def test_drift_counts_coasting_seconds_and_ignores_pauses():
+    times = [*range(600, 1200, 20), *range(4800, 5400, 20)]
+    result = half_comparison(_steady(times, lambda t: 240 if t % 60 == 0 else 0, lambda t: 130))
+    assert result["first"]["watts"] == result["second"]["watts"] == 80 and result["drift"] == 0
+
+
+def test_short_rides_and_rides_without_power_have_no_drift():
+    assert half_comparison(_steady(list(range(0, 1700, 60)), lambda t: 150, lambda t: 130)) is None
+    assert half_comparison({"time": [0, 1], "heartrate": [130, 130]}) is None

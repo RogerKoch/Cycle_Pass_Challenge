@@ -19,7 +19,7 @@ Roger, Handy (kurzer Blick) und Desktop (Analyse). Recherche: [dashboard-chart-d
 
 ## Muss 2b
 - Intervalle: Tabelle je Block mit Soll-Watt (Plan), Ist-Watt, Puls; ohne passenden Plan nur Ist.
-- Leistung gegen Puls: ein Punkt je Minute, 1. und 2. Hälfte unterscheidbar.
+- Puls-Drift: Watt und Puls der 1. und 2. Hälfte als Tabelle, nur ohne Intervalle und ab 30 min; ohne die ersten 10 min und ohne Rollen. (Ersetzt das Punktdiagramm: bei ERG-Fahrten ohne Aussage.)
 
 ## Daten
 - Streams und Intervalle beim ersten Öffnen von intervals.icu holen, verdichtet in einer neuen Tabelle speichern; Knopf «Neu laden».

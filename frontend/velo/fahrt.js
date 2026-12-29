@@ -1,6 +1,7 @@
 "use strict";
 
-// Seite einer Fahrt: Kennzahlen, Strecke mit Hoehenprofil, Verlauf mit Ausschnitt, Zeit in Zonen.
+// Seite einer Fahrt: Kennzahlen, Strecke mit Hoehenprofil, Verlauf mit Ausschnitt, Intervalle, Zeit in Zonen,
+// Puls-Drift.
 // Nutzt vChart (charts.js) mit Sekunden ab Start als Zeitachse.
 
 const MIN_POINTS = 10; // kleinster Ausschnitt
@@ -241,6 +242,37 @@ function renderZones() {
   setMsg("zones-hint", seconds ? "" : hr ? "Keine Puls-Zonen." : "Keine Leistungs-Zonen.");
 }
 
+// Belastungsbloecke (ohne solche alle); Spalten ohne einen einzigen Wert fallen weg
+function renderBlocks() {
+  const work = detail.blocks.filter((b) => b.work);
+  const rows = work.length ? work : detail.blocks;
+  $("blocks-card").hidden = !rows.length;
+  if (!rows.length) return;
+  const columns = [
+    ["Soll W", (b) => b.low !== null && (b.low === b.high ? num(b.low) : `${num(b.low)}–${num(b.high)}`)],
+    ["Ist W", (b) => b.watts !== null && num(b.watts)],
+    ["Puls", (b) => b.hr !== null && num(b.hr)],
+  ].filter(([, value]) => rows.some(value));
+  const table = makeTable(["Block", ...columns.map(([name]) => name)], rows.map((b, i) =>
+    [`${i + 1} · ${b.to - b.from < 120 ? `${b.to - b.from} s` : `${num((b.to - b.from) / 60)} min`}`,
+      ...columns.map(([, value]) => value(b) || "–")]));
+  table.className = "blocks";
+  $("blocks").replaceChildren(table);
+}
+
+// Gleichmaessige Fahrten: steigt der Puls bei gleicher Leistung?
+function renderHalves() {
+  const { halves } = detail;
+  $("halves-card").hidden = !halves;
+  if (!halves) return;
+  const table = makeTable(["", "Watt", "Puls"], [["1. Hälfte", halves.first], ["2. Hälfte", halves.second]]
+    .map(([name, h]) => [name, `${num(h.watts)} W`, `${num(h.hr)} bpm`]));
+  table.className = "blocks";
+  $("halves").replaceChildren(table);
+  const drift = `${halves.drift > 0 ? "+" : ""}${chartNum(halves.drift, 1)} %`;
+  setMsg("halves-text", `Drift ${drift} (${halves.drift < 5 ? "gut, unter 5 %" : "erhöht, ab 5 %"}): Plus heisst: in der 2. Hälfte mehr Puls für dieselbe Leistung. Ohne die ersten 10 Minuten und ohne Rollen.`);
+}
+
 function render() {
   const { ride, plan, streams, reason } = detail;
   document.title = ride.name || "Fahrt";
@@ -259,6 +291,8 @@ function render() {
   // zuerst Puls; ohne Puls, aber mit Leistung: Leistung
   zoneSource = !ride.hr_zone_secs && ride.zone_secs ? "zone_secs" : "hr_zone_secs";
   renderZones();
+  renderBlocks();
+  renderHalves();
 }
 
 async function load(reload = false) {
