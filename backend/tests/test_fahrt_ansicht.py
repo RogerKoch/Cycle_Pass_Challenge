@@ -180,6 +180,16 @@ def test_ride_page_data_contains_the_blocks(app, client, profile):
     assert [b["watts"] for b in data["blocks"]] == [120, 210]
 
 
+@pytest.mark.parametrize(("seconds", "shown"), [(90 * 60, True), (89 * 60, False)])
+def test_halves_explain_the_drift_of_long_rides_even_with_blocks(app, client, profile, monkeypatch, seconds, shown):
+    halves = {"first": {"watts": 150, "hr": 128}, "second": {"watts": 150, "hr": 135}}
+    monkeypatch.setattr(ride_detail.ride_analysis, "half_comparison", lambda _: halves)
+    _ride(app, StreamClient(), moving_seconds=seconds, decoupling=4.2, intensity=65)
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert len(data["blocks"]) == 2
+    assert data["halves"] == (halves if shown else None)
+
+
 @pytest.mark.parametrize("body", [[], {"icu_intervals": 5}, {"icu_intervals": [None]}])
 def test_parse_intervals_rejects_an_unexpected_body(body):
     with pytest.raises(IcuError):

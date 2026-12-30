@@ -152,7 +152,8 @@ function renderWeeks() {
   if (!points.length) return;
   const total = sum(zoned);
   const easy = `${num((sum(hours.map((h) => sum(h.slice(0, 2)))) / total) * 100)} % der Zeit in Zonen locker (Z1–2)`;
-  setMsg("weeks-hint", total ? easy : zoneSource === "hr" ? "Keine Puls-Zonen im Zeitraum." : "Keine Leistungs-Zonen im Zeitraum.");
+  setMsg("weeks-hint", total ? easy : overviewData.zones.reason
+    || (zoneSource === "hr" ? "Keine Puls-Zonen im Zeitraum." : "Keine Leistungs-Zonen im Zeitraum."));
   const times = points.map((w) => chartTime(w.date));
   const clock = (h) => duration(h * 60);
   vChart($("weeks-chart"), {
@@ -452,6 +453,7 @@ for (const button of document.querySelectorAll("#zone-source button")) {
 for (const button of document.querySelectorAll("#curve-unit button")) {
   button.addEventListener("click", () => {
     curveUnit = button.dataset.unit;
+    for (const other of document.querySelectorAll("#curve-unit button")) other.setAttribute("aria-pressed", String(other === button));
     if (curveData) drawCurve(curveData);
   });
 }

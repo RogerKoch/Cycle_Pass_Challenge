@@ -73,7 +73,7 @@ section h2 { margin: 0 0 4px; }
 .vinfo { background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 0.85rem; line-height: 1.5; }
 .vlegend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
 .vlegend i { display: inline-block; width: 12px; margin-right: 5px; vertical-align: middle; }
-.vlegend i.vbar { height: 10px; border-radius: 2px; background: var(--series-bar); }
+.vlegend i.vbar { height: 10px; border-radius: 2px; }
 .vlegend i.place { width: 9px; height: 9px; border-radius: 50%; background: var(--series-1); }
 .vlegend i.place.outdoor { background: var(--series-2); }
 .vlegend i.soll { border-top: 2px dashed var(--text); }
