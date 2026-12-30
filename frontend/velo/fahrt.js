@@ -260,17 +260,21 @@ function renderBlocks() {
   $("blocks").replaceChildren(table);
 }
 
-// Gleichmaessige Fahrten: steigt der Puls bei gleicher Leistung?
+// Lange, lockere Fahrten: Wert von intervals.icu wie auf der Uebersicht, die Haelften erklaeren ihn
 function renderHalves() {
-  const { halves } = detail;
-  $("halves-card").hidden = !halves;
-  if (!halves) return;
-  const table = makeTable(["", "Watt", "Puls"], [["1. Hälfte", halves.first], ["2. Hälfte", halves.second]]
-    .map(([name, h]) => [name, `${num(h.watts)} W`, `${num(h.hr)} bpm`]));
-  table.className = "blocks";
-  $("halves").replaceChildren(table);
-  const drift = `${halves.drift > 0 ? "+" : ""}${chartNum(halves.drift, 1)} %`;
-  setMsg("halves-text", `Drift ${drift} (${halves.drift < 5 ? "gut, unter 5 %" : "erhöht, ab 5 %"}): Plus heisst: in der 2. Hälfte mehr Puls für dieselbe Leistung. Ohne die ersten 10 Minuten und ohne Rollen.`);
+  const { halves, ride } = detail;
+  $("halves-card").hidden = ride.decoupling === null;
+  if (ride.decoupling === null) return;
+  $("halves-title").textContent = `Puls-Drift · ${chartNum(ride.decoupling, 1).replace("-", "−")} %`;
+  $("halves").replaceChildren();
+  if (halves) {
+    const table = makeTable(["", "Watt", "Puls"], [["1. Hälfte", halves.first], ["2. Hälfte", halves.second]]
+      .map(([name, h]) => [name, `${num(h.watts)} W`, `${num(h.hr)} bpm`]));
+    table.className = "blocks";
+    $("halves").append(table);
+  }
+  setMsg("halves-text", "Richtwert 5 %. Plus heisst: in der 2. Hälfte mehr Puls für dieselbe Leistung."
+    + (halves ? " Die Tabelle lässt die ersten 10 Minuten und Rollen weg, nachgerechnet ergibt sie darum nicht genau denselben Wert." : ""));
 }
 
 function render() {

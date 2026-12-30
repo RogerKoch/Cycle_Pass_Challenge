@@ -8,6 +8,8 @@ const STATES = {
 
 let overviewData = null;
 let zoneSource = "hr";
+let curveUnit = "w";
+let curveData = null; // zuletzt geladene Leistungskurve, null waehrend des Ladens
 let zoneChosen = false; // bis zum ersten Antippen: ohne Puls im Zeitraum die Leistung zeigen
 // am Handy drei Gruppen, mit mehr Platz alle sieben Zonen
 const wide = matchMedia("(min-width: 700px)");
@@ -16,15 +18,16 @@ const ZONE_GROUPS = [
   { name: "mittel (Z3–4)", zones: [2, 3], cls: "p3" },
   { name: "hart (ab Z5)", zones: [4, 5, 6], cls: "p5" },
 ];
+const ZONE_NONE = { name: "ohne Zonen", cls: "p0" };
 const ZONE_SINGLE = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ name: `Z${i + 1}`, zones: [i], cls: `p${i + 1}` }));
 const DURATIONS = { 5: "5s", 15: "15s", 60: "1m", 300: "5m", 1200: "20m", 3600: "1h", 7200: "2h" };
 // Form-Zonen wie bei intervals.icu, von oben nach unten
 const ZONES = [
   { from: 20, to: Infinity, cls: "z-transition", name: "Übergang" },
   { from: 5, to: 20, cls: "z-fresh", name: "Frisch" },
-  { from: -10, to: 5, cls: "z-grey", name: "Grauzone" },
-  { from: -30, to: -10, cls: "z-optimal", name: "Optimal" },
-  { from: -Infinity, to: -30, cls: "z-risk", name: "Hohes Risiko" },
+  { from: -10, to: 5, cls: "z-grey", name: "Ausgeglichen" },
+  { from: -30, to: -10, cls: "z-optimal", name: "Aufbau" },
+  { from: -Infinity, to: -30, cls: "z-risk", name: "Sehr müde" },
 ];
 let shownMonth = localToday().slice(0, 7);
 let selectedDay = null;
@@ -51,7 +54,7 @@ function renderTiles({ values, reason }) {
   tiles.append(
     tile("Fitness", num(values.fitness), delta),
     tile("Ermüdung", num(values.fatigue), "7 Tage"),
-    tile("Form", signed(values.form), values.form_warning ? "stark ermüdet" : values.form < 0 ? "im Aufbau" : "erholt",
+    tile("Form", signed(values.form), values.form_warning ? "sehr müde (Faustregel)" : values.form < 0 ? "im Aufbau" : "erholt",
       values.form_warning),
   );
   if (values.date !== localToday()) setMsg("tiles-hint", `Stand ${dayLabel(values.date)}`);
@@ -120,30 +123,57 @@ function renderFitness() {
   });
 }
 
+// Stunden je Woche, gestapelt nach Zonen; der Rest hat keine Zonendaten
 function renderWeeks() {
   const points = visible("weeks", overviewData.weeks, 7);
   // die laufende Woche ist noch unvollstaendig und wird so benannt
-  title("weeks-title", "Stunden pro Woche", points,
+  title("weeks-title", "Stunden und Zonen", points,
     (w) => `${num(w.hours, 1)} h${addDays(w.date, 6) >= localToday() ? " diese Woche" : ""}`);
+  const zones = new Map(overviewData.zones.points.map((w) => [w.date, w]));
+  const weeks = points.map((w) => zones.get(w.date) || { hr: [], power: [] });
+  const has = (source) => weeks.some((w) => w[source].some((h) => h > 0));
+  if (!zoneChosen) zoneSource = !has("hr") && has("power") ? "power" : "hr";
+  for (const button of document.querySelectorAll("#zone-source button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.source === zoneSource));
+  }
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const hours = weeks.map((w) => w[zoneSource]);
+  const zoned = hours.map(sum);
+  const groups = wide.matches ? ZONE_SINGLE : ZONE_GROUPS;
+  const parts = groups.map((g) => ({ ...g, values: hours.map((h) => sum(g.zones.map((z) => h[z] || 0))) }));
+  // unter einer Minute ist Rundung, kein fehlender Wert
+  const rest = points.map((w, i) => (w.hours - zoned[i] > 1 / 60 ? w.hours - zoned[i] : 0));
+  if (sum(rest)) parts.push({ ...ZONE_NONE, values: rest });
+  $("weeks-legend").replaceChildren(...[...parts, { name: "Soll aus dem Plan", cls: "soll" }].map((g) => {
+    const item = el("span", g.name);
+    item.prepend(el("i", undefined, g.cls === "soll" ? "soll" : `vbar ${g.cls}`));
+    return item;
+  }));
   if (!points.length) return;
+  const total = sum(zoned);
+  const easy = `${num((sum(hours.map((h) => sum(h.slice(0, 2)))) / total) * 100)} % der Zeit in Zonen locker (Z1–2)`;
+  setMsg("weeks-hint", total ? easy : zoneSource === "hr" ? "Keine Puls-Zonen im Zeitraum." : "Keine Leistungs-Zonen im Zeitraum.");
   const times = points.map((w) => chartTime(w.date));
+  const clock = (h) => duration(h * 60);
   vChart($("weeks-chart"), {
-    label: `Stunden pro Woche, letzte Woche ${num(points.at(-1).hours, 1)} h`,
+    label: `Stunden pro Woche nach Zonen, letzte Woche ${num(points.at(-1).hours, 1)} h${total ? `, ${easy}` : ""}`,
     times,
     domain: [times[0], times.at(-1) + 7 * DAY_MS],
     barDays: 7,
     lastRunning: addDays(points.at(-1).date, 6) >= localToday(),
-    panels: [{ height: [160, 200], series: [
-      { kind: "bars", values: points.map((w) => w.hours) },
+    panels: [{ height: [170, 220], title: "Stunden pro Woche", series: [
+      { kind: "stack", values: points.map((_, i) => zoned[i] + rest[i]), parts },
       { kind: "steps", values: points.map((w) => w.target_hours), cls: "soll" },
     ] }],
-    tip: (i) => [`Woche ab ${chartDay(times[i])}`, `gefahren ${num(points[i].hours, 1)} h`,
-      ...(points[i].target_hours === null ? [] : [`Soll ${num(points[i].target_hours, 1)} h`])],
+    tip: (i) => [`Woche ab ${chartDay(times[i])}`,
+      ...(points[i].target_hours === null ? [] : [`Soll ${clock(points[i].target_hours)}`]),
+      ...parts.filter((p) => p.values[i] > 0).map((p) => ({ name: p.name, cls: p.cls, value: clock(p.values[i]) })),
+      { name: "gefahren", value: clock(points[i].hours) }],
   });
 }
 
 // Verlauf mit einer Reihe
-function renderSingle(name, element, heading, unit, digits, options = {}) {
+function renderSingle(name, element, heading, unit, digits) {
   const points = visible(name, element);
   const format = (p) => `${num(p.value, digits)} ${unit}`;
   title(`${name}-title`, heading, points, format);
@@ -152,10 +182,34 @@ function renderSingle(name, element, heading, unit, digits, options = {}) {
     label: `${heading}: zuletzt ${format(points.at(-1))}`,
     times: points.map((p) => chartTime(p.date)),
     domain: domain(),
-    panels: [{ height: [160, 200], refs: options.refs, series: [
-      { kind: options.kind || "line", values: points.map((p) => p.value), cls: "line", dots: true },
+    panels: [{ height: [160, 200], series: [
+      { kind: "line", values: points.map((p) => p.value), cls: "line", dots: true },
     ] }],
     tip: (i) => [chartDate(points[i].date), format(points[i])],
+  });
+}
+
+const PLACES = [{ key: "indoor", name: "drinnen", cls: "line" }, { key: "outdoor", name: "draussen", cls: "line2" }];
+
+// Punkte getrennt nach drinnen und draussen: die Werte sind nicht vergleichbar
+function renderPlaces(name, element, heading, unit, digits, { refs, trend } = {}) {
+  const points = visible(name, element);
+  const rows = (p) => PLACES.filter(({ key }) => p[key] !== null).map((place) => ({ ...place, text: `${num(p[place.key], digits)}\u00a0${unit}` }));
+  const format = (p) => rows(p).map((row) => `${row.text} ${row.name}`).join(", ");
+  title(`${name}-title`, heading, points, format);
+  $(`${name}-legend`).hidden = !points.length;
+  if (!points.length) return;
+  const times = points.map((p) => chartTime(p.date));
+  const values = (key) => points.map((p) => p[key]);
+  const lines = trend ? PLACES.map(({ key, cls }) => ({ kind: "trend", values: vTrend(times, values(key)), cls })).filter((l) => l.values) : [];
+  vChart($(`${name}-chart`), {
+    label: `${heading}: zuletzt ${format(points.at(-1))}`,
+    times,
+    domain: domain(),
+    panels: [{ height: [160, 200], refs, series: [
+      ...lines, ...PLACES.map(({ key }) => ({ kind: "dots", values: values(key), dot: key })),
+    ] }],
+    tip: (i) => [chartDate(points[i].date), ...rows(points[i]).map((row) => `${row.name} ${row.text}`)],
   });
 }
 
@@ -181,65 +235,38 @@ function renderElevation() {
   });
 }
 
-function renderZones() {
-  const weeks = visible("zones", overviewData.zones, 7);
-  const has = (source) => weeks.some((w) => w[source].some((h) => h > 0));
-  if (!zoneChosen) zoneSource = !has("hr") && has("power") ? "power" : "hr";
-  for (const button of document.querySelectorAll("#zone-source button")) {
-    button.setAttribute("aria-pressed", String(button.dataset.source === zoneSource));
-  }
-  const points = weeks.map((w) => ({ date: w.date, hours: w[zoneSource] }));
-  const sum = (list) => list.reduce((a, b) => a + b, 0);
-  const total = sum(points.map((w) => sum(w.hours)));
-  const easy = sum(points.map((w) => w.hours[0] + w.hours[1]));
-  $("zones-title").textContent = `Zeit in Zonen${total ? ` · ${num((easy / total) * 100)} % locker` : ""}`;
-  const groups = wide.matches ? ZONE_SINGLE : ZONE_GROUPS;
-  $("zones-legend").replaceChildren(...groups.map((g) => {
-    const item = el("span", g.name);
-    item.prepend(el("i", undefined, `vbar ${g.cls}`));
-    return item;
-  }));
-  $("zones-chart").hidden = !total;
-  if (!total) {
-    if (points.length) setMsg("zones-hint", zoneSource === "hr" ? "Keine Puls-Zonen im Zeitraum." : "Keine Leistungs-Zonen im Zeitraum.");
-    return;
-  }
-  const times = points.map((w) => chartTime(w.date));
-  const minutes = (hours) => Math.round(hours * 60);
-  const parts = groups.map((g) => ({ name: g.name, cls: g.cls, values: points.map((w) => minutes(sum(g.zones.map((z) => w.hours[z])))) }));
-  vChart($("zones-chart"), {
-    label: `Zeit in Zonen pro Woche, ${num((easy / total) * 100)} % locker`,
-    times,
-    domain: [times[0], times.at(-1) + 7 * DAY_MS],
-    barDays: 7,
-    panels: [{ height: [170, 220], title: "Minuten pro Woche",
-      series: [{ kind: "stack", values: points.map((_, i) => sum(parts.map((p) => p.values[i]))), parts }] }],
-    tip: (i) => [`Woche ab ${chartDay(times[i])}`,
-      ...parts.filter((p) => p.values[i] > 0).map((p) => ({ name: p.name, cls: p.cls, value: `${num(p.values[i])} min` })),
-      { name: "Total", value: `${num(sum(parts.map((p) => p.values[i])))} min` }],
-  });
-}
-
 // Leistungskurve: live von intervals.icu, je Zeitraum einmal; beim Ziehen am Schieber erst nach einer Pause
 const curves = new Map();
 let curveTimer = null;
 
-function drawCurve({ points, reason }) {
+function drawCurve(data) {
+  curveData = data;
+  const { points, reason, weight } = data;
+  const locked = points.length > 0 && !weight.now;
+  const unit = locked ? "w" : curveUnit;
+  for (const button of document.querySelectorAll("#curve-unit button")) {
+    button.disabled = locked && button.dataset.unit === "kg";
+    button.setAttribute("aria-pressed", String(button.dataset.unit === unit));
+  }
   $("curve-chart").hidden = !points.length;
-  setMsg("curve-hint", points.length ? "" : reason);
+  setMsg("curve-hint", points.length ? (locked ? "W/kg braucht ein Gewicht aus einem Check-in." : "") : reason);
   if (!points.length) return;
-  const index = points.map((_, i) => i);
-  const watts = (w) => (w === null ? "–" : `${num(w)} W`);
+  const values = (key) => points.map((p) => {
+    if (p[key] === null || unit === "w") return p[key];
+    return weight[key] ? p[key] / weight[key] : null;
+  });
+  const now = values("now"), before = values("before");
+  const text = (v) => (v === null ? "–" : unit === "w" ? `${num(v)} W` : `${num(v, 2)} W/kg`);
   vChart($("curve-chart"), {
-    label: `Leistungskurve, ${points.map((p) => `${DURATIONS[p.secs]} ${watts(p.now)}`).join(", ")}`,
-    times: index,
+    label: `Leistungskurve, ${points.map((p, i) => `${DURATIONS[p.secs]} ${text(now[i])}`).join(", ")}`,
+    times: points.map((_, i) => i),
     domain: [-0.3, points.length - 0.7],
     xTicks: points.map((p, i) => ({ time: i, text: DURATIONS[p.secs] })),
     panels: [{ height: [170, 220], series: [
-      { kind: "line", values: points.map((p) => p.before), cls: "prev" },
-      { kind: "line", values: points.map((p) => p.now), cls: "line", dots: true },
+      { kind: "line", values: before, cls: "prev" },
+      { kind: "line", values: now, cls: "line", dots: true },
     ] }],
-    tip: (i) => [`Beste ${DURATIONS[points[i].secs]}`, `jetzt ${watts(points[i].now)}`, `davor ${watts(points[i].before)}`],
+    tip: (i) => [`Beste ${DURATIONS[points[i].secs]}`, `jetzt ${text(now[i])}`, `davor ${text(before[i])}`],
   });
 }
 
@@ -252,6 +279,7 @@ function renderCurve(delay) {
     drawCurve(curves.get(key));
     return;
   }
+  curveData = null;
   $("curve-chart").hidden = true; // keine alten Werte unter neuem Zeitraum
   setMsg("curve-hint", "Lädt …");
   curveTimer = setTimeout(async () => {
@@ -267,12 +295,11 @@ function renderCharts(curveDelay) {
   const { power, decoupling, ftp } = overviewData;
   renderFitness();
   renderWeeks();
-  renderZones();
   renderCurve(curveDelay);
   renderElevation();
-  renderSingle("power", power, `Leistung bei ${power.reference_hr} bpm`, "W", 0);
-  renderSingle("decoupling", decoupling, "Entkopplung lange Fahrten", "%", 1,
-    { kind: "dots", refs: [{ value: decoupling.limit_pct, text: `Grenze ${decoupling.limit_pct} %` }] });
+  renderPlaces("power", power, `Leistung bei ${power.reference_hr} bpm`, "W", 0, { trend: true });
+  renderPlaces("decoupling", decoupling, "Puls-Drift lange Fahrten", "%", 1,
+    { refs: [{ value: decoupling.limit_pct, text: `Richtwert ${decoupling.limit_pct} %` }] });
   renderSingle("ftp", ftp, "FTP pro kg", "W/kg", 2);
 }
 
@@ -359,7 +386,7 @@ function renderDay(day) {
       ["Gewichtet", ride.weighted_watts, (v) => `${num(v)} W`],
       ["Puls Ø", ride.avg_hr, (v) => `${num(v)} bpm`],
       ["Intensität", ride.intensity, (v) => `${num(v)} %`],
-      ["Entkopplung", ride.decoupling, (v) => `${num(v, 1)} %`],
+      ["Puls-Drift", ride.decoupling, (v) => `${num(v, 1)} %`],
     ].filter(([, value]) => value !== null);
     const list = el("dl", undefined, "ride-values");
     for (const [label, value, format] of values) {
@@ -419,10 +446,16 @@ for (const button of document.querySelectorAll("#zone-source button")) {
   button.addEventListener("click", () => {
     zoneSource = button.dataset.source;
     zoneChosen = true;
-    if (overviewData) renderZones();
+    if (overviewData) renderWeeks();
   });
 }
-wide.addEventListener("change", () => { if (overviewData) renderZones(); });
+for (const button of document.querySelectorAll("#curve-unit button")) {
+  button.addEventListener("click", () => {
+    curveUnit = button.dataset.unit;
+    if (curveData) drawCurve(curveData);
+  });
+}
+wide.addEventListener("change", () => { if (overviewData) renderWeeks(); });
 for (const button of document.querySelectorAll("[data-info]")) {
   button.addEventListener("click", () => {
     const info = $(button.dataset.info);

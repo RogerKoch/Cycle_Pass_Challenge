@@ -11,7 +11,7 @@ MIN_POWER_HR_MINUTES = 20  # weniger Minuten in Puls-Z2 sind zu zufaellig
 MIN_DECOUPLING_SECONDS = 90 * 60
 MAX_DECOUPLING_INTENSITY = 76  # IF in %, darueber ist es keine Grundlagenfahrt
 DECOUPLING_LIMIT_PCT = 5
-FORM_WARNING_LIMIT = -30  # Grenze zum hohen Risiko (Faustregel nach Friel), wie die Zonen im Chart
+FORM_WARNING_LIMIT = -30  # Grenze zu "Sehr muede" (Faustregel nach Friel), wie die Zonen im Chart
 
 DAY_INDOOR = "indoor"
 DAY_OUTDOOR = "outdoor"
@@ -38,7 +38,7 @@ def power_at_reference_hr(ride: ActivityRecord) -> float | None:
 
 
 def long_ride_decoupling(ride: ActivityRecord) -> float | None:
-    """Entkopplung in %, nur fuer lange, lockere Fahrten; sonst None."""
+    """Puls-Drift in % (intervals.icu: decoupling), nur fuer lange, lockere Fahrten; sonst None."""
     if ride.decoupling is None or (ride.moving_seconds or 0) < MIN_DECOUPLING_SECONDS:
         return None
     if ride.intensity is not None and ride.intensity >= MAX_DECOUPLING_INTENSITY:

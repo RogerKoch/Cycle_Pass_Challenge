@@ -61,7 +61,7 @@
           <h2 id="fitness-title">Fitness und Form</h2>
           <button type="button" class="icon-btn" data-info="fitness-info" aria-expanded="false" aria-controls="fitness-info" aria-label="Erklärung zu Fitness und Form">ⓘ</button>
         </div>
-        <p class="vinfo" id="fitness-info" hidden>Fitness: Trainingsbelastung im Schnitt der letzten 42 Tage. Ermüdung: dasselbe über 7 Tage. Form = Fitness minus Ermüdung: Optimal (−30 bis −10) baut auf, Frisch (5 bis 20) passt für Passtage, unter −30 ist zu viel. Faustregeln, keine gemessenen Grenzen. <a href="../hilfe/#velo">Mehr</a></p>
+        <p class="vinfo" id="fitness-info" hidden>Fitness: Trainingsbelastung im Schnitt der letzten 42 Tage. Ermüdung: dasselbe über 7 Tage. Form = Fitness minus Ermüdung: Aufbau (−30 bis −10), Ausgeglichen (−10 bis 5), Frisch (5 bis 20) passt für wichtige Tage, unter −30 bist du sehr müde. Faustregeln, keine gemessenen Grenzen. <a href="../hilfe/#velo">Mehr</a></p>
         <div class="fitness-body">
           <div class="readout" id="fitness-readout" aria-live="polite"></div>
           <div class="fitness-plot">
@@ -74,28 +74,17 @@
     <div class="velo-grid">
       <section>
         <div class="vhead">
-          <h2 id="weeks-title">Stunden pro Woche</h2>
-          <button type="button" class="icon-btn" data-info="weeks-info" aria-expanded="false" aria-controls="weeks-info" aria-label="Erklärung zu Stunden pro Woche">ⓘ</button>
+          <h2 id="weeks-title">Stunden und Zonen</h2>
+          <button type="button" class="icon-btn" data-info="weeks-info" aria-expanded="false" aria-controls="weeks-info" aria-label="Erklärung zu Stunden und Zonen">ⓘ</button>
         </div>
-        <p class="vinfo" id="weeks-info" hidden>Gefahrene Stunden je Woche gegen das Soll aus dem Plan. Eine hellere Säule ist die noch laufende Woche.</p>
-        <div class="vlegend"><span><i class="vbar"></i>gefahren</span><span><i class="soll"></i>Soll aus dem Plan</span></div>
-        <div class="vchart" id="weeks-chart"></div>
-        <p class="hint" id="weeks-hint"></p>
-      </section>
-
-      <section id="zones-card">
-        <div class="vhead">
-          <h2 id="zones-title">Zeit in Zonen</h2>
-          <button type="button" class="icon-btn" data-info="zones-info" aria-expanded="false" aria-controls="zones-info" aria-label="Erklärung zu Zeit in Zonen">ⓘ</button>
-        </div>
-        <p class="vinfo" id="zones-info" hidden>Stunden je Woche nach Intensität, mit den Zonen aus intervals.icu. Locker: Z1–2, mittel: Z3–4, hart: ab Z5. Für die Grundlage soll der grösste Teil locker sein.</p>
+        <p class="vinfo" id="weeks-info" hidden>Gefahrene Stunden je Woche gegen das Soll aus dem Plan, aufgeteilt nach den Zonen aus intervals.icu. Locker: Z1–2, mittel: Z3–4, hart: ab Z5. Für die Grundlage soll der grösste Teil locker sein. Grau: Stunden ohne Zonendaten, z. B. ohne Pulsgurt. Eine hellere Säule ist die noch laufende Woche.</p>
         <div class="seg-switch" id="zone-source" role="group" aria-label="Zonen nach">
           <button type="button" data-source="hr" aria-pressed="true">Puls</button>
           <button type="button" data-source="power" aria-pressed="false">Leistung</button>
         </div>
-        <div class="vlegend" id="zones-legend"></div>
-        <div class="vchart" id="zones-chart"></div>
-        <p class="hint" id="zones-hint"></p>
+        <div class="vlegend" id="weeks-legend"></div>
+        <div class="vchart" id="weeks-chart"></div>
+        <p class="hint" id="weeks-hint"></p>
       </section>
 
       <section id="curve-card">
@@ -103,7 +92,11 @@
           <h2 id="curve-title">Leistungskurve</h2>
           <button type="button" class="icon-btn" data-info="curve-info" aria-expanded="false" aria-controls="curve-info" aria-label="Erklärung zu Leistungskurve">ⓘ</button>
         </div>
-        <p class="vinfo" id="curve-info" hidden>Deine besten Watt je Dauer im gewählten Zeitraum und im gleich langen davor. Nur so aussagekräftig wie deine härtesten Fahrten.</p>
+        <p class="vinfo" id="curve-info" hidden>Deine besten Watt je Dauer im gewählten Zeitraum und im gleich langen davor. Nur so aussagekräftig wie deine härtesten Fahrten. W/kg rechnet mit dem letzten Gewicht des jeweiligen Zeitraums.</p>
+        <div class="seg-switch" id="curve-unit" role="group" aria-label="Einheit">
+          <button type="button" data-unit="w" aria-pressed="true">W</button>
+          <button type="button" data-unit="kg" aria-pressed="false">W/kg</button>
+        </div>
         <div class="vlegend"><span><i class="now"></i>gewählter Zeitraum</span><span><i class="before"></i>gleich lang davor</span></div>
         <div class="vchart" id="curve-chart"></div>
         <p class="hint" id="curve-hint"></p>
@@ -114,17 +107,19 @@
           <h2 id="power-title">Leistung bei festem Puls</h2>
           <button type="button" class="icon-btn" data-info="power-info" aria-expanded="false" aria-controls="power-info" aria-label="Erklärung zu Leistung bei festem Puls">ⓘ</button>
         </div>
-        <p class="vinfo" id="power-info" hidden>Watt, die du bei diesem Puls trittst (Fahrten mit mindestens 20 Minuten in Puls-Zone 2). Mehr Watt beim gleichen Puls = fitter. Als Trend lesen: Hitze und Müdigkeit verschieben den Wert.</p>
+        <p class="vinfo" id="power-info" hidden>Watt, die du bei diesem Puls trittst (Fahrten mit mindestens 20 Minuten in Puls-Zone 2). Mehr Watt beim gleichen Puls = fitter. Drinnen und draussen getrennt, weil die Werte nicht vergleichbar sind. Als Trend lesen: Hitze und Müdigkeit verschieben den Wert. Die Gerade erscheint ab 5 Tagen über mindestens 4 Wochen.</p>
+        <div class="vlegend" id="power-legend" hidden><span><i class="place indoor"></i>drinnen</span><span><i class="place outdoor"></i>draussen</span></div>
         <div class="vchart" id="power-chart"></div>
         <p class="hint" id="power-hint"></p>
       </section>
 
       <section>
         <div class="vhead">
-          <h2 id="decoupling-title">Entkopplung lange Fahrten</h2>
-          <button type="button" class="icon-btn" data-info="decoupling-info" aria-expanded="false" aria-controls="decoupling-info" aria-label="Erklärung zu Entkopplung lange Fahrten">ⓘ</button>
+          <h2 id="decoupling-title">Puls-Drift lange Fahrten</h2>
+          <button type="button" class="icon-btn" data-info="decoupling-info" aria-expanded="false" aria-controls="decoupling-info" aria-label="Erklärung zu Puls-Drift lange Fahrten">ⓘ</button>
         </div>
-        <p class="vinfo" id="decoupling-info" hidden>Wie stark der Puls im Lauf einer lockeren Fahrt ab 90 Minuten gegen die Leistung wegdriftet. Unter 5 % ist gut.</p>
+        <p class="vinfo" id="decoupling-info" hidden>Wie stark der Puls im Lauf einer lockeren Fahrt ab 90 Minuten gegen die Leistung wegdriftet, berechnet von intervals.icu. 5 % ist ein Richtwert aus der Trainerpraxis, keine gemessene Grenze.</p>
+        <div class="vlegend" id="decoupling-legend" hidden><span><i class="place indoor"></i>drinnen</span><span><i class="place outdoor"></i>draussen</span></div>
         <div class="vchart" id="decoupling-chart"></div>
         <p class="hint" id="decoupling-hint"></p>
       </section>

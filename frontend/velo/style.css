@@ -74,6 +74,8 @@ section h2 { margin: 0 0 4px; }
 .vlegend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
 .vlegend i { display: inline-block; width: 12px; margin-right: 5px; vertical-align: middle; }
 .vlegend i.vbar { height: 10px; border-radius: 2px; background: var(--series-bar); }
+.vlegend i.place { width: 9px; height: 9px; border-radius: 50%; background: var(--series-1); }
+.vlegend i.place.outdoor { background: var(--series-2); }
 .vlegend i.soll { border-top: 2px dashed var(--text); }
 
 /* Fitness und Form: Werte am Handy oben, am Desktop rechts */
@@ -106,8 +108,9 @@ section h2 { margin: 0 0 4px; }
 .vchart .line2 { fill: none; stroke: var(--series-2); stroke-width: 1.5; stroke-linejoin: round; }
 .vchart .area { fill: var(--series-1); stroke: none; opacity: 0.1; }
 .vchart .dot { fill: var(--series-1); }
+.vchart .dot.outdoor { fill: var(--series-2); }
 .vchart .vbar { fill: var(--series-bar); }
-.vchart .vbar.current { opacity: 0.55; }
+.vchart .vbar.current, .vchart .seg.current { opacity: 0.55; }
 .vchart .soll { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .vchart .ref { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .vchart .focus { fill: var(--card); stroke: var(--text); stroke-width: 2; }
@@ -120,6 +123,7 @@ section h2 { margin: 0 0 4px; }
 .z-risk { --zone: var(--zone-risk); }
 
 /* Zeit in Zonen: gedaempfte Farben, locker = blau/gruen, mittel = gelb/orange, hart = rot */
+.p0 { --zone: var(--zone-grey); }
 .p1 { --zone: var(--power-zone-1); }
 .p2 { --zone: var(--power-zone-2); }
 .p3 { --zone: var(--power-zone-3); }
