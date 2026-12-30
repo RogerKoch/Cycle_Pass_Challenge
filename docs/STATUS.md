@@ -1,16 +1,16 @@
 # Status
-Aktualisiert: 2026-12-29 · Branch: main
+Aktualisiert: 2026-12-30 · Branch: main
 
 ## Jetzt gerade
-Ladezeit (#84) und Vereinfachung (#85) sind gemergt und deployed (Roger, 2026-12-29). Lokal mit DB-Kopie und 30 ms Latenz laden die Seiten in 0,20–0,35 s (gemessen vor #85), auf dem Server nicht gemessen. Komprimierung in Caddy: PR server-infra#6 offen, Caddyfile nicht validiert (`caddy validate` auf dem Server).
+Ladezeit (#84) und Vereinfachung (#85) sind gemergt und deployed (Roger, 2026-12-29). Lokal mit DB-Kopie und 30 ms Latenz laden die Seiten in 0,20–0,35 s (gemessen vor #85), auf dem Server nicht gemessen. Komprimierung in Caddy: PR server-infra#6 ist gemergt und auf Prod aktiv (Reload Roger, 2026-12-30; gemessen: zstd, `ernaehrung/app.js` 53 → 16 KB).
 Security-Fix (PR #76) ist gemergt und deployed (Roger, 2026-12-26), Login funktioniert. Auf dem Server sind `certifi 2026.11.20` und `Werkzeug 3.1.9` installiert (Roger, 2026-12-26).
-I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Velo-Dashboard (I2): Datenschicht (#77) und Seite `/velo/` (#79) und neue Charts (#80, Etappe 1a; #81, Etappe 1b) gemergt und deployed (Roger, 2026-12-28). Fahrt-Seite (#82, Etappe 2a: Karte, Höhenprofil, Verlauf, Zonen) gemergt und deployed (Roger, 2026-12-28); ob die Karte am Handy lädt, ist nicht bestätigt. Intervalle Soll/Ist und Puls-Drift (#83, Etappe 2b) gemergt und deployed (Roger, 2026-12-29). Nach dem Deploy auf Prod: `backup-db`, dann auf der Velo-Seite «Historie laden». Für die Zonen in intervals.icu die Leistungszonen auf 55/75/87/105/120/150 % FTP stellen. Leistungskurve noch auf Prod mit echten Daten prüfen. Nächstes: Dashboard-Review (Backlog I8): welche Charts helfen.
-Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chip-Felder im Desktop-Vollbild nicht (siehe unten).
+I4 Schätz-Platzhalter («≈ Schätzen» auf der Essen-Seite, PR #75) ist gemergt und deployed (Roger, 2026-12-24). Velo-Dashboard (I2): Datenschicht (#77) und Seite `/velo/` (#79) und neue Charts (#80, Etappe 1a; #81, Etappe 1b) gemergt und deployed (Roger, 2026-12-28). Fahrt-Seite (#82, Etappe 2a: Karte, Höhenprofil, Verlauf, Zonen) gemergt und deployed (Roger, 2026-12-28); auf Prod geprüft am 2026-12-30 (Browser-Pane, Desktop und Handy-Format): Karte, Höhenprofil, Verlauf, Intervalle und Zonen laden. Karte am Handy bestätigt (Roger, 2026-12-30). Intervalle Soll/Ist und Puls-Drift (#83, Etappe 2b) gemergt und deployed (Roger, 2026-12-29). «Historie laden» lief auf Prod am 2026-12-28, die Leistungskurve ist mit echten Daten plausibel (340 W/5 s bis 160 W/2 h, geprüft 2026-12-30). Leistungszonen in intervals.icu: Z3 von 90 auf 87 % FTP umgestellt (Roger, 2026-12-30), die übrigen Grenzen stimmten schon. Noch nicht an einer neuen Fahrt geprüft (Soll Z3 bei FTP 249: 217 W); Fahrten bis 2026-12-28 haben noch 90 %. Nächstes: Dashboard-Review (Backlog I8): welche Charts helfen.
+Anzeigeproblem im Profil („Training“, Chip-Felder) erledigt: Am 2026-12-30 sieht Roger die Felder in Chrome am Desktop, normal und inkognito. Ursache nicht belegt, kein Code geändert.
 
 ## Nächste Schritte
-0. Auf Prod einen Eintrag auf der Essen-Seite speichern und die Fahrt-Seite öffnen (beides nach #84/#85 nicht im Browser geprüft). server-infra#6 prüfen und mergen.
+0. An der nächsten Fahrt mit Leistung prüfen, ob Z3 bei 87 % endet. (Speichern auf der Essen-Seite nach #84/#85: ok, Einträge vom 2026-12-30 vorhanden.)
 1. Audit-Mediums aus `docs/audits/2026-12-08-2.md` (Roger setzt selbst um: „Befunde aus docs/audits/2026-12-08-2.md umsetzen“). Empfehlung: UI-07, UI-02 umsetzen; SEC-14 ist teilweise erledigt (Caddy setzt HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`), offen ist die CSP; UI-13, UI-19 per ADR akzeptieren oder ins Backlog.
-2. Anzeigeproblem klären: Im Desktop-Vollbild fehlen bei Roger Kraft-Material, Training nach der Arbeit und Indoor-Monate, im Handy-Format sind sie da. In der Pane (1200 und 1920 px, DB-Kopie, ohne Login) nicht reproduzierbar, Ursache unbekannt. Nächster Test: Inkognito-Fenster, sonst Element `#indoor-months` in den DevTools prüfen.
+2. Erledigt (Anzeigeproblem im Profil, siehe oben).
 3. Prod-DB als lokale Analyse-Kopie holen (optional): zurückgestellt, Roger kopiert von Hand. Spec `docs/specs/2026-12-14-prod-db-analysekopie.md`, noch kein Code.
 4. Handy: alte Icons Training/Ernährung löschen, CPC neu hinzufügen und offline testen.
 5. Waage/Wellness-Sync (todo #11): am 2026-12-08 war intervals.icu-Wellness inaktiv. Aktivieren oder manuell erfassen.
@@ -19,12 +19,11 @@ Offen ist ein Anzeigeproblem: Roger sieht im Profil unter „Training“ die Chi
 8. Pässe-Planung (todo #9): freigegeben, benötigt die Pass-Excel-Dateien.
 9. Multi-User (todo #6): eine DB mit `user_id` + Login (ADR 0001), Spec → Architect, nicht terminiert.
 10. kcal aus K/F/P berechnen, low prio (todo #19).
-11. Schätzen am Handy testen (eine Mahlzeit, ganzer Tag, Mahlzeit mit Geplantem): die Review-Korrekturen in PR #75 sind nicht im Browser geprüft.
+11. Erledigt: «≈ Schätzen» am Handy getestet (eine Mahlzeit, ganzer Tag, Mahlzeit mit Geplantem), funktioniert (Roger, 2026-12-30).
 12. Backlog offen: T2 Health-Endpoint, I2 Velo-Dashboard, I3 Outdoor-Etappen (`docs/BACKLOG.md`).
 13. Aus dem Security-Review vom 2026-12-26 (freiwillig): Offline-Cache beim Logout leeren (`frontend/heute/sw.js`); Dependabot-Alerts einschalten; entscheiden, ob das Repo öffentlich bleibt (enthält Server-IP und Körperdaten).
 
 ## Offene Fragen / wartet auf Roger
-- Zeigt das Inkognito-Fenster die Chip-Felder im Profil?
 - Build 2 W3–4: auch indoor rund 8,4 h/Woche, Budget ist 6–8 h. So lassen oder kürzen?
 - Priorität im Fach-Backlog: #31 Erholungswoche oder #9 Pässe-Planung?
 
