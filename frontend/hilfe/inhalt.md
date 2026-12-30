@@ -270,14 +270,13 @@ Formstand und Verläufe aus den Fahrten von intervals.icu (Zwift, Garmin).
 |---|---|
 | Fitness | Trainingsbelastung über rund 6 Wochen; steigt langsam |
 | Ermüdung | Belastung der letzten rund 7 Tage |
-| Form | Fitness minus Ermüdung: negativ = im Aufbau, positiv = erholt; orange unter −30 (Faustregel) |
-| Leistung bei 135 bpm | Watt, die du bei diesem Puls trittst (Fahrten mit mindestens 20 min in Puls-Zone 2) |
-| Entkopplung | wie stark der Puls gegen die Leistung wegdriftet (lockere Fahrten ab 90 min); unter 5 % ist gut |
-| Stunden pro Woche | gefahren gegen geplant; abgesagte Tage zählen im Soll mit |
-| Zeit in Zonen | Stunden je Woche nach Leistung oder Puls, Zonen aus intervals.icu |
-| Leistungskurve | beste Watt je Dauer, gewählter Zeitraum gegen den gleich langen davor |
+| Form | Fitness minus Ermüdung, Namen sind Faustregeln: über 20 Übergang, 5 bis 20 Frisch, −10 bis 5 Ausgeglichen, −30 bis −10 Aufbau, darunter Sehr müde (orange) |
+| Leistung bei 135 bpm | Watt, die du bei diesem Puls trittst (Fahrten mit mindestens 20 min in Puls-Zone 2); drinnen und draussen getrennt, Trendgerade ab 5 Tagen über 4 Wochen |
+| Puls-Drift | wie stark der Puls gegen die Leistung wegdriftet (lockere Fahrten ab 90 min, Wert von intervals.icu); 5 % ist ein Richtwert |
+| Stunden und Zonen | gefahren gegen geplant, aufgeteilt nach Puls- oder Leistungszonen aus intervals.icu; grau = ohne Zonendaten; abgesagte Tage zählen im Soll mit |
+| Leistungskurve | beste Watt je Dauer, gewählter Zeitraum gegen den gleich langen davor; W/kg mit dem letzten Gewicht des jeweiligen Zeitraums |
 | Höhenmeter | pro Woche, nur draussen |
-| Seite einer Fahrt | Tag im Kalender antippen → «Fahrt ansehen»: Strecke (nur draussen), Verlauf mit Ausschnitt, Intervalle (Soll aus dem Plan, Ist), Zeit in Zonen; bei gleichmässigen Fahrten ab 30 min die Puls-Drift zwischen 1. und 2. Hälfte. Die Karte lädt Kacheln von OpenStreetMap |
+| Seite einer Fahrt | Tag im Kalender antippen → «Fahrt ansehen»: Strecke (nur draussen), Verlauf mit Ausschnitt, Intervalle (Soll aus dem Plan, Ist), Zeit in Zonen; bei lockeren Fahrten ab 90 min die Puls-Drift samt Watt und Puls der 1. und 2. Hälfte. Die Karte lädt Kacheln von OpenStreetMap |
 
 - **Historie laden:** holt einmalig bis zu 12 Monate Fahrten. Kalender und kcal vergangener Tage ändern sich nicht.
 

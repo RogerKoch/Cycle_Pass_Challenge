@@ -127,6 +127,14 @@ def _weekly(rides: dict[date, list[ActivityRecord]], start: date, today: date) -
     return elevation, zones
 
 
+def _weight_until(day: date) -> float | None:
+    """Gewicht des letzten Check-ins bis und mit `day`."""
+    checkin = Checkin.query.filter(Checkin.checkin_date <= day).order_by(
+        Checkin.checkin_date.desc(), Checkin.created_at.desc()
+    ).first()
+    return checkin.weight_kg if checkin else None
+
+
 def power_curve(client: IcuClient | None, first: date, last: date) -> dict:
     """Beste Watt je Dauer im Zeitraum und im gleich langen davor (live von intervals.icu).
 
@@ -136,7 +144,8 @@ def power_curve(client: IcuClient | None, first: date, last: date) -> dict:
         last: letzter Tag des Zeitraums.
 
     Returns:
-        {"points": [{secs, now, before}], "reason": Grund, wenn leer}.
+        {"points": [{secs, now, before}], "reason": Grund, wenn leer}; mit Verbindung zusaetzlich
+        "weight": {now, before} = letztes Gewicht bis zum Ende des jeweiligen Zeitraums, fuer W/kg.
     """
     if client is None:
         return _element("points", [], "Braucht die Verbindung zu intervals.icu.")
@@ -150,16 +159,26 @@ def power_curve(client: IcuClient | None, first: date, last: date) -> dict:
         return _element("points", [], str(exc))
     now, before = curves.get(now_id, {}), curves.get(before_id, {})
     points = [{"secs": s, "now": now.get(s), "before": before.get(s)} for s in CURVE_SECONDS if now.get(s)]
-    return _element("points", points, "Keine Leistungsdaten im Zeitraum.")
+    return {
+        **_element("points", points, "Keine Leistungsdaten im Zeitraum."),
+        "weight": {"now": _weight_until(last), "before": _weight_until(before_last)},
+    }
 
 
 def _series(rides: dict[date, list[ActivityRecord]], start: date, value) -> list[dict]:
-    """Ein Punkt je Tag ab `start`: Mittel der Fahrten, fuer die `value` etwas liefert."""
+    """Ein Punkt je Tag ab `start`: Mittel der Fahrten mit Wert, getrennt nach drinnen und draussen."""
     points = []
     for day, records in sorted(rides.items()):
-        values = [v for v in (value(r) for r in records) if v is not None]
-        if day >= start and values:
-            points.append({"date": day.isoformat(), "value": sum(values) / len(values)})
+        groups: dict[str, list[float]] = {"indoor": [], "outdoor": []}
+        for ride in records:
+            result = value(ride)
+            if result is not None:
+                groups["indoor" if metrics.is_indoor(ride) else "outdoor"].append(result)
+        if day >= start and any(groups.values()):
+            points.append({
+                "date": day.isoformat(),
+                **{place: sum(values) / len(values) if values else None for place, values in groups.items()},
+            })
     return points
 
 
@@ -241,7 +260,7 @@ def _ride_details(ride: ActivityRecord) -> dict:
         "weighted_watts": ride.weighted_watts,
         "avg_hr": ride.avg_hr,
         "intensity": ride.intensity,
-        "decoupling": ride.decoupling,
+        "decoupling": metrics.long_ride_decoupling(ride),
     }
 
 

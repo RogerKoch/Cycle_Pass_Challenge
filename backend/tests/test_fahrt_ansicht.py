@@ -177,7 +177,17 @@ def test_parse_intervals_rounds_values_and_skips_rows_without_times():
 def test_ride_page_data_contains_the_blocks(app, client, profile):
     _ride(app, StreamClient())
     data = client.get("/api/velo/ride/i1").get_json()
-    assert [b["watts"] for b in data["blocks"]] == [120, 210] and data["halves"] is None
+    assert [b["watts"] for b in data["blocks"]] == [120, 210]
+
+
+@pytest.mark.parametrize(("seconds", "shown"), [(90 * 60, True), (89 * 60, False)])
+def test_halves_explain_the_drift_of_long_rides_even_with_blocks(app, client, profile, monkeypatch, seconds, shown):
+    halves = {"first": {"watts": 150, "hr": 128}, "second": {"watts": 150, "hr": 135}}
+    monkeypatch.setattr(ride_detail.ride_analysis, "half_comparison", lambda _: halves)
+    _ride(app, StreamClient(), moving_seconds=seconds, decoupling=4.2, intensity=65)
+    data = client.get("/api/velo/ride/i1").get_json()
+    assert len(data["blocks"]) == 2
+    assert data["halves"] == (halves if shown else None)
 
 
 @pytest.mark.parametrize("body", [[], {"icu_intervals": 5}, {"icu_intervals": [None]}])
@@ -214,18 +224,18 @@ def _steady(times, watts, hr):
     return {"time": times, "watts": [watts(t) for t in times], "heartrate": [hr(t) for t in times]}
 
 
-def test_drift_compares_the_halves_after_the_warm_up():
+def test_halves_are_compared_after_the_warm_up():
     streams = _steady(list(range(0, 2400, 60)), lambda t: 150, lambda t: 90 if t < 600 else (128 if t < 1500 else 135))
     result = half_comparison(streams)
-    assert result == {"first": {"watts": 150, "hr": 128}, "second": {"watts": 150, "hr": 135}, "drift": 5.2}
+    assert result == {"first": {"watts": 150, "hr": 128}, "second": {"watts": 150, "hr": 135}}
 
 
-def test_drift_counts_coasting_seconds_and_ignores_pauses():
+def test_halves_count_coasting_seconds_and_ignore_pauses():
     times = [*range(600, 1200, 20), *range(4800, 5400, 20)]
     result = half_comparison(_steady(times, lambda t: 240 if t % 60 == 0 else 0, lambda t: 130))
-    assert result["first"]["watts"] == result["second"]["watts"] == 80 and result["drift"] == 0
+    assert result["first"]["watts"] == result["second"]["watts"] == 80
 
 
-def test_short_rides_and_rides_without_power_have_no_drift():
+def test_short_rides_and_rides_without_power_have_no_halves():
     assert half_comparison(_steady(list(range(0, 1700, 60)), lambda t: 150, lambda t: 130)) is None
     assert half_comparison({"time": [0, 1], "heartrate": [130, 130]}) is None

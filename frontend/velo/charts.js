@@ -35,10 +35,27 @@ function vDateTicks(t0, t1) {
 }
 
 // spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, xTicks?: [{ time, text }], panels: [{ height: [schmal, breit], title?, decimals?,
-//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "band" (values = oben, low = unten), values: [Zahl | null], cls,
+//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "trend" (Linie ohne Werte zum Antippen) | "band" (values = oben, low = unten), values: [Zahl | null], cls,
 //   parts?: [{ values, cls }] (nur "stack": values = Summe) }],
 //   clamp?: true (Werte ausserhalb von domain an den Rand), refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
 //   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void, onRange?: (i0, i1) => void (Bereich mit der Maus gezogen) }
+// Trendgerade (kleinste Quadrate) zwischen erstem und letztem Wert, sonst null: zu wenige Werte zeigen nur Zufall
+const TREND_MIN_POINTS = 5;
+const TREND_MIN_DAYS = 28;
+function vTrend(times, values) {
+  const points = times.map((t, i) => [t / DAY_MS, values[i]]).filter(([, v]) => v !== null);
+  if (points.length < TREND_MIN_POINTS) return null;
+  const first = points[0][0], last = points[points.length - 1][0];
+  if (Math.round(last - first) < TREND_MIN_DAYS) return null;
+  const mean = (k) => points.reduce((sum, p) => sum + p[k], 0) / points.length;
+  const mt = mean(0), mv = mean(1);
+  const slope = points.reduce((sum, [t, v]) => sum + (t - mt) * (v - mv), 0) / points.reduce((sum, [t]) => sum + (t - mt) ** 2, 0);
+  return times.map((time) => {
+    const t = time / DAY_MS;
+    return t < first || t > last ? null : mv + slope * (t - mt);
+  });
+}
+
 // Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
 function vTipLine(line) {
   const span = document.createElement("span");
@@ -164,7 +181,7 @@ function vDraw(container) {
     cursor.setAttribute("x2", px);
     for (const { panel, y } of panels) {
       for (const series of panel.series) {
-        if (series.kind !== "band" && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
+        if (series.kind !== "band" && series.kind !== "trend" && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
       }
     }
     if (!spec.tip) return;
@@ -242,13 +259,14 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
       const left = x(spec.times[p.i]), width = x(spec.times[p.i] + barMs) - left;
       const gap = Math.min(4, width * 0.2);
       const height = base - p.py;
+      const current = spec.lastRunning && p.i === spec.times.length - 1 ? "current" : "";
       let bottom = base;
       for (const part of series.parts) {
         const size = p.v ? (part.values[p.i] / p.v) * height : 0;
         if (size <= 0) continue;
         bottom -= size;
         // 1 px Luft trennt die Abschnitte
-        svg.append(vNode("rect", { class: `seg ${part.cls}`, x: left + gap / 2, width: Math.max(1, width - gap),
+        svg.append(vNode("rect", { class: `seg ${part.cls} ${current}`, x: left + gap / 2, width: Math.max(1, width - gap),
           y: bottom, height: Math.max(0.5, size - 1) }));
       }
     }
@@ -287,6 +305,6 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
   }
   // einzelner Punkt hat keine Linie; wenige Punkte zeigen die Messungen
   if (series.kind === "dots" || points.length === 1 || (series.dots && points.length <= 40)) {
-    for (const p of points) svg.append(vNode("circle", { class: "dot", cx: p.px, cy: p.py, r: 4 }));
+    for (const p of points) svg.append(vNode("circle", { class: `dot ${series.dot || ""}`, cx: p.px, cy: p.py, r: 4 }));
   }
 }

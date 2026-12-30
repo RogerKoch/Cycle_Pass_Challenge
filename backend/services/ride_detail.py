@@ -99,7 +99,9 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
     row = IcuActivity.query.filter_by(icu_id=icu_id, ignored=False).first()
     if row is None or not row.to_record().is_ride:
         return None
-    indoor = metrics.is_indoor(row.to_record())
+    record = row.to_record()
+    indoor = metrics.is_indoor(record)
+    drift = metrics.long_ride_decoupling(record)
     data, reason = _load(client, icu_id, indoor, reload)
     streams = {k: v for k, v in data.items() if k not in EXTRA_KEYS}
     plan = _planned(profile, row)
@@ -109,11 +111,11 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
         "minutes": row.moving_seconds / 60 if row.moving_seconds else None,
         "load": row.training_load, "avg_watts": row.avg_watts, "weighted_watts": row.weighted_watts,
         "avg_hr": row.avg_hr, "elevation_gain": None if indoor else row.elevation_gain,
-        "zone_secs": row.zone_secs, "hr_zone_secs": row.hr_zone_secs,
+        "zone_secs": row.zone_secs, "hr_zone_secs": row.hr_zone_secs, "decoupling": drift,
     }
     return {
         "ride": ride, "plan": plan, "streams": streams,
         "zone_limits": data.get("zones", {}), "reason": reason,
         "blocks": blocks,
-        "halves": None if blocks else ride_analysis.half_comparison(streams),  # nur bei gleichmaessigen Fahrten
+        "halves": None if drift is None else ride_analysis.half_comparison(streams),  # erklaert die Puls-Drift
     }

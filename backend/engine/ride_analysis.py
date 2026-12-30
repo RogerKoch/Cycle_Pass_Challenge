@@ -1,9 +1,9 @@
-"""Auswertung einer Fahrt: Intervalle mit Soll aus dem Plan, Puls-Drift zwischen den Haelften (reine Funktionen)."""
+"""Auswertung einer Fahrt: Intervalle mit Soll aus dem Plan, Watt und Puls der beiden Haelften (reine Funktionen)."""
 
 MIN_BLOCK_SECONDS = 30  # kuerzere Bloecke sind Schnipsel der Erkennung
 MATCH = 0.8  # so viel muessen sich Block und Planabschnitt gegenseitig decken
 MIN_MINUTES = 20  # 30 min Fahrt abzueglich Einfahren
-WARMUP_SECONDS = 10 * 60  # Einfahren wuerde die Drift kuenstlich erhoehen
+WARMUP_SECONDS = 10 * 60  # Einfahren wuerde den Vergleich verzerren
 MIN_WATTS = 50  # Minutenschnitt darunter ist Rollen oder Stillstand
 
 
@@ -32,14 +32,14 @@ def blocks(intervals: list[dict], segments: list[dict]) -> list[dict]:
 
 
 def half_comparison(streams: dict) -> dict | None:
-    """Watt und Puls der 1. und 2. Haelfte samt Puls-Drift.
+    """Watt und Puls der 1. und 2. Haelfte.
 
     Gezaehlt werden ganze Minuten nach dem Einfahren, ohne Rollen und Stillstand; die Haelften teilen diese
     Minuten, Pausen verschieben die Grenze also nicht. Watt ist der Schnitt samt Rollsekunden, damit er nicht
     von der Verdichtung (Fahrtlaenge) abhaengt.
 
     Returns:
-        {"first": {"watts", "hr"}, "second": {...}, "drift": % weniger Watt je Herzschlag in der 2. Haelfte};
+        {"first": {"watts", "hr"}, "second": {...}};
         None bei zu kurzer Fahrt oder ohne Leistung und Puls.
     """
     times = streams.get("time") or []
@@ -65,5 +65,4 @@ def half_comparison(streams: dict) -> dict | None:
     return {
         "first": {"watts": round(first[0]), "hr": round(first[1])},
         "second": {"watts": round(second[0]), "hr": round(second[1])},
-        "drift": round((1 - (second[0] / second[1]) / (first[0] / first[1])) * 100, 1),
     }

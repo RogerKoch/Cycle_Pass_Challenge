@@ -6,6 +6,7 @@ from backend.engine import velo_metrics as metrics
 from backend.engine.imported_training import ActivityRecord
 from backend.extensions import db
 from backend.integrations.intervals_icu import IcuError, parse_activity, parse_power_curves
+from backend.models.checkins import Checkin
 from backend.models.intervals import IcuActivity
 from backend.models.user_profile import UserProfile
 
@@ -88,6 +89,21 @@ def test_power_curve_compares_with_the_same_length_before(app, client):
     assert fake.asked == ["r.2026-10-11.2026-10-20", "r.2026-10-01.2026-10-10"]
     assert data["points"] == [{"secs": 5, "now": 700, "before": 650}, {"secs": 60, "now": 350, "before": None}]
     assert data["reason"] is None
+
+
+def test_power_curve_carries_the_last_weight_of_each_period(app, client):
+    app.config["INTERVALS_ICU_CLIENT"] = CurveClient()
+    url = "/api/velo/power-curve?from=2026-10-11&to=2026-10-20"
+    assert client.get(url).get_json()["weight"] == {"now": None, "before": None}
+    db.session.add_all([
+        Checkin(checkin_date=date(2026, 10, day), weight_kg=kg, bodyfat_pct=20, muscle_kg=35)
+        for day, kg in ((12, 73), (20, 72), (21, 60))
+    ])
+    db.session.commit()
+    assert client.get(url).get_json()["weight"] == {"now": 72, "before": None}
+    db.session.add(Checkin(checkin_date=date(2026, 9, 1), weight_kg=74, bodyfat_pct=20, muscle_kg=35))
+    db.session.commit()
+    assert client.get(url).get_json()["weight"] == {"now": 72, "before": 74}
 
 
 def test_power_curve_explains_api_errors(app, client):

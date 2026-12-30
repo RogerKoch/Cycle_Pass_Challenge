@@ -96,12 +96,37 @@ def test_history_rides_count_and_hidden_rides_do_not(client, profile):
     add_ride(TODAY, "h", history=True, power_hr_z2=1.2, power_hr_z2_mins=30, decoupling=4.0, intensity=65)
     add_ride(TODAY, "x", ignored=True, power_hr_z2=2.0, power_hr_z2_mins=30)
     data = get_overview(client)
-    assert [p["value"] for p in data["power"]["points"]] == [pytest.approx(162)]
-    assert [p["value"] for p in data["decoupling"]["points"]] == [4.0]
+    assert data["power"]["points"] == [{"date": TODAY.isoformat(), "indoor": None, "outdoor": pytest.approx(162)}]
+    assert data["decoupling"]["points"] == [{"date": TODAY.isoformat(), "indoor": None, "outdoor": 4.0}]
     assert data["weeks"]["points"][-1]["hours"] == 2
     day = month_day(client, TODAY)
     assert (day["state"], day["load"]) == ("outdoor", 80)
     assert [(r["minutes"], r["decoupling"], r["indoor"]) for r in day["rides"]] == [(120, 4.0, False)]
+
+
+def test_indoor_and_outdoor_rides_of_a_day_stay_apart(client, profile):
+    values = {"power_hr_z2_mins": 30, "intensity": 65}
+    add_ride(TODAY, "a", type="VirtualRide", power_hr_z2=1.0, decoupling=6.0, **values)
+    add_ride(TODAY, "b", trainer=True, power_hr_z2=1.2, decoupling=8.0, **values)
+    add_ride(TODAY, "c", power_hr_z2=1.4, decoupling=3.0, **values)
+    data = get_overview(client)
+    assert data["power"]["points"] == [
+        {"date": TODAY.isoformat(), "indoor": pytest.approx(148.5), "outdoor": pytest.approx(189)}
+    ]
+    assert data["decoupling"]["points"] == [{"date": TODAY.isoformat(), "indoor": 7.0, "outdoor": 3.0}]
+
+
+@pytest.mark.parametrize(("kwargs", "drift"), [
+    ({"moving_seconds": 90 * 60, "intensity": 75}, 4.2),
+    ({"moving_seconds": 89 * 60, "intensity": 75}, None),
+    ({"moving_seconds": 90 * 60, "intensity": 76}, None),
+])
+def test_heart_rate_drift_is_the_same_on_all_three_pages(client, profile, kwargs, drift):
+    add_ride(TODAY, decoupling=4.2, **kwargs)
+    points = get_overview(client)["decoupling"]["points"]
+    assert [p["outdoor"] for p in points] == ([] if drift is None else [drift])
+    assert month_day(client, TODAY)["rides"][0]["decoupling"] == drift
+    assert client.get("/api/velo/ride/i1").get_json()["ride"]["decoupling"] == drift
 
 
 def test_overview_reaches_before_program_start_without_target(client, profile):

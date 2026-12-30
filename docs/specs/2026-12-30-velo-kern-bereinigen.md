@@ -11,7 +11,7 @@ Roger, Handy und Desktop, Seiten `/velo/` und Fahrt-Seite. Alle Daten sind schon
 
 **Ä1 Form-Zonen neutral**
 - Namen: Übergang, Frisch, **Ausgeglichen** (statt Grauzone), **Aufbau** (statt Optimal), **Sehr müde** (statt Hohes Risiko). Grenzen und Farben bleiben.
-- Kachel Form unter −30: «sehr müde (Faustregel)». Erklärtext ohne «Passtage».
+- Kachel Form zeigt denselben Zonennamen wie der Chart (Roger, 2026-12-30), unter −30 «Sehr müde (Faustregel)». Erklärtext ohne «Passtage».
 
 **Ä2 Drinnen und draussen trennen**
 - «Leistung bei festem Puls» und Puls-Drift: je Tag ein Wert für drinnen und einer für draussen, zwei Farben, Legende und Tooltip mit Namen.
