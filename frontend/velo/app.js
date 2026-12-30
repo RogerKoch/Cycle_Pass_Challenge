@@ -50,12 +50,12 @@ function renderTiles({ values, reason }) {
   tiles.replaceChildren();
   setMsg("tiles-hint", reason);
   if (!values) return;
+  const zone = ZONES.find((z) => values.form >= z.from); // gleiche Namen wie im Chart
   const delta = values.fitness_delta === null ? "" : `${signed(values.fitness_delta)} in 4 Wo.`;
   tiles.append(
     tile("Fitness", num(values.fitness), delta),
     tile("Ermüdung", num(values.fatigue), "7 Tage"),
-    tile("Form", signed(values.form), values.form_warning ? "sehr müde (Faustregel)" : values.form < 0 ? "im Aufbau" : "erholt",
-      values.form_warning),
+    tile("Form", signed(values.form), `${zone.name}${values.form_warning ? " (Faustregel)" : ""}`, values.form_warning),
   );
   if (values.date !== localToday()) setMsg("tiles-hint", `Stand ${dayLabel(values.date)}`);
 }
