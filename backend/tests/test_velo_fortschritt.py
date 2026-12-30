@@ -121,11 +121,12 @@ def test_change_is_split_into_watts_and_weight():
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node fehlt")
 def test_shown_parts_always_add_up_and_keep_their_sign():
     states = [(w, kg / 10) for w in (200, 201, 205, 230, 249) for kg in (680, 681, 700, 723, 740, 765)]
-    pairs = [[a, b] for a in states for b in states]
+    pairs = [[a, b] for a in states for b in states] + [[(267, 72), (294, 72)]]  # Rundung an der Kante
     for ((w0, kg0), (w1, kg1)), change in zip(pairs, wkg_changes(pairs), strict=True):
         assert change["watts"] + change["weight"] == change["total"]
         assert change["watts"] * (w1 - w0) >= 0 and change["weight"] * (kg0 - kg1) >= 0
         assert w0 != w1 or change["watts"] == 0
+        assert kg0 != kg1 or change["weight"] == 0
 
 
 # --- Groesster Tag ---

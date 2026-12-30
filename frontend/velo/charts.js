@@ -62,7 +62,8 @@ function vTrend(times, values) {
 function wkgChange(before, after) {
   const hundredths = (value) => Math.round(value * 100) || 0; // nie -0
   const total = hundredths(after.value - before.value);
-  const watts = hundredths((after.ftp - before.ftp) * (1 / before.weight + 1 / after.weight) / 2);
+  // gleiches Gewicht: sonst bliebe durch die Rundung manchmal ein Rest von 0,01
+  const watts = before.weight === after.weight ? total : hundredths((after.ftp - before.ftp) * (1 / before.weight + 1 / after.weight) / 2);
   return { total, watts, weight: total - watts };
 }
 

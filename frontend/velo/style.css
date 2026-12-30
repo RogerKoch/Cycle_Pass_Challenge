@@ -80,7 +80,6 @@ section h2 { margin: 0 0 4px; }
 
 /* Zahlen ueber einem Chart */
 .facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
-.facts[hidden] { display: none; }
 .facts b { display: block; font: 700 1.4rem/1.3 var(--font-head); color: var(--text); }
 
 /* Fitness und Form: Werte am Handy oben, am Desktop rechts */
