@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skizzen: Review Velo-Dashboard (Beispielwerte)</title>
+<style>
+:root{--bg:#f2f5f9;--card:#fff;--text:#14202e;--muted:#526072;--line:#dfe6ee;--s1:#2a78d6;--s2:#eb6834;--z1:#a9c9ee;--z2:#2a78d6;--z3:#123f78}
+@media (prefers-color-scheme:dark){:root{--bg:#0e141c;--card:#18212d;--text:#ecf1f7;--muted:#9fadbf;--line:#2a3646;--s1:#3987e5;--s2:#d95926;--z1:#24508a;--z2:#3987e5;--z3:#b5d4f4}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif;margin:0;padding:12px}
+.top{max-width:1100px;margin:0 auto 10px;color:var(--muted)}
+main{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px}
+section{background:var(--card);border-radius:14px;padding:14px;min-width:0}
+h2{font-size:16px;margin:0 0 2px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 8px}
+.k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.k div{background:var(--bg);border-radius:8px;padding:8px;font-size:12px;color:var(--muted)}
+.k b{display:block;font-size:20px;color:var(--text);font-variant-numeric:tabular-nums}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-bottom:4px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+svg{display:block;width:100%;height:auto}
+svg text{font-size:12px;fill:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{font-weight:400;color:var(--muted);font-size:12px}
+th,td{text-align:right;padding:7px 3px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.res{margin:10px 0 0}
+</style>
+</head>
+<body>
+<p class="top">Skizzen zum Review: allgemeiner Kern, Ziellinie nur mit Ziel. Alle Zahlen sind erfundene Beispielwerte.</p>
+<main>
+<section><h2>Ä5 Stunden und Zonen</h2><p class="sub">Etappe 1 · Stunden je Woche; zwei bisherige Charts in einem</p>
+<div class="leg"><span><i style="background:var(--z1)"></i>locker Z1–2</span><span><i style="background:var(--z2)"></i>Tempo Z3</span><span><i style="background:var(--z3)"></i>hart ab Z4</span><span>– – Soll der Woche</span></div><div id="d"></div></section>
+<section><h2>N1 W/kg im Verlauf</h2><p class="sub">Etappe 2 · FTP geteilt durch Gewicht; zwischen zwei Tests gilt die letzte FTP</p>
+<div class="k"><div><b>3,19 W/kg</b>heute</div><div><b>+0,34</b>durch mehr Watt</div><div><b>+0,08</b>durch weniger Gewicht</div></div><div id="b"></div></section>
+<section><h2>N2 Grösster Tag, mit Ziellinie N5</h2><p class="sub">Etappe 2, Linie ab Etappe 4 · Stunden je Woche, indoor und outdoor</p>
+<div class="k"><div><b>3,1 h</b>grösster Tag</div><div><b>5,2 h</b>zwei Tage in Folge</div><div><b>62 %</b>des nächsten Events</div></div><div id="a"></div>
+<p class="res">Ohne Event fehlen Linie und Prozentwert, der Verlauf bleibt.</p></section>
+<section><h2>N3 Verpflegung auf langen Fahrten</h2><p class="sub">Etappe 3 · Kohlenhydrate pro Stunde aus dem Essprotokoll</p>
+<div class="leg"><span><i style="background:var(--s1)"></i>gegessen</span><span><i style="background:var(--line)"></i>Zielbereich je nach Dauer</span></div><div id="c"></div></section>
+<section><h2>N6 Anstiege der Fahrt</h2><p class="sub">Etappe 5, Beispiel für das Zielprofil «Berge» · Ab 100 Hm und 4 % Steigung, nur draussen</p>
+<table><thead><tr><th>Anstieg</th><th>Hm</th><th>Zeit</th><th>Hm/h</th><th>W/kg</th><th>Puls</th></tr></thead><tbody>
+<tr><td>1 · km 12</td><td>940</td><td>1:14</td><td>762</td><td>2,6</td><td>141</td></tr>
+<tr><td>2 · km 48</td><td>780</td><td>1:04</td><td>731</td><td>2,5</td><td>142</td></tr>
+<tr><td>3 · km 83</td><td>1080</td><td>1:36</td><td>675</td><td>2,3</td><td>143</td></tr></tbody></table>
+<p class="res"><b>Letzter gegen ersten Anstieg: −12 % W/kg</b> bei fast gleichem Puls</p></section>
+</main>
+<script>
+const W=460,H=210,L=40,R=12,T=14,B=26,$=id=>document.getElementById(id),de=v=>String(v).replace(".",",");
+const y=(v,lo,hi)=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+const svg=(id,label,body)=>$(id).innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${body}</svg>`;
+const grid=(ticks,lo,hi)=>ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t,lo,hi)}" y2="${y(t,lo,hi)}" stroke="var(--line)"/><text x="${L-6}" y="${y(t,lo,hi)+4}" text-anchor="end">${t}</text>`).join("");
+const bar=(x,w,a,b,c,tip,top=true)=>{const h=a-b,r=top?Math.min(4,h):0;return `<path d="M${x} ${a}V${b+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${a}z" fill="${c}"><title>${tip}</title></path>`};
+const ref=(v,lo,hi,t)=>`<line x1="${L}" x2="${W-R}" y1="${y(v,lo,hi)}" y2="${y(v,lo,hi)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${L+4}" y="${y(v,lo,hi)-5}">${t}</text>`;
+const xs=(n,i)=>L+(W-L-R)*(i+.5)/n;
+{const d=[1.5,1.7,1.9,1.2,2,2.2,2.3,1.3,2.2,2.7,2.9,3.1],hi=6;
+svg("a","Grösster Tag je Woche, zuletzt 3,1 Stunden gegen 5 Stunden beim nächsten Event",grid([0,2,4,6],0,hi)+ref(5,0,hi,"nächstes Event: 5 h erwartet")+d.map((v,i)=>bar(xs(12,i)-10,20,y(0,0,hi),y(v,0,hi),"var(--s1)",`Woche ${i+41}: ${de(v)} h`)+(i%2?"":`<text x="${xs(12,i)}" y="${H-8}" text-anchor="middle">W${i+41}</text>`)).join(""))}
+{const d=[[205,74],[205,73.6],[215,73.2],[215,72.9],[215,72.6],[230,72.3],[230,72]].map(r=>[...r,r[0]/r[1]]),m=["Okt","","Nov","","Dez","","heute"],lo=2.6,hi=3.4,p=d.map((r,i)=>`${xs(7,i)},${y(r[2],lo,hi)}`);
+svg("b","W/kg steigt von 2,77 auf 3,19",[2.6,2.8,3,3.2,3.4].map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t,lo,hi)}" y2="${y(t,lo,hi)}" stroke="var(--line)"/><text x="${L-6}" y="${y(t,lo,hi)+4}" text-anchor="end">${t.toFixed(1).replace(".",",")}</text>`).join("")+`<polyline points="${p.join(" ")}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>`+d.map((r,i)=>`<circle cx="${xs(7,i)}" cy="${y(r[2],lo,hi)}" r="4" fill="var(--s1)" stroke="var(--card)" stroke-width="2"><title>${de(r[2].toFixed(2))} W/kg (${r[0]} W, ${de(r[1])} kg)</title></circle><text x="${xs(7,i)}" y="${H-8}" text-anchor="middle">${m[i]}</text>`).join("")+`<text x="${xs(7,0)}" y="${y(d[0][2],lo,hi)-10}" text-anchor="middle">2,77</text><text x="${xs(7,6)}" y="${y(d[6][2],lo,hi)-10}" text-anchor="middle">3,19</text>`)}
+{const d=[["1.11.",2,38,30,60],["8.11.",2.2,31,30,60],["22.11.",2.7,44,60,90],["29.11.",2.1,52,30,60],["6.12.",2.8,58,60,90],["13.12.",3,66,60,90],["20.12.",2.3,55,30,60],["27.12.",3.1,71,60,90]],hi=100;
+svg("c","Kohlenhydrate pro Stunde je Fahrt, zuletzt 71 g bei Ziel 60 bis 90 g",grid([0,30,60,90],0,hi)+d.map((r,i)=>{const x=xs(8,i);return `<rect x="${x-20}" width="40" y="${y(r[4],0,hi)}" height="${y(r[3],0,hi)-y(r[4],0,hi)}" fill="var(--line)"/>`+bar(x-9,18,y(0,0,hi),y(r[2],0,hi),"var(--s1)",`${r[0]}: ${r[2]} g/h bei ${r[1]} h, Ziel ${r[3]}–${r[4]}`)+`<text x="${x}" y="${H-8}" text-anchor="middle">${r[0]}</text>`}).join("")+`<text x="${L-6}" y="${T-3}" text-anchor="end">g/h</text>`)}
+{const d=[[4.4,.8,.5,6],[4.9,.9,.6,6.5],[5.2,1,.7,7],[3.1,.4,.2,4.5],[5.0,1.1,.8,7],[5.6,1.0,.9,7.5],[5.9,1.2,.9,8],[3.3,.5,.3,5]],hi=9;
+svg("d","Stunden je Woche nach Zonen mit Soll",grid([0,3,6,9],0,hi)+d.map((r,i)=>{const x=xs(8,i);let s=0,o="";["locker","Tempo","hart"].forEach((n,j)=>{const a=y(s,0,hi)-(j?2:0);s+=r[j];o+=bar(x-11,22,a,y(s,0,hi),`var(--z${j+1})`,`${n}: ${r[j]} h`,j===2)});return o+`<line x1="${x-20}" x2="${x+20}" y1="${y(r[3],0,hi)}" y2="${y(r[3],0,hi)}" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4"><title>Soll ${r[3]} h</title></line><text x="${x}" y="${H-8}" text-anchor="middle">W${i+45}</text>`}).join(""))}
+</script>
+</body>
+</html>
