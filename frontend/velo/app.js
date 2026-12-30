@@ -173,20 +173,50 @@ function renderWeeks() {
   });
 }
 
-// Verlauf mit einer Reihe
-function renderSingle(name, element, heading, unit, digits) {
-  const points = visible(name, element);
-  const format = (p) => `${num(p.value, digits)} ${unit}`;
-  title(`${name}-title`, heading, points, format);
-  if (!points.length) return;
-  vChart($(`${name}-chart`), {
-    label: `${heading}: zuletzt ${format(points.at(-1))}`,
+// Zahlen ueber einem Chart: gross der Wert, darunter wofuer er steht
+function renderFacts(id, facts) {
+  $(id).hidden = !facts.length;
+  $(id).replaceChildren(...facts.map(([value, label]) => {
+    const item = el("span", label);
+    item.prepend(el("b", value));
+    return item;
+  }));
+}
+
+const WKG_DOTS = 40; // mehr Punkte verdecken die Linie
+
+function renderWkg() {
+  const points = visible("wkg", overviewData.wkg);
+  const format = (p) => `${num(p.value, 2)} W/kg`;
+  title("wkg-title", "W/kg im Verlauf", points, format);
+  if (!points.length) {
+    renderFacts("wkg-facts", []);
+    return;
+  }
+  const first = points[0], last = points.at(-1);
+  const change = wkgChange(first, last);
+  const text = (hundredths) => `${hundredths > 0 ? "+" : hundredths < 0 ? "−" : ""}${num(Math.abs(hundredths) / 100, 2)}`;
+  const cause = (diff, more, less, same) => (diff > 0 ? more : diff < 0 ? less : same);
+  renderFacts("wkg-facts", [
+    [text(change.total), first.date > period.selected()[0] ? `seit ${dayLabel(first.date)}` : "im Zeitraum"],
+    [text(change.watts), cause(last.ftp - first.ftp, "durch mehr Watt", "durch weniger Watt", "gleiche FTP")],
+    [text(change.weight), cause(last.weight - first.weight, "durch mehr Gewicht", "durch weniger Gewicht", "gleiches Gewicht")],
+  ]);
+  const ftpText = (p) => `${num(p.ftp)} W vom ${dayLabel(p.ftp_date)}`;
+  setMsg("wkg-hint", `Letzte FTP: ${ftpText(last)}`);
+  const measured = points.filter((p) => p.measured).length <= WKG_DOTS;
+  vChart($("wkg-chart"), {
+    label: `W/kg im Verlauf: von ${format(first)} auf ${format(last)}`,
     times: points.map((p) => chartTime(p.date)),
     domain: domain(),
-    panels: [{ height: [160, 200], series: [
-      { kind: "line", values: points.map((p) => p.value), cls: "line", dots: true },
-    ] }],
-    tip: (i) => [chartDate(points[i].date), format(points[i])],
+    panels: [{ height: [160, 200],
+      marks: points.filter((p) => p.ftp_date === p.date).map((p) => ({ time: chartTime(p.date), text: `${num(p.ftp)} W` })),
+      series: [
+        { kind: "line", values: points.map((p) => p.value), cls: "line" },
+        ...(measured ? [{ kind: "dots", values: points.map((p) => (p.measured ? p.value : null)) }] : []),
+      ] }],
+    tip: (i) => [chartDate(points[i].date), format(points[i]), `FTP ${ftpText(points[i])}`,
+      `Gewicht ${num(points[i].weight, 1)} kg (Mittel 14 Tage)`],
   });
 }
 
@@ -214,25 +244,49 @@ function renderPlaces(name, element, heading, unit, digits, { refs, trend } = {}
   });
 }
 
-function renderElevation() {
-  const points = visible("elevation", overviewData.elevation, 7);
-  const total = points.reduce((sum, w) => sum + w.meters, 0);
-  // ohne Hoehenmeter im Zeitraum bleibt nur der Titel stehen
-  const empty = !total;
-  $("elevation-card").classList.toggle("collapsed", empty);
-  $("elevation-chart").hidden = empty;
-  if (empty) setMsg("elevation-hint", "");
-  $("elevation-title").textContent = empty ? "Höhenmeter · keine im Zeitraum" : `Höhenmeter · ${num(total)} m in den gezeigten Wochen`;
-  if (empty) return;
+// "29.–30.12.", ueber den Monatswechsel "31.10.–1.11."
+function pairLabel({ from, to }) {
+  return `${from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))}.` : dayLabel(from)}–\u2060${dayLabel(to)}`; // Wortverbinder: kein Umbruch im Datum
+}
+
+function renderBiggestDay() {
+  const points = visible("biggest", overviewData.biggest_day, 7);
+  const largest = (key) => points.map((w) => w[key]).filter(Boolean).reduce((a, b) => (a && a.hours >= b.hours ? a : b), null);
+  const day = largest("day"), pair = largest("pair");
+  $("biggest-chart").hidden = $("biggest-legend").hidden = !day;
+  const running = points.length > 0 && addDays(points.at(-1).date, 6) >= localToday();
+  title("biggest-title", "Grösster Tag", day ? points : [],
+    (w) => `${num(w.day?.hours || 0, 1)} h${running ? " diese Woche" : ""}`);
+  if (!day) {
+    renderFacts("biggest-facts", []);
+    if (points.length) setMsg("biggest-hint", "Keine Fahrten im Zeitraum.");
+    return;
+  }
+  renderFacts("biggest-facts", [
+    [`${num(day.hours, 1)} h`, `grösster Tag, ${dayLabel(day.date)}`],
+    pair ? [`${num(pair.hours, 1)} h`, `zwei Tage in Folge, ${pairLabel(pair)}`] : ["–", "zwei Tage in Folge"],
+  ]);
   const times = points.map((w) => chartTime(w.date));
-  vChart($("elevation-chart"), {
-    label: `Höhenmeter pro Woche, zusammen ${num(total)} m`,
+  const clock = (h) => duration(h * 60);
+  const weekday = (iso) => new Date(chartTime(iso)).toLocaleDateString("de-CH", { weekday: "short" });
+  const place = (d) => [d.indoor && "drinnen", d.outdoor && "draussen"].filter(Boolean).join(" und ") || "laut Rückmeldung";
+  vChart($("biggest-chart"), {
+    label: `Grösster Tag je Woche in Stunden, im Zeitraum ${clock(day.hours)}${pair ? `, zwei Tage in Folge ${clock(pair.hours)}` : ""}`,
     times,
     domain: [times[0], times.at(-1) + 7 * DAY_MS],
     barDays: 7,
-    lastRunning: addDays(points.at(-1).date, 6) >= localToday(),
-    panels: [{ height: [160, 200], series: [{ kind: "bars", values: points.map((w) => w.meters) }] }],
-    tip: (i) => [`Woche ab ${chartDay(times[i])}`, `${num(points[i].meters)} m`],
+    lastRunning: running,
+    panels: [{ height: [160, 200], series: [
+      { kind: "bars", values: points.map((w) => w.day?.hours ?? null) },
+      { kind: "steps", values: points.map((w) => w.pair?.hours ?? null), cls: "pair", gap: true },
+    ] }],
+    tip: (i) => {
+      const { day: d, pair: p } = points[i];
+      return [`Woche ab ${chartDay(times[i])}`,
+        ...(d ? [`${weekday(d.date)} ${dayLabel(d.date)}: ${clock(d.hours)}`, place(d)] : ["keine Fahrt"]),
+        ...(d?.elevation ? [`${num(d.elevation)} Hm`] : []),
+        ...(p ? [`Zwei Tage ${pairLabel(p)}: ${clock(p.hours)}`] : [])];
+    },
   });
 }
 
@@ -293,15 +347,15 @@ function renderCurve(delay) {
 
 function renderCharts(curveDelay) {
   if (!overviewData) return;
-  const { power, decoupling, ftp } = overviewData;
+  const { power, decoupling } = overviewData;
   renderFitness();
   renderWeeks();
   renderCurve(curveDelay);
-  renderElevation();
+  renderBiggestDay();
   renderPlaces("power", power, `Leistung bei ${power.reference_hr} bpm`, "W", 0, { trend: true });
   renderPlaces("decoupling", decoupling, "Puls-Drift lange Fahrten", "%", 1,
     { refs: [{ value: decoupling.limit_pct, text: `Richtwert ${decoupling.limit_pct} %` }] });
-  renderSingle("ftp", ftp, "FTP pro kg", "W/kg", 2);
+  renderWkg();
 }
 
 function renderOverview(data) {

@@ -36,8 +36,9 @@ function vDateTicks(t0, t1) {
 
 // spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, xTicks?: [{ time, text }], panels: [{ height: [schmal, breit], title?, decimals?,
 //   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "trend" (Linie ohne Werte zum Antippen) | "band" (values = oben, low = unten), values: [Zahl | null], cls,
-//   parts?: [{ values, cls }] (nur "stack": values = Summe) }],
-//   clamp?: true (Werte ausserhalb von domain an den Rand), refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }], ticks?: [Zahl], domain?: [lo, hi] }],
+//   gap?: true (nur "steps": Abstand zwischen den Wochen), parts?: [{ values, cls }] (nur "stack": values = Summe) }],
+//   clamp?: true (Werte ausserhalb von domain an den Rand), refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }],
+//   marks?: [{ time, text }] (senkrechte Linien mit Text), ticks?: [Zahl], domain?: [lo, hi] }],
 //   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void, onRange?: (i0, i1) => void (Bereich mit der Maus gezogen) }
 // Trendgerade (kleinste Quadrate) zwischen erstem und letztem Wert, sonst null: zu wenige Werte zeigen nur Zufall
 const TREND_MIN_POINTS = 5;
@@ -54,6 +55,15 @@ function vTrend(times, values) {
     const t = time / DAY_MS;
     return t < first || t > last ? null : mv + slope * (t - mt);
   });
+}
+
+// Veraenderung der W/kg zwischen zwei Tagen in ganzen Hundertsteln, aufgeteilt in Watt- und Gewichtseffekt.
+// Der Gewichtsanteil ist der Rest, damit auch die gerundeten Zahlen aufgehen.
+function wkgChange(before, after) {
+  const hundredths = (value) => Math.round(value * 100) || 0; // nie -0
+  const total = hundredths(after.value - before.value);
+  const watts = hundredths((after.ftp - before.ftp) * (1 / before.weight + 1 / after.weight) / 2);
+  return { total, watts, weight: total - watts };
 }
 
 // Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
@@ -139,7 +149,11 @@ function vDraw(container) {
         svg.append(vNode("text", { x: V_LEFT - V_GAP, y: y(tick) + 4, "text-anchor": "end" }, chartNum(tick, decimals)));
       }
     });
+    for (const mark of panel.marks || []) {
+      svg.append(vNode("line", { class: "mark", x1: x(mark.time), x2: x(mark.time), y1: from, y2: from + height }));
+    }
     for (const series of panel.series) vSeries(svg, series, { spec, x, y, at, base: from + height, barMs, zones: panel.zones });
+    if (panel.marks) vMarkLabels(svg, panel.marks, x, from);
     for (const ref of panel.refs || []) {
       svg.append(vNode("line", { class: `ref ${ref.cls || ""}`, x1: V_LEFT, x2: W - right, y1: y(ref.value), y2: y(ref.value) }),
         vNode("text", { class: "reflabel", x: W - right, y: y(ref.value) - 5, "text-anchor": "end" }, ref.text));
@@ -242,6 +256,19 @@ function vDraw(container) {
   if (hadFocus) svg.focus();
 }
 
+// Texte der senkrechten Linien links daneben, am linken Rand rechts; reicht der Platz nicht, bleibt der neuere stehen
+const V_MARK = 46;
+function vMarkLabels(svg, marks, x, top) {
+  let free = Infinity;
+  for (const mark of [...marks].reverse()) {
+    const px = x(mark.time);
+    const left = px - V_MARK >= V_LEFT;
+    if ((left ? px : px + V_MARK) > free) continue;
+    svg.append(vNode("text", { class: "reflabel", x: left ? px - 5 : px + 5, y: top + 10, "text-anchor": left ? "end" : "start" }, mark.text));
+    free = left ? px - V_MARK : px;
+  }
+}
+
 function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
   const points = series.values.map((v, i) => (v === null ? null : { px: at(i), py: y(v), v, i })).filter(Boolean);
   if (!points.length) return;
@@ -285,7 +312,9 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
   }
   if (series.kind === "steps") {
     for (const p of points) {
-      svg.append(vNode("line", { class: series.cls, x1: x(spec.times[p.i]), x2: x(spec.times[p.i] + barMs), y1: p.py, y2: p.py }));
+      const left = x(spec.times[p.i]), right = x(spec.times[p.i] + barMs);
+      const gap = series.gap ? Math.min(4, (right - left) * 0.2) / 2 : 0; // so breit wie die Saeule
+      svg.append(vNode("line", { class: series.cls, x1: left + gap, x2: right - gap, y1: p.py, y2: p.py }));
     }
     return;
   }

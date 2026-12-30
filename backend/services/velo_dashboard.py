@@ -77,54 +77,87 @@ def _tiles(today: date) -> dict:
     }
 
 
-def _weeks(profile: UserProfile, start: date, today: date, rides: dict[date, list[ActivityRecord]]) -> list[dict]:
-    """Stunden je Woche: Ist aus Fahrten, sonst aus der Rueckmeldung; Soll aus dem Plan ab Programmstart."""
-    first, last = week_start(start), week_start(today) + timedelta(days=6)
-    plan = _plan(profile, first, last)
+def _hours_by_day(
+    rides: dict[date, list[ActivityRecord]], plan: dict[date, tuple[TrainingDay, CyclingSession | None]]
+) -> dict[date, float]:
+    """Gefahrene Stunden je Tag: aus Fahrten, sonst aus der Rueckmeldung."""
+    hours = {day: sum(r.moving_seconds or 0 for r in records) / 3600 for day, records in rides.items()}
+    for day, (row, session) in plan.items():
+        if day in rides or row.status not in (STATUS_DONE, STATUS_MODIFIED):
+            continue
+        if row.actual_minutes is not None:
+            hours[day] = row.actual_minutes / 60
+        elif session is not None:
+            hours[day] = session.minutes / 60
+    return hours
+
+
+def _mondays(start: date, today: date) -> list[date]:
+    """Montage aller Wochen von `start` bis heute."""
+    first = week_start(start)
+    return [first + timedelta(days=i) for i in range(0, (today - first).days + 1, 7)]
+
+
+def _week_days(monday: date) -> list[date]:
+    """Die sieben Tage einer Woche."""
+    return [monday + timedelta(days=i) for i in range(7)]
+
+
+def _weeks(
+    profile: UserProfile, start: date, today: date, hours: dict[date, float],
+    plan: dict[date, tuple[TrainingDay, CyclingSession | None]],
+) -> list[dict]:
+    """Stunden je Woche: Ist und Soll aus dem Plan ab Programmstart."""
     weeks = []
-    monday = first
-    while monday <= today:
-        actual = 0.0
-        planned = []
-        for day in (monday + timedelta(days=i) for i in range(7)):
-            row, session = plan.get(day, (None, None))
-            if session is not None:
-                planned.append(session.minutes)
-            if day in rides:
-                actual += sum(r.moving_seconds or 0 for r in rides[day]) / 60
-            elif row is not None and row.status in (STATUS_DONE, STATUS_MODIFIED):
-                if row.actual_minutes is not None:
-                    actual += row.actual_minutes
-                elif session is not None:
-                    actual += session.minutes
-        in_program = monday + timedelta(days=6) >= profile.program_start_date
+    for monday in _mondays(start, today):
+        days = _week_days(monday)
+        sessions = [plan[day][1] for day in days if day in plan]
+        in_program = days[-1] >= profile.program_start_date
         weeks.append({
             "date": monday.isoformat(),
-            "hours": actual / 60,
-            "target_hours": sum(planned) / 60 if in_program else None,
+            "hours": sum(hours.get(day, 0) for day in days),
+            "target_hours": sum(s.minutes for s in sessions if s is not None) / 60 if in_program else None,
         })
-        monday += timedelta(days=7)
     return weeks
 
 
-def _weekly(rides: dict[date, list[ActivityRecord]], start: date, today: date) -> tuple[list[dict], list[dict]]:
-    """Hoehenmeter und Zonenstunden je Woche; leere Listen, wenn es im ganzen Zeitraum keine Werte gibt."""
-    elevation, zones = [], []
-    monday = week_start(start)
-    while monday <= today:
-        week = [r for i in range(7) for r in rides.get(monday + timedelta(days=i), [])]
-        elevation.append({"date": monday.isoformat(), "meters": metrics.outdoor_elevation(week)})
+def _biggest_days(
+    rides: dict[date, list[ActivityRecord]], hours: dict[date, float], start: date, today: date
+) -> list[dict]:
+    """Laengster Tag und groesstes Paar aufeinanderfolgender Fahrtage je Woche; leer ganz ohne Fahrten."""
+    weeks = []
+    for monday in _mondays(start, today):
+        ridden = [day for day in _week_days(monday) if hours.get(day)]
+        longest = pair = None
+        if ridden:
+            day = max(ridden, key=lambda d: hours[d])
+            indoor = [metrics.is_indoor(r) for r in rides.get(day, [])]
+            longest = {
+                "date": day.isoformat(),
+                "hours": hours[day],
+                "indoor": any(indoor),
+                "outdoor": not all(indoor),
+                "elevation": metrics.outdoor_elevation(rides.get(day, [])) or None,
+            }
+        found = metrics.longest_pair(hours, monday)
+        if found:
+            second, total = found
+            pair = {"from": (second - timedelta(days=1)).isoformat(), "to": second.isoformat(), "hours": total}
+        weeks.append({"date": monday.isoformat(), "day": longest, "pair": pair})
+    return weeks if any(w["day"] for w in weeks) else []
+
+
+def _zone_weeks(rides: dict[date, list[ActivityRecord]], start: date, today: date) -> list[dict]:
+    """Zonenstunden je Woche; leere Liste, wenn es im ganzen Zeitraum keine Werte gibt."""
+    zones = []
+    for monday in _mondays(start, today):
+        week = [r for day in _week_days(monday) for r in rides.get(day, [])]
         zones.append({
             "date": monday.isoformat(),
             "power": metrics.zone_hours([r.zone_secs for r in week]),
             "hr": metrics.zone_hours([r.hr_zone_secs for r in week]),
         })
-        monday += timedelta(days=7)
-    if not any(w["meters"] for w in elevation):
-        elevation = []
-    if not any(any(w["power"]) or any(w["hr"]) for w in zones):
-        zones = []
-    return elevation, zones
+    return zones if any(any(w["power"]) or any(w["hr"]) for w in zones) else []
 
 
 def _weight_until(day: date) -> float | None:
@@ -182,16 +215,14 @@ def _series(rides: dict[date, list[ActivityRecord]], start: date, value) -> list
     return points
 
 
-def _ftp_per_kg(start: date, today: date) -> list[dict]:
-    """FTP je kg, mit dem letzten Gewicht bis zum Testtag."""
-    checkins = Checkin.query.order_by(Checkin.checkin_date, Checkin.created_at).all()
-    points = []
-    tests = FtpTest.query.filter(FtpTest.test_date >= start, FtpTest.test_date <= today)
-    for test in tests.order_by(FtpTest.test_date, FtpTest.created_at).all():
-        weight = next((c.weight_kg for c in reversed(checkins) if c.checkin_date <= test.test_date), None)
-        if weight:
-            points.append({"date": test.test_date.isoformat(), "value": test.ftp_watts / weight})
-    return points
+def _wkg(start: date, today: date) -> list[dict]:
+    """W/kg je Tag; bei mehreren Eintraegen am selben Tag zaehlt der zuletzt erfasste."""
+    tests = FtpTest.query.filter(FtpTest.test_date <= today).order_by(FtpTest.test_date, FtpTest.created_at)
+    checkins = Checkin.query.filter(Checkin.checkin_date <= today).order_by(Checkin.checkin_date, Checkin.created_at)
+    series = metrics.wkg_series(
+        {t.test_date: t.ftp_watts for t in tests}, {c.checkin_date: c.weight_kg for c in checkins}, start, today
+    )
+    return [{**p, "date": p["date"].isoformat(), "ftp_date": p["ftp_date"].isoformat()} for p in series]
 
 
 def overview(profile: UserProfile, today: date) -> dict:
@@ -205,14 +236,17 @@ def overview(profile: UserProfile, today: date) -> dict:
         JSON-faehiges dict; jedes Element traegt Daten oder `reason`.
     """
     start = today - timedelta(days=YEAR_DAYS)
-    rides = _rides(start - timedelta(days=start.weekday()), today)
+    # ein Tag vor der ersten Woche: ein Tagespaar So + Mo zaehlt zur Woche des Montags
+    first = week_start(start) - timedelta(days=1)
+    rides = _rides(first, today)
+    plan = _plan(profile, first, week_start(today) + timedelta(days=6))
+    hours = _hours_by_day(rides, plan)
     wellness = IcuWellness.query.filter(
         IcuWellness.day >= start, IcuWellness.day <= today, IcuWellness.ctl.isnot(None), IcuWellness.atl.isnot(None)
     ).order_by(IcuWellness.day).all()
-    weeks = _weeks(profile, start, today, rides)
+    weeks = _weeks(profile, start, today, hours, plan)
     if not any(w["hours"] or w["target_hours"] for w in weeks):
         weeks = []  # nur leere Wochen: Grund statt leerem Raster
-    elevation, zones = _weekly(rides, start, today)
     return {
         "program_start": profile.program_start_date.isoformat(),
         "start": start.isoformat(),
@@ -226,8 +260,11 @@ def overview(profile: UserProfile, today: date) -> dict:
             ],
             "Noch keine Fitness-Werte von intervals.icu.",
         ),
-        "elevation": _element("points", elevation, "Noch keine Höhenmeter von Fahrten draussen."),
-        "zones": _element("points", zones, "Noch keine Zonenzeiten. «Historie erneut laden» holt sie nach."),
+        "biggest_day": _element("points", _biggest_days(rides, hours, start, today), "Noch keine Fahrten."),
+        "zones": _element(
+            "points", _zone_weeks(rides, start, today),
+            "Noch keine Zonenzeiten. «Historie erneut laden» holt sie nach.",
+        ),
         "power": {
             **_element(
                 "points", _series(rides, start, metrics.power_at_reference_hr),
@@ -242,8 +279,8 @@ def overview(profile: UserProfile, today: date) -> dict:
             ),
             "limit_pct": metrics.DECOUPLING_LIMIT_PCT,
         },
-        "ftp": _element(
-            "points", _ftp_per_kg(start, today), "Braucht einen FTP-Test und ein Gewicht davor."
+        "wkg": _element(
+            "points", _wkg(start, today), "Braucht eine FTP und ein Gewicht aus einem Check-in."
         ),
     }
 

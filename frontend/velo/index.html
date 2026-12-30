@@ -126,22 +126,25 @@
 
       <section>
         <div class="vhead">
-          <h2 id="ftp-title">FTP pro kg</h2>
-          <button type="button" class="icon-btn" data-info="ftp-info" aria-expanded="false" aria-controls="ftp-info" aria-label="Erklärung zu FTP pro kg">ⓘ</button>
+          <h2 id="wkg-title">W/kg im Verlauf</h2>
+          <button type="button" class="icon-btn" data-info="wkg-info" aria-expanded="false" aria-controls="wkg-info" aria-label="Erklärung zu W/kg im Verlauf">ⓘ</button>
         </div>
-        <p class="vinfo" id="ftp-info" hidden>Schwellenleistung (FTP) je Kilogramm: zählt am Berg. FTP aus dem Test, Gewicht aus dem letzten Check-in davor.</p>
-        <div class="vchart" id="ftp-chart"></div>
-        <p class="hint" id="ftp-hint"></p>
+        <p class="vinfo" id="wkg-info" hidden>Letzte FTP geteilt durch dein Gewicht (Mittel der Check-ins aus den 14 Tagen bis zum letzten Check-in). Die Zahlen vergleichen den ersten mit dem letzten Tag des Zeitraums und zeigen, was davon mehr Watt und was weniger Gewicht ausmacht. Senkrechte Linie: neue FTP. Check-in, Profil und Leistungskurve rechnen mit dem letzten Einzelgewicht, darum weichen sie leicht ab.</p>
+        <div class="facts" id="wkg-facts" hidden></div>
+        <div class="vchart" id="wkg-chart"></div>
+        <p class="hint" id="wkg-hint"></p>
       </section>
 
-      <section id="elevation-card">
+      <section>
         <div class="vhead">
-          <h2 id="elevation-title">Höhenmeter</h2>
-          <button type="button" class="icon-btn" data-info="elevation-info" aria-expanded="false" aria-controls="elevation-info" aria-label="Erklärung zu Höhenmeter">ⓘ</button>
+          <h2 id="biggest-title">Grösster Tag</h2>
+          <button type="button" class="icon-btn" data-info="biggest-info" aria-expanded="false" aria-controls="biggest-info" aria-label="Erklärung zu Grösster Tag">ⓘ</button>
         </div>
-        <p class="vinfo" id="elevation-info" hidden>Höhenmeter je Woche, nur Fahrten draussen. Ein Passtag hat 3000 bis 4500 Höhenmeter. Fehlen Werte früherer Fahrten, holt «Historie erneut laden» sie nach.</p>
-        <div class="vchart" id="elevation-chart"></div>
-        <p class="hint" id="elevation-hint"></p>
+        <p class="vinfo" id="biggest-info" hidden>Säule: der längste Tag der Woche in Stunden, alle Fahrten des Tags zusammen, drinnen und draussen. Strich: die grösste Summe zweier Fahrtage in Folge; Sonntag und Montag zählen zur Woche des Montags. Zeigt, welche Belastung du gewohnt bist. Ohne Aufzeichnung zählt deine Rückmeldung. Eine hellere Säule ist die noch laufende Woche.</p>
+        <div class="facts" id="biggest-facts" hidden></div>
+        <div class="vlegend" id="biggest-legend" hidden><span><i class="vbar"></i>grösster Tag</span><span><i class="pair"></i>zwei Tage in Folge</span></div>
+        <div class="vchart" id="biggest-chart"></div>
+        <p class="hint" id="biggest-hint"></p>
       </section>
     </div>
 
