@@ -77,6 +77,6 @@ Jede Etappe bekommt eine eigene Spec und einen eigenen PR. Etappe 5 erst, wenn e
 | VO2max-Schätzung | Fürs Velo keine Validierung gefunden, FTP ist direkter |
 | Links/Rechts, Quadranten | Führt zu keiner Entscheidung im Plan |
 
-## Zu entscheiden
+## Entschieden
 
-1. Höhenmeter pro Woche entfernen, sobald N2 steht? Empfehlung: ja.
+1. Höhenmeter pro Woche entfallen mit N2 (Roger, 2026-12-30, [Spec Etappe 2](2026-12-30-velo-fortschritt.md)).
