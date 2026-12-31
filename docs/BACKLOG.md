@@ -4,7 +4,7 @@
 - [ ] T2 Health-Endpoint `/health` ohne Login: 200, wenn App und DB antworten, ohne Daten oder Interna (DEP-19). Voraussetzung für `deploy-app.ps1` in `server-infra` (2026-12-14)
 
 ## Ideen
-- [ ] I2 Velo-Dashboard mit Trainingsdaten aus Zwift und Garmin; Datenquelle und Vorbild für die Charts: intervals.icu (2026-12-23) → [Spec](specs/2026-12-26-velo-dashboard.md), [Charts neu](specs/2026-12-28-velo-charts.md), [Fahrt-Ansicht](specs/2026-12-28-fahrt-ansicht.md); [Review](specs/2026-12-30-velo-dashboard-review.md): Etappe 1 gemergt (PR #86, [Spec](specs/2026-12-30-velo-kern-bereinigen.md)), Etappe 2 gemergt (PR #87, [Spec](specs/2026-12-30-velo-fortschritt.md)), offen Etappen 3–4
+- [ ] I2 Velo-Dashboard mit Trainingsdaten aus Zwift und Garmin; Datenquelle und Vorbild für die Charts: intervals.icu (2026-12-23) → [Spec](specs/2026-12-26-velo-dashboard.md), [Charts neu](specs/2026-12-28-velo-charts.md), [Fahrt-Ansicht](specs/2026-12-28-fahrt-ansicht.md); [Review](specs/2026-12-30-velo-dashboard-review.md): Etappe 1 deployed (PR #86, [Spec](specs/2026-12-30-velo-kern-bereinigen.md)), Etappe 2 deployed (PR #87, [Spec](specs/2026-12-30-velo-fortschritt.md)), offen Etappen 3–4
 - [ ] I3 Outdoor-Etappen planen, mit passenden Dashboards; Bezug zur Pässe-Planung (todo #9) (2026-12-23)
 - [ ] I5 Velo-Dashboard: Verpflegung (KH pro Stunde gegen Ziel, auch auf der Fahrt-Seite), danach Durability-Test (20 min frisch gegen 20 min nach 1000 kJ) (2026-12-26, angepasst 2026-12-30) → [Review](specs/2026-12-30-velo-dashboard-review.md), Etappe 3
 - [ ] I6 Pässe eigens tracken, inkl. VAM und Gewichtseffekt (Minuten pro kg auf 1000 Hm); als Zielprofil «Berge» Teil von I9 (2026-12-26)

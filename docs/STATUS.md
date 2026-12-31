@@ -2,11 +2,11 @@
 Aktualisiert: 2026-12-31 · Branch: main
 
 ## Jetzt gerade
-Velo-Dashboard (I2): Etappe 1 «Kern bereinigen» (PR #86) und Etappe 2 «Fortschritt» (PR #87) sind gemergt, **beide noch nicht deployed**. Kein Schema, kein Datenscript, kein Push nach intervals.icu. Richtung: allgemeiner Kern, das Ziel liefert nur die Ziellinie; Etappen 1–5 im [Review](specs/2026-12-30-velo-dashboard-review.md).
-Alles davor (bis PR #85) und die Komprimierung in Caddy sind auf Prod. Leistungszonen in intervals.icu: Z3 von 90 auf 87 % FTP umgestellt (Roger, 2026-12-30); Fahrten bis 2026-12-28 haben noch 90 %.
+Velo-Dashboard (I2): Etappe 1 «Kern bereinigen» (PR #86) und Etappe 2 «Fortschritt» (PR #87) sind gemergt und deployed (Roger, 2026-12-31). Richtung: allgemeiner Kern, das Ziel liefert nur die Ziellinie; Etappen 1–5 im [Review](specs/2026-12-30-velo-dashboard-review.md).
+Die Komprimierung in Caddy ist auf Prod. Leistungszonen in intervals.icu: Z3 von 90 auf 87 % FTP umgestellt (Roger, 2026-12-30); Fahrten bis 2026-12-28 haben noch 90 %.
 
 ## Nächste Schritte
-1. PR #86 und #87 zusammen deployen (Roger, über `server-infra`), danach auf Prod ansehen: Leistungskurve in W/kg (lokal nur Testwerte); Trendgerade bei «Leistung bei 135 bpm» (Mindestwerte 5 Tage und 28 Tage sind eine Annahme, `vTrend` in `frontend/velo/charts.js`); «W/kg im Verlauf»: passt das Gewichtsmittel über 14 Tage zu den echten Check-ins (Annahme, `WEIGHT_MEAN_DAYS` in `backend/engine/velo_metrics.py`)?
+1. Velo-Seite auf Prod ansehen (nach dem Deploy von #86 und #87): Leistungskurve in W/kg (lokal nur Testwerte); Trendgerade bei «Leistung bei 135 bpm» (Mindestwerte 5 Tage und 28 Tage sind eine Annahme, `vTrend` in `frontend/velo/charts.js`); «W/kg im Verlauf»: passt das Gewichtsmittel über 14 Tage zu den echten Check-ins (Annahme, `WEIGHT_MEAN_DAYS` in `backend/engine/velo_metrics.py`)?
 2. Velo Etappe 3 Verpflegung (I5): Spec schreiben.
 3. An der nächsten Fahrt mit Leistung prüfen, ob Z3 bei 87 % endet (Soll bei FTP 249: 217 W).
 4. Audit-Mediums aus `docs/audits/2026-12-08-2.md` (Roger setzt selbst um: „Befunde aus docs/audits/2026-12-08-2.md umsetzen“). Empfehlung: UI-07, UI-02 umsetzen; SEC-14 ist teilweise erledigt (Caddy setzt HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`), offen ist die CSP; UI-13, UI-19 per ADR akzeptieren oder ins Backlog.
@@ -47,8 +47,8 @@ Alles davor (bis PR #85) und die Komprimierung in Caddy sind auf Prod. Leistungs
 - Anbieter-Vergleich `docs/research/velo-kennzahlen-anbietervergleich.md`: Studien nur auf Abstract-Ebene, Anbieter nur über Hilfeseiten und Suchauszüge geprüft.
 
 ## Zuletzt erledigt
-- 2026-12-31: Velo Etappe 2 gemergt (PR #87, Spec `docs/specs/2026-12-30-velo-fortschritt.md`): «W/kg im Verlauf» und «Grösster Tag» ersetzen «FTP pro kg» und «Höhenmeter»
-- 2026-12-30: Velo-Review (I8) mit Recherche, Etappenplan und Skizzen; Etappe 1 umgesetzt und gemergt (PR #86, Spec `docs/specs/2026-12-30-velo-kern-bereinigen.md`)
+- 2026-12-31: Velo Etappe 2 gemergt und deployed (PR #87, Spec `docs/specs/2026-12-30-velo-fortschritt.md`): «W/kg im Verlauf» und «Grösster Tag» ersetzen «FTP pro kg» und «Höhenmeter»
+- 2026-12-30: Velo-Review (I8) mit Recherche, Etappenplan und Skizzen; Etappe 1 umgesetzt, gemergt und am 2026-12-31 deployed (PR #86, Spec `docs/specs/2026-12-30-velo-kern-bereinigen.md`)
 - 2026-12-30: auf Prod geprüft: Fahrt-Seite, «≈ Schätzen» am Handy, Chip-Felder im Profil, Komprimierung in Caddy
 - 2026-12-29: Code vereinfacht (PR #85): gemeinsame Frontend-Helfer, Routen-Prüfungen, `build_plan` in `services/day_plan.py`; Verhalten unverändert, deployed (Roger)
 - 2026-12-29: Ladezeit (PR #84): Daten einmal pro Anfrage laden, Seiten laden parallel, deployed (Roger)
