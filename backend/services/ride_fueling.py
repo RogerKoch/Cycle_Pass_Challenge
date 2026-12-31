@@ -21,7 +21,9 @@ def _entries(first: date, last: date) -> dict[date, list[FoodLogEntry]]:
 
 
 def _day(day: date, rides: int, entries: list[FoodLogEntry], data: PlanData) -> dict | None:
-    """Verpflegung eines Tages; None ohne Tagesplan oder ohne Fahrzeit."""
+    """Verpflegung eines Tages; None ohne Tagesplan, ohne Fahrzeit oder mit nachimportierter Fahrt."""
+    if rides != sum(record.is_ride for record in data.calendar.records.get(day, [])):
+        return None  # Nachimport: der Tagesplan kennt die Fahrt nicht, Dauer und Ziel waeren falsch
     try:
         plan = build_plan(day, data=data, create_week=False)
     except PlanError:

@@ -226,3 +226,11 @@ def test_looking_does_not_create_training_days(client, profile):
 def test_rides_without_a_plan_have_no_card(client, profile):
     ride(90 * 60, TODAY - 60 * DAY)
     assert card(client) is None
+
+
+def test_days_with_a_backfilled_ride_are_left_out(client, profile):
+    plan_day()
+    ride(180 * 60, history=True)
+    eat(120)
+    assert series(client)["points"] == []
+    assert card(client) is None
