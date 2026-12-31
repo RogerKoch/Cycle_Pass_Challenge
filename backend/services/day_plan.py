@@ -76,13 +76,14 @@ def load_plan_data(first: date, last: date) -> PlanData:
     )
 
 
-def build_plan(day: date, manual: dict | None = None, data: PlanData | None = None) -> dict:
+def build_plan(day: date, manual: dict | None = None, data: PlanData | None = None, create_week: bool = True) -> dict:
     """Rad-Zonen und Ernaehrungsziel fuer `day`.
 
     Args:
         day: Tag; fuer vergangene und kuenftige Tage wird nichts in die DB geschrieben.
         manual: manuelle Trainingsparameter (nur heute), siehe /api/plan/today.
         data: bereits geladene Daten eines Zeitraums, der `day` enthaelt; None = aus der DB laden.
+        create_week: False = auch fuer heute keine Kalenderwoche anlegen (nur lesen).
 
     Returns:
         Antwort-Dict wie /api/plan/today.
@@ -117,8 +118,10 @@ def build_plan(day: date, manual: dict | None = None, data: PlanData | None = No
             day_type = DayType(manual["day_type"])
         except (KeyError, ValueError) as exc:
             raise PlanError(f"ungueltige oder fehlende Query-Parameter: {exc}", 400) from exc
+        fuel_minutes = cycling_hours * 60
+        fuel_intensity = cycling_intensity
     else:
-        week_rows = ensure_week(profile, day) if is_today else peek_week(profile, day, calendar.rows)
+        week_rows = ensure_week(profile, day) if is_today and create_week else peek_week(profile, day, calendar.rows)
         row = next(r for r in week_rows if r.day_date == day)
         today_phase, week = phase_week(profile.program_start_date, day)
         session = resolve_cycling(row, today_phase.phase_id, week, spans, events, profile.indoor_months)
@@ -131,9 +134,10 @@ def build_plan(day: date, manual: dict | None = None, data: PlanData | None = No
         cycling_intensity = params.cycling_intensity or CyclingIntensity.LEICHT_REKOM
         strength_sessions = 0 if strength_blocked(event_ctx) else params.strength_sessions
         # Ramp-Test: kurz, deshalb trotz Intensitaet wie eine moderate Einheit verpflegen (nur Wasser)
-        ramp_test = ramp_test and params.cycling_minutes <= 60
-        fuel_intensity = CyclingIntensity.MODERAT_BASE if ramp_test else params.cycling_intensity
-        day_type = derive_day_type(params.cycling_minutes, fuel_intensity, strength_sessions)
+        fuel_minutes = float(int(params.cycling_minutes))  # volle Minuten: 60:20 aufgezeichnet ist keine Fahrt ueber 60 min
+        ramp_test = ramp_test and fuel_minutes <= 60
+        fuel_intensity = CyclingIntensity.MODERAT_BASE if ramp_test else params.fueling_intensity
+        day_type = derive_day_type(fuel_minutes, fuel_intensity, strength_sessions)
         training = serialize_day(row, profile, week_rows, calendar)
 
     if event_ctx is not None and event_ctx.phase == PHASE_EVENT:
@@ -177,9 +181,8 @@ def build_plan(day: date, manual: dict | None = None, data: PlanData | None = No
         macro_kcal = (macros.protein_g + macros.carbs_g) * 4 + macros.fat_g * 9
         nutrition = replace(nutrition, target_kcal=max(nutrition.target_kcal, macro_kcal))
 
-    # Verpflegung kann von der Intensitaet des Verbrauchs abweichen (Ramp-Test)
-    fuel_intensity = CyclingIntensity.MODERAT_BASE if ramp_test else cycling_intensity
-    fueling = intra_fueling(cycling_hours * 60, fuel_intensity)
+    # Verpflegung kann von Dauer und Intensitaet des Verbrauchs abweichen (volle Minuten, hart geplant, Ramp-Test)
+    fueling = intra_fueling(fuel_minutes, fuel_intensity)
     # Training nach der Arbeit: Post-Workout-Mahlzeit ist das Abendessen (nur an Tagen mit Training)
     evening_days = {int(d) for d in profile.evening_training_days.split(",") if d}
     default_block = BLOCK_EVENING if day.weekday() in evening_days else BLOCK_MIDDAY
@@ -192,12 +195,12 @@ def build_plan(day: date, manual: dict | None = None, data: PlanData | None = No
     if base is not None:
         strength_minutes = 50 if strength_sessions > 0 else 0
         timeline = build_timeline(
-            base, cycling_hours * 60, fuel_intensity, strength_sessions, evening, day.weekday() >= 5
+            base, fuel_minutes, fuel_intensity, strength_sessions, evening, day.weekday() >= 5
         )
         kcal, protein_g, carbs_g, fat_g = timeline_totals(timeline)
         nutrition = replace(nutrition, target_kcal=kcal, deficit_kcal=base.deficit_kcal)
         macros = MacroTargets(protein_g=protein_g, fat_g=fat_g, carbs_g=carbs_g)
-        fueling = sport_fueling(cycling_hours * 60, fuel_intensity if cycling_hours > 0 else None, strength_minutes)
+        fueling = sport_fueling(fuel_minutes, fuel_intensity, strength_minutes)
     intake_today = data.intake.get(day)
     intake = None
     if intake_today is not None:
@@ -242,6 +245,7 @@ def build_plan(day: date, manual: dict | None = None, data: PlanData | None = No
             ]
         ),
         "fueling": asdict(fueling) if fueling else None,
+        "fueling_minutes": fuel_minutes,
         "timing_hints": [
             *(event_nut.hints if event_nut else []),
             *(

@@ -19,7 +19,7 @@ from backend.engine.cycling_sessions import (
 )
 from backend.engine.event_prep import SLOT_EVENT, EventSpan, apply_event_to_session, event_context
 from backend.engine.imported_training import ActivityRecord, ImportedDay, summarize_day
-from backend.engine.nutrition_calc import CyclingIntensity
+from backend.engine.nutrition_calc import CyclingIntensity, fueling_intensity
 from backend.engine.plan_adjustments import KIND_DELOAD, AdjustmentSpan, apply_deload, is_forced_deload
 from backend.engine.strength_benchmarks import ExerciseStages, exercise_stages, next_due
 from backend.engine.week_plan import (
@@ -55,6 +55,11 @@ class TrainingParams:
     strength_sessions: int
     cycling_kcal: float | None = None  # gemessen (kJ/Garmin) statt MET-Schaetzung
     source: str = "plan"  # plan | manual | intervals
+    fueling_intensity: CyclingIntensity | None = None  # fuer die Verpflegung: hart, wenn Plan oder Messung hart
+
+    def __post_init__(self) -> None:
+        if self.fueling_intensity is None:
+            self.fueling_intensity = self.cycling_intensity
 
 
 @dataclass
@@ -235,13 +240,15 @@ def training_params(
             int(imported.strength_done),
             cycling_kcal=imported.endurance_kcal,
             source="intervals",
+            fueling_intensity=fueling_intensity(base.cycling_intensity, imported.endurance_intensity),
         )
     if imported.endurance_minutes > 0:
         minutes, intensity, kcal = imported.endurance_minutes, imported.endurance_intensity, imported.endurance_kcal
     else:
         minutes, intensity, kcal = base.cycling_minutes, base.cycling_intensity, None
     strength = max(base.strength_sessions, int(imported.strength_done))
-    return TrainingParams(minutes, intensity, strength, cycling_kcal=kcal, source="intervals")
+    return TrainingParams(minutes, intensity, strength, cycling_kcal=kcal, source="intervals",
+                          fueling_intensity=fueling_intensity(base.cycling_intensity, intensity))
 
 
 def latest_ftp() -> int | None:
