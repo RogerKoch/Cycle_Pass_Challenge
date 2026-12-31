@@ -173,16 +173,6 @@ function renderWeeks() {
   });
 }
 
-// Zahlen ueber einem Chart: gross der Wert, darunter wofuer er steht
-function renderFacts(id, facts) {
-  $(id).hidden = !facts.length;
-  $(id).replaceChildren(...facts.map(([value, label]) => {
-    const item = el("span", label);
-    item.prepend(el("b", value));
-    return item;
-  }));
-}
-
 const WKG_DOTS = 40; // mehr Punkte verdecken die Linie
 
 function renderWkg() {
@@ -290,6 +280,41 @@ function renderBiggestDay() {
   });
 }
 
+// Kohlenhydrate pro Stunde je Fahrtag gegen das Ziel dieses Tages
+const FUEL_STEP = 30; // g/h, Abstand der Zielstufen
+
+function renderFueling() {
+  const points = visible("fueling", overviewData.fueling);
+  $("fueling-legend").hidden = !points.length;
+  const logged = points.filter((p) => p.per_hour !== null);
+  const reached = logged.filter((p) => p.reached).length;
+  title("fueling-title", "Verpflegung", logged, (p) => `${num(p.per_hour)} g/h`);
+  renderFacts("fueling-facts", points.length ? [
+    [logged.length ? `${reached} von ${logged.length}` : "–", `${logged.length === 1 ? "Tag" : "Tagen"}: Ziel erreicht`],
+    [String(points.length - logged.length), "nicht erfasst"],
+  ] : []);
+  if (!points.length) return;
+  const top = Math.ceil(Math.max(...points.map((p) => Math.max(p.target.high, p.per_hour ?? 0))) / FUEL_STEP) * FUEL_STEP;
+  vChart($("fueling-chart"), {
+    label: `Kohlenhydrate pro Stunde je Fahrtag: Ziel an ${reached} von ${logged.length} Tagen erreicht, ${points.length - logged.length} nicht erfasst`,
+    times: points.map((p) => chartTime(p.date)),
+    domain: domain(),
+    panels: [{ height: [160, 200], domain: [0, top], ticks: Array.from({ length: top / FUEL_STEP + 1 }, (_, i) => i * FUEL_STEP), series: [
+      { kind: "range", values: points.map((p) => p.target.high), low: points.map((p) => p.target.low) },
+      { kind: "dots", values: points.map((p) => p.per_hour) },
+      { kind: "dots", values: points.map((p) => (p.per_hour === null ? 0 : null)), dot: "missing" },
+    ] }],
+    tip: (i) => {
+      const p = points[i];
+      return [chartDate(p.date), p.per_hour === null ? "nicht erfasst" : `${num(p.per_hour)} g/h`,
+        `${p.grams === null ? "" : `${num(p.grams)} g in `}${duration(p.minutes)}`,
+        `Ziel ${fuelRange(p.target)}`, `(${num(p.target.grams_low)}–${num(p.target.grams_high)} g)`,
+        ...(p.planned_only ? ["geplant, nicht übernommen"] : []),
+        ...(p.rides > 1 ? [`${p.rides} Fahrten zusammen`] : p.rides ? [] : ["laut Rückmeldung"])];
+    },
+  });
+}
+
 // Leistungskurve: live von intervals.icu, je Zeitraum einmal; beim Ziehen am Schieber erst nach einer Pause
 const curves = new Map();
 let curveTimer = null;
@@ -352,6 +377,7 @@ function renderCharts(curveDelay) {
   renderWeeks();
   renderCurve(curveDelay);
   renderBiggestDay();
+  renderFueling();
   renderPlaces("power", power, `Leistung bei ${power.reference_hr} bpm`, "W", 0, { trend: true });
   renderPlaces("decoupling", decoupling, "Puls-Drift lange Fahrten", "%", 1,
     { refs: [{ value: decoupling.limit_pct, text: `Richtwert ${decoupling.limit_pct} %` }] });

@@ -75,6 +75,8 @@ section h2 { margin: 0 0 4px; }
 .vlegend i.vbar { height: 10px; border-radius: 2px; background: var(--series-bar); }
 .vlegend i.place { width: 9px; height: 9px; border-radius: 50%; background: var(--series-1); }
 .vlegend i.place.outdoor { background: var(--series-2); }
+.vlegend i.goal { width: 6px; height: 14px; border-radius: 1.5px; background: var(--border-strong); opacity: 0.45; }
+.vlegend i.missing { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); }
 .vlegend i.soll { border-top: 2px dashed var(--text); }
 .vlegend i.pair { border-top: 2px solid var(--text); }
 
@@ -113,6 +115,8 @@ section h2 { margin: 0 0 4px; }
 .vchart .area { fill: var(--series-1); stroke: none; opacity: 0.1; }
 .vchart .dot { fill: var(--series-1); }
 .vchart .dot.outdoor { fill: var(--series-2); }
+.vchart .dot.missing { fill: var(--card); stroke: var(--muted); stroke-width: 2; }
+.vchart .goal { fill: var(--border-strong); opacity: 0.45; }
 .vchart .vbar { fill: var(--series-bar); }
 .vchart .vbar.current, .vchart .seg.current { opacity: 0.55; }
 .vchart .soll { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }

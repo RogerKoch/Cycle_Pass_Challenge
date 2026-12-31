@@ -35,7 +35,7 @@ function vDateTicks(t0, t1) {
 }
 
 // spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, xTicks?: [{ time, text }], panels: [{ height: [schmal, breit], title?, decimals?,
-//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "trend" (Linie ohne Werte zum Antippen) | "band" (values = oben, low = unten), values: [Zahl | null], cls,
+//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "trend" (Linie ohne Werte zum Antippen) | "band" (values = oben, low = unten) | "range" (wie band, je Punkt ein Streifen), values: [Zahl | null], cls,
 //   gap?: true (nur "steps": Abstand zwischen den Wochen), parts?: [{ values, cls }] (nur "stack": values = Summe) }],
 //   clamp?: true (Werte ausserhalb von domain an den Rand), refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }],
 //   marks?: [{ time, text }] (senkrechte Linien mit Text), ticks?: [Zahl], domain?: [lo, hi] }],
@@ -66,6 +66,18 @@ function wkgChange(before, after) {
   const watts = before.weight === after.weight ? total : hundredths((after.ftp - before.ftp) * (1 / before.weight + 1 / after.weight) / 2);
   return { total, watts, weight: total - watts };
 }
+
+// Zahlen ueber einem Chart: gross der Wert, darunter wofuer er steht
+function renderFacts(id, facts) {
+  $(id).hidden = !facts.length;
+  $(id).replaceChildren(...facts.map(([value, label]) => {
+    const item = el("span", label);
+    item.prepend(el("b", value));
+    return item;
+  }));
+}
+
+const fuelRange = (target) => `${target.low}–${target.high} g/h`;
 
 // Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
 function vTipLine(line) {
@@ -196,7 +208,7 @@ function vDraw(container) {
     cursor.setAttribute("x2", px);
     for (const { panel, y } of panels) {
       for (const series of panel.series) {
-        if (series.kind !== "band" && series.kind !== "trend" && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
+        if (!["band", "range", "trend"].includes(series.kind) && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
       }
     }
     if (!spec.tip) return;
@@ -297,6 +309,14 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
         svg.append(vNode("rect", { class: `seg ${part.cls} ${current}`, x: left + gap / 2, width: Math.max(1, width - gap),
           y: bottom, height: Math.max(0.5, size - 1) }));
       }
+    }
+    return;
+  }
+  if (series.kind === "range") {
+    // so breit wie ein Tag, aber sichtbar und nie breiter als der Punkt
+    const width = Math.min(8, Math.max(3, x(spec.times[0] + DAY_MS) - x(spec.times[0]) - 1));
+    for (const p of points) {
+      svg.append(vNode("rect", { class: "goal", x: p.px - width / 2, width, y: p.py, height: y(series.low[p.i]) - p.py, rx: 1.5 }));
     }
     return;
   }

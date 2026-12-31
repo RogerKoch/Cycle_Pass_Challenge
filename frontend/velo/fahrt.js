@@ -1,7 +1,7 @@
 "use strict";
 
 // Seite einer Fahrt: Kennzahlen, Strecke mit Hoehenprofil, Verlauf mit Ausschnitt, Intervalle, Zeit in Zonen,
-// Puls-Drift.
+// Puls-Drift, Verpflegung.
 // Nutzt vChart (charts.js) mit Sekunden ab Start als Zeitachse.
 
 const MIN_POINTS = 10; // kleinster Ausschnitt
@@ -277,6 +277,24 @@ function renderHalves() {
     + (halves ? " Die Tabelle lässt die ersten 10 Minuten und Rollen weg, nachgerechnet ergibt sie darum nicht genau denselben Wert." : ""));
 }
 
+// Gegessene Kohlenhydrate pro Stunde gegen das Ziel des Tages, immer fuer die ganze Fahrt
+function renderFueling() {
+  const { fueling } = detail;
+  $("fueling-card").hidden = !fueling;
+  if (!fueling) return;
+  const { target, grams, per_hour: perHour } = fueling;
+  $("fueling-title").textContent = `Verpflegung · ${perHour === null ? "nicht erfasst" : `${num(perHour)} g/h`}`;
+  renderFacts("fueling-facts", [
+    grams === null ? ["–", "kein Eintrag «Während dem Training»"] : [`${num(grams)} g`, `Kohlenhydrate in ${clock(fueling.minutes * 60)} h`],
+    target ? [fuelRange(target), `Ziel${fueling.reached === null ? "" : fueling.reached ? ", erreicht" : ", nicht erreicht"}`]
+      : ["kein Ziel", "Wasser hätte gereicht"],
+  ]);
+  setMsg("fueling-hint", [
+    fueling.planned_only && "Geplant, aber nicht als gegessen übernommen.",
+    fueling.rides > 1 && `${fueling.rides === 2 ? "Beide" : `Alle ${fueling.rides}`} Fahrten zusammen, das Protokoll kennt nur den Tag.`,
+  ].filter(Boolean).join(" "));
+}
+
 function render() {
   const { ride, plan, streams, reason } = detail;
   document.title = ride.name || "Fahrt";
@@ -297,6 +315,7 @@ function render() {
   renderZones();
   renderBlocks();
   renderHalves();
+  renderFueling();
 }
 
 async function load(reload = false) {

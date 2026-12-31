@@ -277,7 +277,8 @@ Formstand und Verläufe aus den Fahrten von intervals.icu (Zwift, Garmin).
 | Leistungskurve | beste Watt je Dauer, gewählter Zeitraum gegen den gleich langen davor; W/kg mit dem letzten Gewicht des jeweiligen Zeitraums |
 | W/kg im Verlauf | letzte FTP ÷ Gewicht (Mittel der Check-ins aus den 14 Tagen bis zum letzten Check-in); die Veränderung im Zeitraum ist aufgeteilt in den Anteil der Watt und den des Gewichts. Check-in, Profil und Leistungskurve rechnen mit dem letzten Einzelgewicht |
 | Grösster Tag | längster Tag je Woche in Stunden, drinnen und draussen; Strich = zwei Fahrtage in Folge. Höhenmeter des Tags beim Antippen, nur draussen |
-| Seite einer Fahrt | Tag im Kalender antippen → «Fahrt ansehen»: Strecke (nur draussen), Verlauf mit Ausschnitt, Intervalle (Soll aus dem Plan, Ist), Zeit in Zonen; bei lockeren Fahrten ab 90 min die Puls-Drift samt Watt und Puls der 1. und 2. Hälfte. Die Karte lädt Kacheln von OpenStreetMap |
+| Verpflegung | gegessene Kohlenhydrate pro Stunde («Während dem Training» im Essprotokoll ÷ Fahrzeit) gegen das [Ziel des Tages](#fueling); erreicht ab der unteren Grenze. Offener Kreis = nicht erfasst; bewusst nichts gegessen: Eintrag mit 0 g KH. Mehrere Fahrten am Tag zählen zusammen |
+| Seite einer Fahrt | Tag im Kalender antippen → «Fahrt ansehen»: Strecke (nur draussen), Verlauf mit Ausschnitt, Intervalle (Soll aus dem Plan, Ist), Zeit in Zonen; bei lockeren Fahrten ab 90 min die Puls-Drift samt Watt und Puls der 1. und 2. Hälfte; Verpflegung, wenn es ein Ziel oder einen Eintrag gibt. Die Karte lädt Kacheln von OpenStreetMap |
 
 - **Historie laden:** holt einmalig bis zu 12 Monate Fahrten. Kalender und kcal vergangener Tage ändern sich nicht.
 
@@ -432,11 +433,23 @@ Sind im Profil die **Basis-Tageswerte** (kcal, Eiweiss, KH, Fett) eingetragen, z
 
 ### Verpflegung unterwegs
 
+Mit Basis-Tageswerten im Profil (Tagesablauf):
+
+| Fahrt | KH pro Stunde |
+|---|---|
+| bis 60 min, nicht hart | keine, Wasser reicht |
+| über 60 bis 120 min | 40–60 g |
+| über 120 min oder hart (Intervalle/Tempo) | 60–90 g, Glukose und Fruktose gemischt |
+
+Ohne Basis-Tageswerte und rund um Events:
+
 | Fahrt | KH pro Stunde |
 |---|---|
 | unter 75 min | keine, Wasser reicht |
 | 75–150 min | 30–60 g |
 | über 150 min oder Intervalle/Tempo | 60–90 g, Mischung 2:1 Glukose:Fruktose |
+
+Das Ziel bleibt vor und nach der Fahrt gleich: Eine Einheit gilt als hart, wenn sie es laut Plan (oder deiner Rückmeldung) oder laut Messung ist, auch wenn Pausen den Schnitt drücken. Gezählt werden volle Minuten, 60:20 gilt als 60 min.
 
 Ausnahme Ramp-Test (bis 60 min): während der Fahrt nur Wasser, obwohl er intensiv ist.
 
