@@ -275,7 +275,8 @@ Formstand und Verläufe aus den Fahrten von intervals.icu (Zwift, Garmin).
 | Puls-Drift | wie stark der Puls gegen die Leistung wegdriftet (lockere Fahrten ab 90 min, Wert von intervals.icu); 5 % ist ein Richtwert |
 | Stunden und Zonen | gefahren gegen geplant, aufgeteilt nach Puls- oder Leistungszonen aus intervals.icu; grau = ohne Zonendaten; abgesagte Tage zählen im Soll mit |
 | Leistungskurve | beste Watt je Dauer, gewählter Zeitraum gegen den gleich langen davor; W/kg mit dem letzten Gewicht des jeweiligen Zeitraums |
-| Höhenmeter | pro Woche, nur draussen |
+| W/kg im Verlauf | letzte FTP ÷ Gewicht (Mittel der Check-ins aus den 14 Tagen bis zum letzten Check-in); die Veränderung im Zeitraum ist aufgeteilt in den Anteil der Watt und den des Gewichts. Check-in, Profil und Leistungskurve rechnen mit dem letzten Einzelgewicht |
+| Grösster Tag | längster Tag je Woche in Stunden, drinnen und draussen; Strich = zwei Fahrtage in Folge. Höhenmeter des Tags beim Antippen, nur draussen |
 | Seite einer Fahrt | Tag im Kalender antippen → «Fahrt ansehen»: Strecke (nur draussen), Verlauf mit Ausschnitt, Intervalle (Soll aus dem Plan, Ist), Zeit in Zonen; bei lockeren Fahrten ab 90 min die Puls-Drift samt Watt und Puls der 1. und 2. Hälfte. Die Karte lädt Kacheln von OpenStreetMap |
 
 - **Historie laden:** holt einmalig bis zu 12 Monate Fahrten. Kalender und kcal vergangener Tage ändern sich nicht.

@@ -53,14 +53,13 @@ def test_elevation_counts_outdoor_rides_only():
     assert metrics.outdoor_elevation(rides) == 500
 
 
-def test_overview_sums_elevation_and_zone_hours_per_week(client, profile):
+def test_overview_sums_zone_hours_per_week(client, profile):
     db.session.add(IcuActivity(
-        icu_id="a", day=TODAY, type="Ride", elevation_gain=1200,
+        icu_id="a", day=TODAY, type="Ride",
         zone_secs=[0, 3600, 0, 0, 0, 0, 0], hr_zone_secs=None,
     ))
     db.session.commit()
     data = client.get("/api/velo/overview").get_json()
-    assert data["elevation"]["points"][-1]["meters"] == 1200
     week = data["zones"]["points"][-1]
     assert week["power"] == [0, 1, 0, 0, 0, 0, 0] and week["hr"] == [0] * 7
 

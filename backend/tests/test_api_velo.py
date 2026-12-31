@@ -3,8 +3,6 @@ from datetime import date, timedelta
 import pytest
 
 from backend.extensions import db
-from backend.models.checkins import Checkin
-from backend.models.ftp_tests import FtpTest
 from backend.models.intervals import IcuActivity, IcuWellness
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
@@ -52,7 +50,7 @@ def test_invalid_parameters_are_rejected(client, profile, url):
 def test_empty_database_gives_a_reason_for_every_element(client, profile):
     data = get_overview(client)
     assert data["tiles"]["values"] is None and data["tiles"]["reason"]
-    for name in ("fitness", "power", "decoupling", "ftp"):
+    for name in ("fitness", "power", "decoupling", "wkg", "biggest_day"):
         assert data[name]["points"] == [] and data[name]["reason"], name
     assert data["intervals"]["history_loaded_at"] is None
 
@@ -155,16 +153,6 @@ def test_day_carries_the_planned_session(client, profile):
 
 def test_days_before_program_start_are_empty(client, profile):
     assert month_day(client, START - timedelta(days=1))["state"] is None
-
-
-def test_ftp_per_kg_uses_the_weight_before_the_test(client, profile):
-    db.session.add_all([
-        Checkin(checkin_date=TODAY - timedelta(days=10), weight_kg=75, bodyfat_pct=20, muscle_kg=35),
-        Checkin(checkin_date=TODAY, weight_kg=60, bodyfat_pct=20, muscle_kg=35),
-        FtpTest(test_date=TODAY - timedelta(days=5), best_1min_power_watts=300, ftp_watts=225),
-    ])
-    db.session.commit()
-    assert [p["value"] for p in get_overview(client)["ftp"]["points"]] == [3.0]
 
 
 def test_looking_does_not_create_training_days(client, profile):

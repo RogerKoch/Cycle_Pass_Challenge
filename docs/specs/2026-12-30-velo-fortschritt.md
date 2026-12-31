@@ -40,18 +40,18 @@ Roger, Handy und Desktop, Seite `/velo/`. Alle Daten sind gespeichert.
 [2026-12-30-velo-fortschritt-mockup.html](2026-12-30-velo-fortschritt-mockup.html) (Variante B, Beispielwerte). Geht für diese zwei Charts den älteren Skizzen vor.
 
 ## Akzeptanzkriterien
-- [ ] 205 W / 74 kg → 230 W / 72 kg ergibt +0,42 W/kg, davon +0,34 Watt und +0,08 Gewicht
-- [ ] Die zwei angezeigten Anteile ergeben immer die angezeigte Veränderung, auch bei sinkender FTP oder steigendem Gewicht
-- [ ] Check-ins mit 73, 72 und 71 kg vor 20, 10 und 0 Tagen ergeben 71,5 kg; 30 Tage ohne neuen Check-in ändern den Wert nicht (Test)
-- [ ] Vor der ersten FTP oder dem ersten Check-in gibt es keinen Wert; fehlt eines ganz, erscheint der Hinweis (Test)
-- [ ] Schieben des Zeitraums rechnet die drei Zahlen neu, ohne neu zu laden
-- [ ] Zwei Fahrten am selben Tag zählen als ein Tag mit der Summe (Test)
-- [ ] So 2 h + Mo 1 h ergibt 3 h in der Woche des Montags; zwei Fahrtage mit einem Ruhetag dazwischen ergeben kein Paar (Test)
-- [ ] Der grösste Tag ist nie länger als die Wochenstunden in «Stunden und Zonen», auch bei Rückmeldungen ohne Aufzeichnung (Test)
-- [ ] Höhenmeter einer Fahrt drinnen erscheinen nirgends in diesem Chart (Test)
-- [ ] «FTP pro kg» und die Karte «Höhenmeter» kommen auf `/velo/` und in der Tabelle «Velo-Seite» der Hilfe nicht mehr vor
-- [ ] Werte per Maus, Finger und Pfeiltasten erreichbar; bei 375 px kein seitliches Scrollen
-- [ ] Alle Tests grün; Screenshots vorher/nachher am Handy (375 px) und Desktop, hell und dunkel, mit einer DB-Kopie
+- [x] 205 W / 74 kg → 230 W / 72 kg ergibt +0,42 W/kg, davon +0,34 Watt und +0,08 Gewicht
+- [x] Die zwei angezeigten Anteile ergeben immer die angezeigte Veränderung, auch bei sinkender FTP oder steigendem Gewicht
+- [x] Check-ins mit 73, 72 und 71 kg vor 20, 10 und 0 Tagen ergeben 71,5 kg; 30 Tage ohne neuen Check-in ändern den Wert nicht (Test)
+- [x] Vor der ersten FTP oder dem ersten Check-in gibt es keinen Wert; fehlt eines ganz, erscheint der Hinweis (Test)
+- [x] Schieben des Zeitraums rechnet die drei Zahlen neu, ohne neu zu laden
+- [x] Zwei Fahrten am selben Tag zählen als ein Tag mit der Summe (Test)
+- [x] So 2 h + Mo 1 h ergibt 3 h in der Woche des Montags; zwei Fahrtage mit einem Ruhetag dazwischen ergeben kein Paar (Test)
+- [x] Der grösste Tag ist nie länger als die Wochenstunden in «Stunden und Zonen», auch bei Rückmeldungen ohne Aufzeichnung (Test)
+- [x] Höhenmeter einer Fahrt drinnen erscheinen nirgends in diesem Chart (Test)
+- [x] «FTP pro kg» und die Karte «Höhenmeter» kommen auf `/velo/` und in der Tabelle «Velo-Seite» der Hilfe nicht mehr vor
+- [x] Werte per Maus, Finger und Pfeiltasten erreichbar; bei 375 px kein seitliches Scrollen
+- [x] Alle Tests grün; Screenshots vorher/nachher am Handy (375 px) und Desktop, hell und dunkel, mit einer DB-Kopie
 
 ## Daten-Auswirkung vor Deploy
 - **Schema:** keine Änderung, `_ADDED_COLUMNS` bleibt.
