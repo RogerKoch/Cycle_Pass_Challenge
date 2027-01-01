@@ -152,9 +152,8 @@
           <h2 id="fueling-title">Verpflegung</h2>
           <button type="button" class="icon-btn" data-info="fueling-info" aria-expanded="false" aria-controls="fueling-info" aria-label="Erklärung zu Verpflegung">ⓘ</button>
         </div>
-        <p class="vinfo" id="fueling-info" hidden>Kohlenhydrate aus «Während dem Training» im Essprotokoll geteilt durch die Fahrzeit des Tages, gegen das Ziel der Essen-Seite für diesen Tag. Erreicht heisst: mindestens die untere Grenze. Bei mehreren Fahrten gilt der ganze Tag, das Protokoll kennt keine einzelne Fahrt. Fahrten, für die Wasser reicht, fehlen. Bewusst nichts gegessen? Ein Eintrag mit 0 g Kohlenhydraten zählt als 0 g/h, ohne Eintrag gilt der Tag als nicht erfasst. <a href="../hilfe/#fueling">Mehr</a></p>
-        <div class="facts" id="fueling-facts" hidden></div>
-        <div class="vlegend" id="fueling-legend" hidden><span><i class="place"></i>g KH pro Stunde</span><span><i class="goal"></i>Ziel des Tages</span><span><i class="missing"></i>nicht erfasst</span></div>
+        <p class="vinfo" id="fueling-info" hidden>Kohlenhydrate aus «Während dem Training» im Essprotokoll pro Stunde Fahrzeit, in Prozent des Mindestziels. Das Mindestziel ist die untere Grenze des Ziels auf der Essen-Seite für diesen Tag, 100 % heisst: erreicht. Bei mehreren Fahrten gilt der ganze Tag, das Protokoll kennt keine einzelne Fahrt. Fahrten, für die Wasser reicht, fehlen. Bewusst nichts gegessen? Ein Eintrag mit 0 g Kohlenhydraten zählt als 0 g/h, ohne Eintrag gilt der Tag als nicht erfasst. <a href="../hilfe/#fueling">Mehr</a></p>
+        <div class="vlegend" id="fueling-legend" hidden><span><i class="vbar"></i>Ziel erreicht</span><span><i class="vbar low"></i>zu wenig</span><span><i class="missing"></i><span id="fueling-missing"></span></span></div>
         <div class="vchart" id="fueling-chart"></div>
         <p class="hint" id="fueling-hint"></p>
       </section>

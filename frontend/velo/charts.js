@@ -35,11 +35,11 @@ function vDateTicks(t0, t1) {
 }
 
 // spec: { label, times: [ms], domain: [t0, t1], barDays?, lastRunning?, xTicks?: [{ time, text }], panels: [{ height: [schmal, breit], title?, decimals?,
-//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "trend" (Linie ohne Werte zum Antippen) | "band" (values = oben, low = unten) | "range" (wie band, je Punkt ein Streifen), values: [Zahl | null], cls,
+//   series: [{ kind: "line" | "area" | "bars" | "stack" | "steps" | "dots" | "trend" (Linie ohne Werte zum Antippen) | "band" (values = oben, low = unten), values: [Zahl | null], cls,
 //   gap?: true (nur "steps": Abstand zwischen den Wochen), parts?: [{ values, cls }] (nur "stack": values = Summe) }],
 //   clamp?: true (Werte ausserhalb von domain an den Rand), refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }],
 //   marks?: [{ time, text }] (senkrechte Linien mit Text), ticks?: [Zahl], domain?: [lo, hi] }],
-//   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void, onRange?: (i0, i1) => void (Bereich mit der Maus gezogen) }
+//   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile; fertiges Element geht auch), onSelect?: (i | null) => void, onRange?: (i0, i1) => void (Bereich mit der Maus gezogen) }
 // Trendgerade (kleinste Quadrate) zwischen erstem und letztem Wert, sonst null: zu wenige Werte zeigen nur Zufall
 const TREND_MIN_POINTS = 5;
 const TREND_MIN_DAYS = 28;
@@ -77,10 +77,9 @@ function renderFacts(id, facts) {
   }));
 }
 
-const fuelRange = (target) => `${target.low}–${target.high} g/h`;
-
-// Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
+// Zeile im Tooltip: Text, fertiges Element, oder Farbpunkt + Name links und Wert rechts
 function vTipLine(line) {
+  if (line instanceof Element) return line;
   const span = document.createElement("span");
   if (typeof line === "string") {
     span.textContent = line;
@@ -208,7 +207,7 @@ function vDraw(container) {
     cursor.setAttribute("x2", px);
     for (const { panel, y } of panels) {
       for (const series of panel.series) {
-        if (!["band", "range", "trend"].includes(series.kind) && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
+        if (!["band", "trend"].includes(series.kind) && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
       }
     }
     if (!spec.tip) return;
@@ -289,7 +288,7 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
     for (const p of points) {
       const left = x(spec.times[p.i]), width = x(spec.times[p.i] + barMs) - left;
       const gap = Math.min(4, width * 0.2);
-      svg.append(vNode("rect", { class: `vbar ${spec.lastRunning && p.i === spec.times.length - 1 ? "current" : ""}`, x: left + gap / 2,
+      svg.append(vNode("rect", { class: `vbar ${series.cls || ""} ${spec.lastRunning && p.i === spec.times.length - 1 ? "current" : ""}`, x: left + gap / 2,
         width: Math.max(1, width - gap), y: p.py, height: base - p.py, rx: Math.min(4, width / 4) }));
     }
     return;
@@ -309,14 +308,6 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
         svg.append(vNode("rect", { class: `seg ${part.cls} ${current}`, x: left + gap / 2, width: Math.max(1, width - gap),
           y: bottom, height: Math.max(0.5, size - 1) }));
       }
-    }
-    return;
-  }
-  if (series.kind === "range") {
-    // so breit wie ein Tag, aber sichtbar und nie breiter als der Punkt
-    const width = Math.min(8, Math.max(3, x(spec.times[0] + DAY_MS) - x(spec.times[0]) - 1));
-    for (const p of points) {
-      svg.append(vNode("rect", { class: "goal", x: p.px - width / 2, width, y: p.py, height: y(series.low[p.i]) - p.py, rx: 1.5 }));
     }
     return;
   }

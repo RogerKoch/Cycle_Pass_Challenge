@@ -277,6 +277,8 @@ function renderHalves() {
     + (halves ? " Die Tabelle lässt die ersten 10 Minuten und Rollen weg, nachgerechnet ergibt sie darum nicht genau denselben Wert." : ""));
 }
 
+const fuelRange = (target) => `${target.low}–${target.high} g/h`;
+
 // Gegessene Kohlenhydrate pro Stunde gegen das Ziel des Tages, immer fuer die ganze Fahrt
 function renderFueling() {
   const { fueling } = detail;

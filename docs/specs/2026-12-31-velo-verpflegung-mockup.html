@@ -1,73 +1,10 @@
 <!doctype html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup: Velo Etappe 3 «Verpflegung» (Beispielwerte)</title>
-<style>
-:root{--bg:#f2f5f9;--card:#fff;--text:#14202e;--muted:#526072;--line:#dfe6ee;--strong:#8492a5;--s1:#2a78d6;--goal:#c9d5e2}
-@media (prefers-color-scheme:dark){:root{--bg:#0e141c;--card:#18212d;--text:#ecf1f7;--muted:#9fadbf;--line:#2a3646;--strong:#5f6f85;--s1:#3987e5;--goal:#3b4b60}}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;margin:0;padding:12px 16px}
-.top{max-width:1100px;margin:0 auto 10px;color:var(--muted);font-size:14px}
-main{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 16px;align-items:start}
-section{background:var(--card);border-radius:20px;padding:16px;min-width:0}
-.cap{margin:0 0 6px;color:var(--muted);font-size:.8rem}
-.vhead{display:flex;justify-content:space-between;gap:8px}
-h2{font-size:1.15rem;margin:0}
-.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;font-size:.8rem;color:var(--muted)}
-.facts b{display:block;font-size:1.4rem;line-height:1.3;color:var(--text);font-variant-numeric:tabular-nums}
-.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--muted)}
-.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--s1);margin-right:5px}
-.leg i.goal{width:6px;height:14px;border-radius:2px;background:var(--goal);vertical-align:middle}
-.leg i.none{background:none;border:2px solid var(--strong)}
-.chart{margin-top:8px}
-svg{display:block;width:100%;height:auto}
-svg text{font-size:12px;fill:var(--muted);font-variant-numeric:tabular-nums}
-.tip{display:inline-block;margin:8px 8px 0 0;vertical-align:top;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.8rem}
-.tip span{display:block}
-.hint{color:var(--muted);font-size:.85rem;margin:8px 0 0}
-</style>
-</head>
-<body>
-<p class="top">Etappe 3 «Verpflegung», gewählte Variante A. Alle Zahlen sind erfundene Beispielwerte. Die Kästen unter dem Chart zeigen den Inhalt beim Antippen.</p>
-<main>
-<section>
-  <p class="cap">Übersicht /velo/</p>
-  <div class="vhead"><h2>Verpflegung · 68 g/h</h2><span>ⓘ</span></div>
-  <div class="facts"><span><b>7 von 11</b>Tagen: Ziel erreicht</span><span><b>1</b>nicht erfasst</span></div>
-  <div class="leg"><span><i></i>g KH pro Stunde</span><span><i class="goal"></i>Ziel des Tages</span><span><i class="none"></i>nicht erfasst</span></div>
-  <div class="chart" id="food"></div>
-  <div class="tip"><span>So, 27. Dez 26</span><span><b>68 g/h</b></span><span>204 g in 3:00 h</span><span>Ziel 60–90 g/h (180–270 g)</span></div>
-  <div class="tip"><span>Mi, 9. Dez 26</span><span><b>nicht erfasst</b></span><span>1:10 h</span><span>Ziel 60–90 g/h (70–105 g)</span></div>
-</section>
-<section>
-  <p class="cap">Fahrt-Seite, nach «Puls-Drift»</p>
-  <h2>Verpflegung · 68 g/h</h2>
-  <div class="facts"><span><b>204 g</b>Kohlenhydrate in 3:00 h</span><span><b>60–90 g/h</b>Ziel, erreicht</span></div>
-</section>
-<section>
-  <p class="cap">Fahrt-Seite, ohne Eintrag</p>
-  <h2>Verpflegung · nicht erfasst</h2>
-  <div class="facts"><span><b>–</b>kein Eintrag «Während dem Training»</span><span><b>60–90 g/h</b>Ziel</span></div>
-</section>
-<section>
-  <p class="cap">Fahrt-Seite, zwei Fahrten am Tag</p>
-  <h2>Verpflegung · 45 g/h</h2>
-  <div class="facts"><span><b>75 g</b>Kohlenhydrate in 1:40 h</span><span><b>40–60 g/h</b>Ziel, erreicht</span></div>
-  <p class="hint">Beide Fahrten zusammen, das Protokoll kennt nur den Tag.</p>
-</section>
-</main>
-<script>
-const W=380,H=210,L=38,R=8,T=12,B=26,LAST=56;
-const y=v=>T+(H-T-B)*(1-v/100),x=d=>L+10+(W-L-R-20)*d/LAST;
-// [Tag, g/h oder null, Ziel von, Ziel bis]
-const days=[[0,38,60,90],[6,44,40,60],[10,52,60,90],[14,55,60,90],[21,61,60,90],[24,49,40,60],[28,57,60,90],[35,64,60,90],[38,null,60,90],[42,47,40,60],[49,71,60,90],[56,68,60,90]];
-const grid=[0,30,60,90].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join("");
-const goals=days.map(([d,,a,b])=>`<rect x="${x(d)-4}" width="8" y="${y(b)}" height="${y(a)-y(b)}" rx="2" fill="var(--goal)"/>`).join("");
-const dots=days.map(([d,v])=>v===null?`<circle cx="${x(d)}" cy="${y(0)-5}" r="4" fill="var(--card)" stroke="var(--strong)" stroke-width="2"/>`:`<circle cx="${x(d)}" cy="${y(v)}" r="4" fill="var(--s1)"/>`).join("");
-const labels=[["1.11.",0],["15.11.",14],["29.11.",28],["13.12.",42]].map(([t,d])=>`<text x="${x(d)}" y="${H-6}" text-anchor="middle">${t}</text>`).join("");
-document.getElementById("food").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kohlenhydrate pro Stunde je Fahrt, von 38 auf 68 g/h, ein Tag nicht erfasst">${grid+goals+dots+labels}</svg>`;
-</script>
-</body>
-</html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mockup Verpflegung</title></head>
+<body style="margin:0;background:#f1f4f9;font:14px system-ui,sans-serif;color:#16202c">
+<section style="max-width:343px;margin:16px auto;padding:16px;background:#fff;border-radius:16px;box-sizing:border-box">
+<h2 style="font-size:17px;margin:0 0 8px">Verpflegung · 15 von 24 Tagen im Ziel</h2>
+<p style="font-size:12px;color:#526072;margin:0 0 8px">blau: Ziel erreicht · Umriss: zu wenig · Kreis: 2 nicht erfasst · Achse: % des Mindestziels</p>
+<svg viewBox="0 0 334 200" width="100%" font-size="11" fill="#526072" role="img" aria-label="Balken je Fahrt in Prozent des Mindestziels"><line x1="40" x2="330" y1="170" y2="170" stroke="#e3e8ef"/><text x="34" y="174" text-anchor="end">0</text><line x1="40" x2="330" y1="120" y2="120" stroke="#e3e8ef"/><text x="34" y="124" text-anchor="end">50</text><line x1="40" x2="330" y1="70" y2="70" stroke="#e3e8ef"/><text x="34" y="74" text-anchor="end">100</text><line x1="40" x2="330" y1="20" y2="20" stroke="#e3e8ef"/><text x="34" y="24" text-anchor="end">150</text><rect x="42" y="72" width="9" height="98" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><text x="46.5" y="192" text-anchor="middle">7.11.</text><rect x="53" y="100" width="9" height="70" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><rect x="64" y="82" width="9" height="88" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><rect x="75" y="65" width="9" height="105" rx="2" fill="#7fa3c9"/><rect x="86" y="82" width="9" height="88" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><rect x="97" y="88" width="9" height="82" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><rect x="108" y="63" width="9" height="107" rx="2" fill="#7fa3c9"/><rect x="119" y="78" width="9" height="92" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><text x="123.5" y="192" text-anchor="middle">22.11.</text><rect x="130" y="107" width="9" height="63" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><rect x="141" y="60" width="9" height="110" rx="2" fill="#7fa3c9"/><rect x="152" y="78" width="9" height="92" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><rect x="163" y="82" width="9" height="88" rx="2" fill="#fff" stroke="#9a5b00" stroke-width="1.5"/><rect x="174" y="65" width="9" height="105" rx="2" fill="#7fa3c9"/><rect x="185" y="55" width="9" height="115" rx="2" fill="#7fa3c9"/><rect x="196" y="38" width="9" height="132" rx="2" fill="#7fa3c9"/><text x="200.5" y="192" text-anchor="middle">9.12.</text><rect x="207" y="47" width="9" height="123" rx="2" fill="#7fa3c9"/><rect x="218" y="63" width="9" height="107" rx="2" fill="#7fa3c9"/><rect x="229" y="60" width="9" height="110" rx="2" fill="#7fa3c9"/><rect x="240" y="48" width="9" height="122" rx="2" fill="#7fa3c9"/><rect x="251" y="48" width="9" height="122" rx="2" fill="#7fa3c9"/><rect x="262" y="62" width="9" height="108" rx="2" fill="#7fa3c9"/><rect x="273" y="52" width="9" height="118" rx="2" fill="#7fa3c9"/><text x="277.5" y="192" text-anchor="middle">23.12.</text><rect x="284" y="50" width="9" height="120" rx="2" fill="#7fa3c9"/><rect x="295" y="58" width="9" height="112" rx="2" fill="#7fa3c9"/><circle cx="310.5" cy="170" r="4" fill="#fff" stroke="#526072" stroke-width="2"/><circle cx="321.5" cy="170" r="4" fill="#fff" stroke="#526072" stroke-width="2"/><line x1="40" x2="330" y1="70" y2="70" stroke="#526072" stroke-width="1.5" stroke-dasharray="6 4"/></svg>
+<div style="border:1px solid #c9d1dc;border-radius:8px;padding:10px;font-size:13px;margin-top:8px">So., 6. Dez. 26 · 1:48 h<br><b style="color:#1f6b45">✓ Ziel erreicht</b>
+<table style="width:100%;text-align:right"><tr style="color:#526072"><td></td><td>total</td><td>pro Stunde</td></tr><tr><td style="text-align:left">Gegessen</td><td>82 g</td><td>46 g</td></tr><tr><td style="text-align:left">Ziel</td><td>72–108 g</td><td>40–60 g</td></tr></table></div>
+</section></body></html>

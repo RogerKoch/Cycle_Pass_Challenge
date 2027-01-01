@@ -280,35 +280,62 @@ function renderBiggestDay() {
   });
 }
 
-// Kohlenhydrate pro Stunde je Fahrtag gegen das Ziel dieses Tages
-const FUEL_STEP = 30; // g/h, Abstand der Zielstufen
+// Tooltip-Tabelle: gegessen und Ziel, je total und pro Stunde
+function fuelTable({ grams, per_hour: perHour, target }) {
+  const table = el("table");
+  for (const cells of [
+    ["", "total", "pro Stunde"],
+    ...(grams === null ? [] : [["Gegessen", `${num(grams)} g`, `${num(perHour)} g`]]),
+    ["Ziel", `${num(target.grams_low)}–${num(target.grams_high)} g`, `${target.low}–${target.high} g`],
+  ]) {
+    const row = el("tr");
+    row.append(...cells.map((text) => el("td", text)));
+    table.append(row);
+  }
+  return table;
+}
+
+// Gegessene Kohlenhydrate je Fahrt in Prozent des Mindestziels dieses Tages: eine Ziellinie fuer alle
+const FUEL_STEP = 50;  // Prozent je Gitterlinie
+const FUEL_SLOTS = 12; // wenige Fahrten: Balken nicht breiter als 1/12
+const FUEL_LABELS = 4;
 
 function renderFueling() {
   const points = visible("fueling", overviewData.fueling);
-  $("fueling-legend").hidden = !points.length;
   const logged = points.filter((p) => p.per_hour !== null);
   const reached = logged.filter((p) => p.reached).length;
-  title("fueling-title", "Verpflegung", logged, (p) => `${num(p.per_hour)} g/h`);
-  renderFacts("fueling-facts", points.length ? [
-    [logged.length ? `${reached} von ${logged.length}` : "–", `${logged.length === 1 ? "Tag" : "Tagen"}: Ziel erreicht`],
-    [String(points.length - logged.length), "nicht erfasst"],
-  ] : []);
+  const missing = points.length - logged.length;
+  const summary = `${reached} von ${logged.length} ${logged.length === 1 ? "Tag" : "Tagen"} im Ziel`;
+  $("fueling-title").textContent = `Verpflegung${logged.length ? ` · ${summary}` : ""}`;
+  $("fueling-legend").hidden = !points.length;
+  $("fueling-missing").textContent = `${missing} nicht erfasst`;
+  $("fueling-missing").parentElement.hidden = !missing;
   if (!points.length) return;
-  const top = Math.ceil(Math.max(...points.map((p) => Math.max(p.target.high, p.per_hour ?? 0))) / FUEL_STEP) * FUEL_STEP;
+  const percent = (p) => (p.per_hour / p.target.low) * 100;
+  const top = Math.max(3, Math.ceil(Math.max(...logged.map(percent), 0) / FUEL_STEP)) * FUEL_STEP;
+  // gleich breite Plaetze statt Zeitachse: ein "Tag" der Achse je Fahrt
+  const times = points.map((_, i) => i * DAY_MS);
+  const slots = Math.max(FUEL_SLOTS, points.length);
+  const every = Math.ceil(slots / FUEL_LABELS);
   vChart($("fueling-chart"), {
-    label: `Kohlenhydrate pro Stunde je Fahrtag: Ziel an ${reached} von ${logged.length} Tagen erreicht, ${points.length - logged.length} nicht erfasst`,
-    times: points.map((p) => chartTime(p.date)),
-    domain: domain(),
-    panels: [{ height: [160, 200], domain: [0, top], ticks: Array.from({ length: top / FUEL_STEP + 1 }, (_, i) => i * FUEL_STEP), series: [
-      { kind: "range", values: points.map((p) => p.target.high), low: points.map((p) => p.target.low) },
-      { kind: "dots", values: points.map((p) => p.per_hour) },
-      { kind: "dots", values: points.map((p) => (p.per_hour === null ? 0 : null)), dot: "missing" },
-    ] }],
+    label: `Kohlenhydrate je Fahrtag in Prozent des Mindestziels: ${summary}, ${missing} nicht erfasst`,
+    times,
+    domain: [0, slots * DAY_MS],
+    barDays: 1,
+    xTicks: points.flatMap((p, i) => (i % every ? [] : [{ time: times[i] + DAY_MS / 2, text: chartDay(chartTime(p.date)) }])),
+    panels: [{ height: [160, 200], title: "% des Mindestziels", domain: [0, top],
+      ticks: Array.from({ length: top / FUEL_STEP + 1 }, (_, i) => i * FUEL_STEP),
+      refs: [{ value: 100, text: "Ziel" }],
+      series: [
+        { kind: "bars", values: points.map((p) => (p.reached ? percent(p) : null)) },
+        // 0 g bleibt als schmaler Balken sichtbar
+        { kind: "bars", values: points.map((p) => (p.reached === false ? Math.max(3, percent(p)) : null)), cls: "low" },
+        { kind: "dots", values: points.map((p) => (p.per_hour === null ? 0 : null)), dot: "missing" },
+      ] }],
     tip: (i) => {
       const p = points[i];
-      return [chartDate(p.date), p.per_hour === null ? "nicht erfasst" : `${num(p.per_hour)} g/h`,
-        `${p.grams === null ? "" : `${num(p.grams)} g in `}${duration(p.minutes)}`,
-        `Ziel ${fuelRange(p.target)}`, `(${num(p.target.grams_low)}–${num(p.target.grams_high)} g)`,
+      const state = p.reached ? ["✓ Ziel erreicht", "ok"] : p.reached === false ? ["zu wenig", "low"] : ["nicht erfasst", ""];
+      return [`${chartDate(p.date)} · ${duration(p.minutes)}`, el("b", ...state), fuelTable(p),
         ...(p.planned_only ? ["geplant, nicht übernommen"] : []),
         ...(p.rides > 1 ? [`${p.rides} Fahrten zusammen`] : p.rides ? [] : ["laut Rückmeldung"])];
     },

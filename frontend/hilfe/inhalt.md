@@ -277,7 +277,7 @@ Formstand und Verläufe aus den Fahrten von intervals.icu (Zwift, Garmin).
 | Leistungskurve | beste Watt je Dauer, gewählter Zeitraum gegen den gleich langen davor; W/kg mit dem letzten Gewicht des jeweiligen Zeitraums |
 | W/kg im Verlauf | letzte FTP ÷ Gewicht (Mittel der Check-ins aus den 14 Tagen bis zum letzten Check-in); die Veränderung im Zeitraum ist aufgeteilt in den Anteil der Watt und den des Gewichts. Check-in, Profil und Leistungskurve rechnen mit dem letzten Einzelgewicht |
 | Grösster Tag | längster Tag je Woche in Stunden, drinnen und draussen; Strich = zwei Fahrtage in Folge. Höhenmeter des Tags beim Antippen, nur draussen |
-| Verpflegung | gegessene Kohlenhydrate pro Stunde («Während dem Training» im Essprotokoll ÷ Fahrzeit) gegen das [Ziel des Tages](#fueling); erreicht ab der unteren Grenze. Offener Kreis = nicht erfasst; bewusst nichts gegessen: Eintrag mit 0 g KH. Mehrere Fahrten am Tag zählen zusammen |
+| Verpflegung | gegessene Kohlenhydrate pro Stunde («Während dem Training» im Essprotokoll ÷ Fahrzeit) in Prozent des Mindestziels (untere Grenze vom [Ziel des Tages](#fueling)); Balken ab der Linie = Ziel erreicht, Gramm beim Antippen. Offener Kreis = nicht erfasst; bewusst nichts gegessen: Eintrag mit 0 g KH. Mehrere Fahrten am Tag zählen zusammen |
 | Seite einer Fahrt | Tag im Kalender antippen → «Fahrt ansehen»: Strecke (nur draussen), Verlauf mit Ausschnitt, Intervalle (Soll aus dem Plan, Ist), Zeit in Zonen; bei lockeren Fahrten ab 90 min die Puls-Drift samt Watt und Puls der 1. und 2. Hälfte; Verpflegung, wenn es ein Ziel oder einen Eintrag gibt. Die Karte lädt Kacheln von OpenStreetMap |
 
 - **Historie laden:** holt einmalig bis zu 12 Monate Fahrten. Kalender und kcal vergangener Tage ändern sich nicht.
