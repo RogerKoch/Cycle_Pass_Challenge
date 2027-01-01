@@ -16,12 +16,12 @@ Roger, Handy und Desktop, Seiten `/velo/`, Fahrt und Essen. Alle Daten sind gesp
 - Ausnahme wie heute: Ramp-Test bis 60 min braucht nur Wasser.
 
 **B Verlauf «Verpflegung»** auf `/velo/` (neue Karte am Schluss des Rasters)
-- Ein Punkt je Tag mit Fahrt und KH-Ziel, dahinter der Zielbereich dieses Tages. Tage mit «nur Wasser» fehlen.
+- **Darstellung geändert (Roger, 2027-01-01):** ein Balken je Tag mit Fahrt und KH-Ziel, in Prozent des Mindestziels (untere Grenze) dieses Tages, mit einer Ziellinie bei 100 %. Die Punkte mit Zielstreifen waren nicht leserlich. Gleich breite Plätze statt Zeitachse; «zu wenig» als Umriss. Tage mit «nur Wasser» fehlen.
 - Wert = gegessene KH aus «Während dem Training» ÷ Dauer, gerundet auf ganze g/h. Ziel und Dauer sind genau die des Tagesplans der Essen-Seite.
 - **Ziel erreicht** = gerundeter Wert ab der unteren Grenze. Über der oberen Grenze gibt es keine Warnung.
-- Zwei Zahlen darüber: «15 von 24 Tagen: Ziel erreicht» (nur erfasste Tage) und «2 nicht erfasst». Titel: letzter erfasster Wert.
+- Titel: «15 von 24 Tagen im Ziel» (nur erfasste Tage); Legende: «2 nicht erfasst».
 - Der Verlauf beginnt am ersten Tag mit einem gegessenen Eintrag «Während dem Training». Davor wäre alles «nicht erfasst»; der Altwert «Training» (bis 3.11.) mischt vor, während und nach und zählt nicht.
-- Antippen: Datum; g/h; «58 g in 1:11 h»; Ziel in g/h und in g; bei mehreren Fahrten «2 Fahrten zusammen»; ohne Aufzeichnung «laut Rückmeldung».
+- Antippen: Datum und Fahrzeit; «Ziel erreicht» oder «zu wenig»; Tabelle mit Gegessen und Ziel, je total und pro Stunde; bei mehreren Fahrten «2 Fahrten zusammen»; ohne Aufzeichnung «laut Rückmeldung».
 - Ohne Einträge: «Braucht Einträge «Während dem Training» im Essprotokoll.»
 
 **C Karte «Verpflegung»** auf der Fahrt-Seite, direkt nach «Puls-Drift»
@@ -60,23 +60,25 @@ Entscheid (Roger, 2026-12-31): so lassen. Der Chart übernimmt immer das Ziel, d
 - Alles hier nicht Genannte bleibt 1:1 wie auf Prod.
 
 ## Mockup
-[2026-12-31-velo-verpflegung-mockup.html](2026-12-31-velo-verpflegung-mockup.html) (Variante A «pro Fahrt», Beispielwerte).
+[2026-12-31-velo-verpflegung-mockup.html](2026-12-31-velo-verpflegung-mockup.html) (Balken in Prozent des Mindestziels, echte Werte vom 31.12.2026).
 
 ## Akzeptanzkriterien
-- [ ] Sweet Spot 3×12, 71:28 min, gemessen 75 % der FTP: Ziel vor und nach dem Import 60–90 g/h, Essen-Seite 89 g (Test)
-- [ ] Locker geplant, hart gefahren: 60–90 g/h. Als ausgelassen gemeldet, locker gefahren: Ziel nach Messung (Test)
-- [ ] Lockere Fahrt 60:20: nur Wasser; 61:00: 40–60 g/h; 120:22: 40–60 g/h; 121:00: 60–90 g/h (Test)
-- [ ] Ramp-Test mit 60:20 Aufzeichnung: nur Wasser, erscheint nicht im Verlauf (Test)
-- [ ] Der Verbrauch in kcal eines Tages mit Import ist vor und nach der Änderung gleich (Test)
-- [ ] 57,6 g in 71 min ergeben 49 g/h; Ziel 60–90: nicht erreicht. 59,6 g/h zeigt 60 und gilt als erreicht (Test)
-- [ ] Zwei Fahrten am selben Tag ergeben einen Punkt über die gesamte Dauer, auf beiden Fahrt-Seiten gekennzeichnet (Test)
-- [ ] Kein Eintrag und nur Geplantes ergeben «nicht erfasst», ein Eintrag mit 0 g KH ergibt 0 g/h (Test)
-- [ ] Fahrten vor dem ersten Eintrag, Tage mit nur Kraft und der Altwert «Training» erscheinen nicht (Test)
-- [ ] Ziel im Verlauf, auf der Fahrt-Seite und im Tagesplan der Essen-Seite sind für denselben Tag gleich, auch an einem Event-Tag (Test)
-- [ ] Mit der lokalen DB vom 2026-12-31: 24 erfasste Tage, davon 15 mit erreichtem Ziel, 2 nicht erfasst (30. und 31.12.)
-- [ ] Schieben des Zeitraums rechnet die Zahlen neu, ohne neu zu laden
-- [ ] Werte per Maus, Finger und Pfeiltasten erreichbar, auch nicht erfasste Tage; bei 375 px kein seitliches Scrollen
-- [ ] Alle Tests grün; Screenshots vorher/nachher am Handy (375 px) und Desktop, hell und dunkel, mit einer DB-Kopie
+- [x] Sweet Spot 3×12, 71:28 min, gemessen 75 % der FTP: Ziel vor und nach dem Import 60–90 g/h, Essen-Seite 89 g (Test)
+- [x] Locker geplant, hart gefahren: 60–90 g/h. Als ausgelassen gemeldet, locker gefahren: Ziel nach Messung (Test)
+- [x] Lockere Fahrt 60:20: nur Wasser; 61:00: 40–60 g/h; 120:22: 40–60 g/h; 121:00: 60–90 g/h (Test)
+- [x] Ramp-Test mit 60:20 Aufzeichnung: nur Wasser, erscheint nicht im Verlauf (Test)
+- [x] Der Verbrauch in kcal eines Tages mit Import ist vor und nach der Änderung gleich (Test)
+- [x] 57,6 g in 71 min ergeben 49 g/h; Ziel 60–90: nicht erreicht. 59,6 g/h zeigt 60 und gilt als erreicht (Test)
+- [x] Zwei Fahrten am selben Tag ergeben einen Punkt über die gesamte Dauer, auf beiden Fahrt-Seiten gekennzeichnet (Test)
+- [x] Kein Eintrag und nur Geplantes ergeben «nicht erfasst», ein Eintrag mit 0 g KH ergibt 0 g/h (Test)
+- [x] Fahrten vor dem ersten Eintrag, Tage mit nur Kraft und der Altwert «Training» erscheinen nicht (Test)
+- [x] Ziel im Verlauf, auf der Fahrt-Seite und im Tagesplan der Essen-Seite sind für denselben Tag gleich, auch an einem Event-Tag (Test)
+- [x] Mit der lokalen DB vom 2026-12-31: 24 erfasste Tage, davon 15 mit erreichtem Ziel, 2 nicht erfasst (30. und 31.12.)
+- [x] Schieben des Zeitraums rechnet die Zahlen neu, ohne neu zu laden
+- [x] Werte per Maus, Finger und Pfeiltasten erreichbar, auch nicht erfasste Tage; bei 375 px kein seitliches Scrollen
+- [ ] Alle Tests grün; Screenshots vorher/nachher am Handy (375 px) und Desktop, hell und dunkel, mit einer DB-Kopie (offen: Vorher-Bilder nur am Handy hell)
+- [x] Balken ab 100 % und «Ziel erreicht» stimmen überein; 0 g bleibt sichtbar; wenige und viele Fahrten sind lesbar
+- [x] Tage mit nachimportierter Fahrt fehlen in Verlauf und Karte: Der Tagesplan kennt diese Fahrten nicht (ergänzt nach dem Review, Test)
 
 ## Daten-Auswirkung vor Deploy
 - **Schema:** keine Änderung, `_ADDED_COLUMNS` bleibt.

@@ -11,7 +11,8 @@ from backend.integrations.intervals_icu import IcuClient, IcuError
 from backend.models.ftp_tests import FtpTest
 from backend.models.intervals import IcuActivity, IcuRideDetail
 from backend.models.user_profile import UserProfile
-from backend.services.velo_dashboard import _plan
+from backend.services.ride_fueling import ride_fueling
+from backend.services.velo_dashboard import _plan, _rides
 
 GPS_KEYS = ("lat", "lng", "altitude")
 EXTRA_KEYS = ("zones", "intervals")  # neben den Verlaeufen gespeichert
@@ -94,7 +95,7 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
         reload: Verlaufsdaten neu holen statt die gespeicherten zu nehmen.
 
     Returns:
-        {"ride", "plan", "streams", "zone_limits", "reason", "blocks", "halves"}; None, wenn es die Fahrt nicht gibt oder sie ausgeblendet ist.
+        {"ride", "plan", "streams", "zone_limits", "reason", "blocks", "halves", "fueling"}; None, wenn es die Fahrt nicht gibt oder sie ausgeblendet ist.
     """
     row = IcuActivity.query.filter_by(icu_id=icu_id, ignored=False).first()
     if row is None or not row.to_record().is_ride:
@@ -118,4 +119,5 @@ def ride_detail(profile: UserProfile, icu_id: str, client: IcuClient | None, rel
         "zone_limits": data.get("zones", {}), "reason": reason,
         "blocks": blocks,
         "halves": None if drift is None else ride_analysis.half_comparison(streams),  # erklaert die Puls-Drift
+        "fueling": ride_fueling(row.day, len(_rides(row.day, row.day).get(row.day, []))),
     }

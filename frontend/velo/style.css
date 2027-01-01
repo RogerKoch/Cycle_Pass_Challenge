@@ -75,6 +75,8 @@ section h2 { margin: 0 0 4px; }
 .vlegend i.vbar { height: 10px; border-radius: 2px; background: var(--series-bar); }
 .vlegend i.place { width: 9px; height: 9px; border-radius: 50%; background: var(--series-1); }
 .vlegend i.place.outdoor { background: var(--series-2); }
+.vlegend i.vbar.low { background: none; border: 2px solid var(--warn); }
+.vlegend i.missing { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); }
 .vlegend i.soll { border-top: 2px dashed var(--text); }
 .vlegend i.pair { border-top: 2px solid var(--text); }
 
@@ -113,7 +115,9 @@ section h2 { margin: 0 0 4px; }
 .vchart .area { fill: var(--series-1); stroke: none; opacity: 0.1; }
 .vchart .dot { fill: var(--series-1); }
 .vchart .dot.outdoor { fill: var(--series-2); }
+.vchart .dot.missing { fill: var(--card); stroke: var(--muted); stroke-width: 2; }
 .vchart .vbar { fill: var(--series-bar); }
+.vchart .vbar.low { fill: var(--card); stroke: var(--warn); stroke-width: 1.5; }
 .vchart .vbar.current, .vchart .seg.current { opacity: 0.55; }
 .vchart .soll { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .vchart .pair { stroke: var(--text); stroke-width: 2; }
@@ -154,6 +158,12 @@ section h2 { margin: 0 0 4px; }
 .chart-tip .trow i { width: 10px; height: 10px; border-radius: 2px; background: var(--zone, transparent); }
 .chart-tip .trow b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
 .chart-tip .trow:last-child { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 2px; }
+.chart-tip b.ok { color: var(--ok); }
+.chart-tip b.low { color: var(--warn); }
+.chart-tip table { width: auto; margin: 0; font-size: inherit; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chart-tip td { border: 0; padding: 1px 0 1px 12px; text-align: right; }
+.chart-tip td:first-child { padding-left: 0; text-align: left; }
+.chart-tip tr:first-child td, .chart-tip td:first-child { color: var(--muted); }
 
 /* Seite einer Fahrt */
 .ride-link { display: inline-block; min-height: 44px; line-height: 44px; font-weight: 700; }

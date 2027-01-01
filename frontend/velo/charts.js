@@ -39,7 +39,7 @@ function vDateTicks(t0, t1) {
 //   gap?: true (nur "steps": Abstand zwischen den Wochen), parts?: [{ values, cls }] (nur "stack": values = Summe) }],
 //   clamp?: true (Werte ausserhalb von domain an den Rand), refs?: [{ value, text, cls }], zones?: [{ from, to, cls, name }],
 //   marks?: [{ time, text }] (senkrechte Linien mit Text), ticks?: [Zahl], domain?: [lo, hi] }],
-//   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile), onSelect?: (i | null) => void, onRange?: (i0, i1) => void (Bereich mit der Maus gezogen) }
+//   tip?: (i) => [Text | { name, value, cls? }] (Objekt = Tabellenzeile; fertiges Element geht auch), onSelect?: (i | null) => void, onRange?: (i0, i1) => void (Bereich mit der Maus gezogen) }
 // Trendgerade (kleinste Quadrate) zwischen erstem und letztem Wert, sonst null: zu wenige Werte zeigen nur Zufall
 const TREND_MIN_POINTS = 5;
 const TREND_MIN_DAYS = 28;
@@ -67,8 +67,19 @@ function wkgChange(before, after) {
   return { total, watts, weight: total - watts };
 }
 
-// Zeile im Tooltip: Text, oder Farbpunkt + Name links und Wert rechts
+// Zahlen ueber einem Chart: gross der Wert, darunter wofuer er steht
+function renderFacts(id, facts) {
+  $(id).hidden = !facts.length;
+  $(id).replaceChildren(...facts.map(([value, label]) => {
+    const item = el("span", label);
+    item.prepend(el("b", value));
+    return item;
+  }));
+}
+
+// Zeile im Tooltip: Text, fertiges Element, oder Farbpunkt + Name links und Wert rechts
 function vTipLine(line) {
+  if (line instanceof Element) return line;
   const span = document.createElement("span");
   if (typeof line === "string") {
     span.textContent = line;
@@ -196,7 +207,7 @@ function vDraw(container) {
     cursor.setAttribute("x2", px);
     for (const { panel, y } of panels) {
       for (const series of panel.series) {
-        if (series.kind !== "band" && series.kind !== "trend" && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
+        if (!["band", "trend"].includes(series.kind) && series.values[i] !== null) focus.append(vNode("circle", { class: "focus", cx: px, cy: y(series.values[i]), r: 5 }));
       }
     }
     if (!spec.tip) return;
@@ -277,7 +288,7 @@ function vSeries(svg, series, { spec, x, y, at, base, barMs, zones }) {
     for (const p of points) {
       const left = x(spec.times[p.i]), width = x(spec.times[p.i] + barMs) - left;
       const gap = Math.min(4, width * 0.2);
-      svg.append(vNode("rect", { class: `vbar ${spec.lastRunning && p.i === spec.times.length - 1 ? "current" : ""}`, x: left + gap / 2,
+      svg.append(vNode("rect", { class: `vbar ${series.cls || ""} ${spec.lastRunning && p.i === spec.times.length - 1 ? "current" : ""}`, x: left + gap / 2,
         width: Math.max(1, width - gap), y: p.py, height: base - p.py, rx: Math.min(4, width / 4) }));
     }
     return;

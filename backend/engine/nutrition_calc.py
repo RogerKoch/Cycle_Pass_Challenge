@@ -311,6 +311,23 @@ class Fueling:
     note: str
 
 
+def fueling_intensity(
+    planned: CyclingIntensity | None, measured: CyclingIntensity | None
+) -> CyclingIntensity | None:
+    """Intensitaet fuer die Verpflegung: hart, wenn Plan oder Messung hart ist, sonst die gemessene.
+
+    Der Schnitt einer Intervall-Einheit liegt wegen Einfahren und Pausen oft unter der Grenze zu "hart".
+
+    Args:
+        planned: Intensitaet aus Rueckmeldung oder Plan.
+        measured: Intensitaet der Fahrt.
+
+    Returns:
+        Die massgebende Intensitaet.
+    """
+    return planned if planned in HARD_INTENSITIES and measured not in HARD_INTENSITIES else measured
+
+
 def derive_day_type(cycling_minutes: float, intensity: CyclingIntensity | None, strength_sessions: int) -> DayType:
     """Tagestyp nach ernaehrungsplan.md §1: Ruhetag / moderat (Kraft o. ~1 h Rad) / lang-hart (>=2 h o. Intervalle).
 

@@ -8,6 +8,7 @@ from sqlalchemy import event
 from backend.extensions import db
 from backend.models.checkins import Checkin
 from backend.models.food import Food, FoodLogEntry, MealTemplate, MealTemplateItem
+from backend.models.intervals import IcuActivity
 from backend.models.user_profile import UserProfile
 
 TODAY = date.today()
@@ -62,6 +63,22 @@ def test_nutrition_review_queries_do_not_grow_with_the_range(profile, count_quer
         return f"/api/nutrition/review?from={TODAY - timedelta(days=days)}&to={TODAY - timedelta(days=1)}"
 
     assert count_queries(url(42)) == count_queries(url(7))
+
+
+def test_velo_overview_queries_do_not_grow_with_the_number_of_fueled_rides(profile, count_queries):
+    def add_day(days: int) -> None:
+        day = TODAY - timedelta(days=days)
+        db.session.add(IcuActivity(icu_id=f"r{days}", day=day, type="Ride", moving_seconds=5400))
+        db.session.add(FoodLogEntry(
+            entry_date=day, meal="intra", label="Gel", kcal=200, protein_g=0, carbs_g=50, fat_g=0,
+        ))
+        db.session.commit()
+
+    add_day(1)
+    single = count_queries("/api/velo/overview")
+    for days in range(2, 30):
+        add_day(days)
+    assert count_queries("/api/velo/overview") == single
 
 
 def test_calendar_month_stays_below_a_fixed_number_of_queries(profile, count_queries):

@@ -15,6 +15,7 @@ from backend.models.plan_adjustments import adjustment_spans
 from backend.models.training_days import TrainingDay
 from backend.models.user_profile import UserProfile
 from backend.integrations.intervals_icu import CURVE_SECONDS, IcuClient, IcuError
+from backend.services.ride_fueling import fueling_series
 from backend.services.training_calendar import peek_week, resolve_cycling
 
 YEAR_DAYS = 365
@@ -281,6 +282,11 @@ def overview(profile: UserProfile, today: date) -> dict:
         },
         "wkg": _element(
             "points", _wkg(start, today), "Braucht eine FTP und ein Gewicht aus einem Check-in."
+        ),
+        "fueling": _element(
+            "points",
+            fueling_series({day: len(rides.get(day, [])) for day, h in hours.items() if h and day <= today}, start),
+            "Braucht Einträge «Während dem Training» im Essprotokoll.",
         ),
     }
 
