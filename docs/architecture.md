@@ -16,8 +16,8 @@ integriert.
 | **Ernährungs-Engine** | kcal/Makros aus Gewicht, Körperfett %, Trainingslast | gebaut |
 | **Trainingskalender** | Standardwoche je Phase, Tauschen/Anpassen/Absagen, Kopplungsregeln | gebaut (`week_plan.py`, `/training/`) |
 | **Check-in-Modul** | Wöchentliche/periodische Erfassung, Trigger-Regeln für Re-Kalibrierung | gebaut (`checkin_triggers.py`, Review unter `/checkins/`) |
-| **Pass-Datenbank** | 199 Pässe, Cluster, Logistik-Planung | Excel vorhanden |
-| **Frontend/Dashboard** | Anzeige aller abgeleiteten Pläne + Pass-Übersicht | `/` (Heute), `/training/`, `/ernaehrung/`, `/checkins/`, `/profil/`, `/velo/` gebaut; Pass-Übersicht zu bauen |
+| **Pass-Planung** | 199 Pässe, Ziele, eigene Pässe; Radtage und Termine folgen ([Plan](specs/2027-01-02-paesse-planung-plan.md)) | Passliste gebaut (`data/passes.json`, `/passuebersicht/`) |
+| **Frontend/Dashboard** | Anzeige aller abgeleiteten Pläne + Pass-Übersicht | `/` (Heute), `/training/`, `/ernaehrung/`, `/checkins/`, `/profil/`, `/velo/`, `/passuebersicht/` gebaut |
 
 Alle Komponenten teilen sich **eine SQLite-Datenbank**.
 
@@ -72,12 +72,14 @@ alpenpaesse-app/
 │   ├── services/                    # Fachabläufe mit DB-Zugriff (zwischen engine/ und api/)
 │   │   ├── day_plan.py              # Tagesplan (build_plan): Zonen, kcal-Ziel, Makros, Tagesablauf
 │   │   ├── calendar_view.py         # Kalendertag als JSON (Kalender und Tagesplan)
+│   │   ├── pass_catalog.py          # Passliste mit Zielen und eigenen Pässen
 │   │   ├── baseline.py              # Messwert vor Schätzwert (RMR, FFM, KFA)
 │   │   └── training_calendar.py     # Wochen anlegen, Rad-Einheit auflösen, kcal-Parameter, Tests, Workout-Push
 │   └── api/                         # Flask-Endpunkte (REST)
 │       ├── profile_routes.py
 │       ├── checkin_routes.py
 │       ├── calendar_routes.py       # Woche/Tag, Tauschen, Anpassen, Rückmeldung
+│       ├── pass_routes.py           # Passliste, Ziele, eigene Pässe
 │       ├── review_routes.py         # Fragebogen, Review, Anpassungen
 │       └── plan_routes.py
 │
@@ -88,10 +90,10 @@ alpenpaesse-app/
 │   ├── shared/                      # shared.css (Design-System), nav.js (Navigation), core.js (Helfer für Heute/Training/Essen), ui.js/chart.js/test-forms.js/forms.css (Formular-Seiten, Charts)
 │   ├── training/                    # mobil: Tagesplan (Rad/Kraft/Mobility/Ernährung) + Woche
 │   ├── ernaehrung/                  # mobil: Ernährungs-Tagebuch
-│   └── passuebersicht/              # Pass-Datenbank durchsuchbar/filterbar
+│   └── passuebersicht/              # Passliste: suchen, filtern, Ziele, eigene Pässe
 │
 ├── data/
-│   └── Schweizer_Alpenpaesse_Liste.xlsx   # bereits vorhanden, 199 Pässe
+│   └── passes.json              # 199 Pässe (aus der Excel-Liste erzeugt, Schlüssel bleiben fest)
 │
 └── alpenpaesse.db                   # SQLite, wird bei erstem Start erzeugt
 ```

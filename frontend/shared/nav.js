@@ -11,6 +11,7 @@
     velo: '<path d="M4 18a9 9 0 1 1 16 0M12 14l4-5M12 14h.01"/>',
     ernaehrung: '<path d="M12 7c-2-2-6-1-6 4 0 4 3 8 6 8s6-4 6-8c0-5-4-6-6-4zM12 7c0-2 1-3 3-4"/>',
     checkins: '<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>',
+    paesse: '<path d="M3 19 9 7l4 7 2-3 6 8zM7.5 10l1.5 1.5L10.5 10"/>',
     profil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/>',
     mehr: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
     hilfe: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
@@ -22,6 +23,7 @@
     { key: "velo", label: "Velo", path: "velo/" },
     { key: "ernaehrung", label: "Essen", path: "ernaehrung/" },
     { key: "checkins", label: "Check-in", path: "checkins/" },
+    { key: "paesse", label: "Pässe", path: "passuebersicht/", more: true },
     { key: "profil", label: "Profil", path: "profil/", more: true },
     { key: "hilfe", label: "Hilfe", path: "hilfe/", more: true },
   ];
@@ -109,8 +111,10 @@
   firstReview
     .then(({ ok, data }) => {
       const review = ok ? data : null;
-      // Laeufer haben keinen Radplan: Velo-Eintrag ausblenden
-      if (review && review.summary.sport === "running") nav.querySelector('a[href$="velo/"]').remove();
+      // Laeufer haben keinen Radplan: Velo und Paesse ausblenden (Paesse steht auch im Blatt "Mehr")
+      if (review && review.summary.sport === "running") {
+        document.querySelectorAll('a.nav-item[href$="velo/"], a.nav-item[href$="passuebersicht/"]').forEach((link) => link.remove());
+      }
       const count = review ? review.findings.length : 0;
       if (!count || !checkinsLink) return;
       const urgent = review.findings.some((f) => f.severity === "alert");

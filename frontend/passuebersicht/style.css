@@ -1,0 +1,11 @@
+/* Ergaenzt shared/shared.css */
+.goals-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.goal-count { margin: 4px 0 0; color: var(--muted); }
+.goal-count b { color: var(--accent); font: 700 1.6rem var(--font-head); }
+.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+/* Zeile: ganze Flaeche links schaltet das Ziel um, Link und Loeschen stehen rechts */
+#pass-list li { padding: 0; gap: 4px; cursor: default; }
+#pass-list label { flex: 1; min-width: 0; flex-direction: row; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; color: var(--text); font-size: 1rem; cursor: pointer; }
+#pass-list input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0 2px; accent-color: var(--accent); color-scheme: light dark; }
+#pass-list .pass-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; font-size: 0.85rem; }

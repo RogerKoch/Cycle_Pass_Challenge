@@ -282,6 +282,16 @@ Formstand und Verläufe aus den Fahrten von intervals.icu (Zwift, Garmin).
 
 - **Historie laden:** holt einmalig bis zu 12 Monate Fahrten. Kalender und kcal vergangener Tage ändern sich nicht.
 
+<a id="paesse"></a>
+
+### Pässe
+Liste mit 199 Schweizer Pässen und Sackgassen, nach Höhe sortiert. Am Handy unter **Mehr**.
+
+- **Ziel:** antippen markiert einen Pass, den du fahren willst. Gespeichert wird sofort.
+- **Filter:** Name, Kanton oder Nachbarland, Mindesthöhe und Status lassen sich kombinieren.
+- **Eigener Pass:** ergänzt einen Pass, der nicht in der Liste steht, und markiert ihn als Ziel. Nur eigene Pässe lassen sich löschen.
+- **Info:** öffnet die Beschreibung auf quäldich.de oder paesse.info, wo ein Link bekannt ist.
+
 <a id="kraft"></a>
 
 ## 4 · Kraft

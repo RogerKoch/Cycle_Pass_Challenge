@@ -7,7 +7,7 @@ from backend.config import REPO_ROOT
 FRONTEND = REPO_ROOT / "frontend"
 PAGES = {"heute": "heute/index.html", "profil": "profil/index.html", "checkins": "checkins/index.html", "training": "training/index.html",
          "ernaehrung": "ernaehrung/index.html", "hilfe": "hilfe/index.html",
-         "velo": "velo/index.html"}
+         "velo": "velo/index.html", "paesse": "passuebersicht/index.html"}
 NAV_KEYS = set(re.findall(r'key: "(\w+)"', (FRONTEND / "shared" / "nav.js").read_text(encoding="utf-8")))
 
 
@@ -49,9 +49,9 @@ def test_brand_is_a_link_to_today_named_cpc():
     assert 'brand.href = new URL("", base).href' in nav
 
 
-def test_more_menu_holds_profile_help_and_logout():
+def test_more_menu_holds_passes_profile_help_and_logout():
     nav = (FRONTEND / "shared" / "nav.js").read_text(encoding="utf-8")
-    assert set(re.findall(r'key: "(\w+)"[^}]*more: true', nav)) == {"profil", "hilfe"}
+    assert set(re.findall(r'key: "(\w+)"[^}]*more: true', nav)) == {"paesse", "profil", "hilfe"}
     assert "more-sheet" in nav and '"logout"' in nav
 
 
@@ -160,6 +160,14 @@ def test_no_script_is_loaded_from_a_cdn(client):
     sources = [p for p in FRONTEND.rglob("*") if p.suffix in {".js", ".html"} and "vendor" not in p.parts]
     assert [p.name for p in sources if "cdn." in p.read_text(encoding="utf-8")] == []
     assert client.get("/shared/vendor/zxing-browser.min.js").status_code == 200
+
+
+def test_pass_page_is_served_and_hidden_for_runners(client):
+    assert b'data-nav="paesse"' in client.get("/passuebersicht/").data
+    for filename in ("app.js", "style.css"):
+        assert client.get(f"/passuebersicht/{filename}").status_code == 200
+    nav = (FRONTEND / "shared" / "nav.js").read_text(encoding="utf-8")
+    assert 'a.nav-item[href$="passuebersicht/"]' in nav
 
 
 def test_velo_page_is_served_and_hidden_for_runners(client):
