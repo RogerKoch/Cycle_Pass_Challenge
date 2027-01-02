@@ -7,11 +7,13 @@
 
 ## Ideen
 - [ ] I2 Velo-Dashboard mit Trainingsdaten aus Zwift und Garmin; Datenquelle und Vorbild für die Charts: intervals.icu (2026-12-23) → [Spec](specs/2026-12-26-velo-dashboard.md), [Charts neu](specs/2026-12-28-velo-charts.md), [Fahrt-Ansicht](specs/2026-12-28-fahrt-ansicht.md); [Review](specs/2026-12-30-velo-dashboard-review.md): Etappe 1 deployed (PR #86, [Spec](specs/2026-12-30-velo-kern-bereinigen.md)), Etappe 2 deployed (PR #87, [Spec](specs/2026-12-30-velo-fortschritt.md)), Etappe 3 Verpflegung deployed (PR #88, [Spec](specs/2026-12-31-velo-verpflegung.md)), offen Etappe 4 und Durability-Test (I5)
-- [ ] I3 Outdoor-Etappen planen, mit passenden Dashboards; Bezug zur Pässe-Planung (todo #9) (2026-12-23)
+- [ ] I3 Outdoor-Etappen planen, mit passenden Dashboards; Bezug zur Pässe-Planung (todo #9) (2026-12-23) → [Spec Pässe-Planung](specs/2027-01-02-paesse-planung.md)
 - [ ] I5 Velo-Dashboard: Verpflegung (KH pro Stunde gegen Ziel, auch auf der Fahrt-Seite), danach Durability-Test (20 min frisch gegen 20 min nach 1000 kJ) (2026-12-26, angepasst 2027-01-01) → [Review](specs/2026-12-30-velo-dashboard-review.md), Etappe 3; Verpflegung deployed (PR #88, [Spec](specs/2026-12-31-velo-verpflegung.md)), offen nur der Durability-Test
 - [ ] I6 Pässe eigens tracken, inkl. VAM und Gewichtseffekt (Minuten pro kg auf 1000 Hm); als Zielprofil «Berge» Teil von I9 (2026-12-26)
 - [ ] I7 Ohne intervals.icu auskommen (eigene Datenquelle und Kennzahlen); nötig, falls die App öffentlich wird, Bezug zu Multi-User (todo #6). Dazu gehört: Zeit in Zonen selbst rechnen, mit den Grenzen aus `engine/cycling_zones.py` statt den Zonen-Einstellungen in intervals.icu (2026-12-26, ergänzt 2026-12-30)
 - [ ] I9 Zielprofile: sportliches Ziel im Profil (z. B. Berge, lange Distanz, Zeitfahren, allgemeine Fitness), steuert Trainingsphasen und Zusatzcharts. Erst wenn ein zweites Ziel ansteht, zusammen mit Multi-User (todo #6); braucht einen Architektur-Entscheid (2026-12-30) → [Review](specs/2026-12-30-velo-dashboard-review.md), Etappe 5
+- [ ] I10 Pässe-Planung Etappe 2: gefahrene Touren schön darstellen, Planung und Erreichtes auf Wunsch öffentlich zeigen; zuerst klären, was öffentlich sein darf (2027-01-02) → [Spec](specs/2027-01-02-paesse-planung.md), Etappe 2
+- [ ] I11 Kraft in der Passsaison: Die einzige Einheit (Montag) ist nach jedem Wochenend-Passtag gesperrt (48 h); Ersatztag automatisch vorschlagen. Bis dahin von Hand tauschen (2027-01-02) → [Plan](specs/2027-01-02-paesse-planung-plan.md)
 
 ## Abgeschlossen
 - [x] I8 Velo-Dashboard im Review nochmals anschauen: welche Charts helfen, was weg oder anders soll (2026-12-29) → [Review](specs/2026-12-30-velo-dashboard-review.md) (erledigt 2026-12-30)

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Pässe-Planung</title>
+<style>
+:root { --bg:#f2f5f9; --card:#fff; --text:#14202e; --muted:#526072; --line:#dfe6ee; --bs:#8492a5; --accent:#1d4e89; --soft:#e3edf8; --on:#fff; --ok:#1f6b45; --oks:#dcf0e2; --warn:#9a5b00; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0e141c; --card:#18212d; --text:#ecf1f7; --muted:#9fadbf; --line:#2a3646; --bs:#5f6f85; --accent:#8cbcf5; --soft:#203450; --on:#0e141c; --ok:#6fcf8a; --oks:#1f3326; --warn:#f0a640; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px; background: var(--card); color: var(--text); font: 16px/1.4 system-ui, "Segoe UI", sans-serif; }
+.screens { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+figure { margin: 0; width: 375px; max-width: 100%; }
+figcaption { margin-bottom: 8px; color: var(--muted); }
+.phone { background: var(--bg); border: 1px solid var(--bs); border-radius: 28px; padding: 20px 16px; }
+h1 { font-size: 1.9rem; margin: 0 0 12px; }
+h2 { font-size: 1.15rem; margin: 0; }
+.card { background: var(--card); border-radius: 20px; padding: 16px; margin: 12px 0; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.line { border-top: 1px solid var(--line); padding: 10px 0; }
+.big { font-size: 1.6rem; font-weight: 700; }
+.muted { color: var(--muted); font-size: .88rem; }
+.warn { color: var(--warn); font-size: .88rem; margin-top: 6px; }
+.chip { background: var(--soft); border-radius: 999px; padding: 3px 10px; font-size: .85rem; white-space: nowrap; }
+.chip.ok { background: var(--oks); color: var(--ok); }
+.btn { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--bs); border-radius: 14px; padding: 0 14px; margin-top: 10px; flex: 1; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
+.option { border: 1px solid var(--bs); border-radius: 14px; padding: 12px; margin-top: 10px; }
+.option.sel { border: 2px solid var(--accent); background: var(--soft); }
+</style>
+</head>
+<body>
+<div class="screens">
+  <figure>
+    <figcaption>1. Übersicht (alle Werte sind Beispiele)</figcaption>
+    <div class="phone">
+      <h1>Pässe</h1>
+      <div class="card">
+        <div class="row">
+          <div><div class="big">8 / 52</div><div class="muted">Pässe gefahren</div></div>
+          <div><div class="big">5 / 21</div><div class="muted">Radtage terminiert</div></div>
+        </div>
+        <div class="btn">Zielpässe wählen</div>
+      </div>
+      <div class="card">
+        <h2>Nächster Radtag</h2>
+        <div class="row" style="margin-top:8px"><span>Sa, 12. Juni</span><span class="chip">T-9</span></div>
+        <div>Susten, Grimsel, Furka</div>
+        <div class="muted">ab Innertkirchen · 120 km · 3500 Hm</div>
+        <div class="warn">Achtung: Um dieses Datum oft noch gesperrt</div>
+      </div>
+      <div class="card">
+        <h2>Ohne Datum (16)</h2>
+        <div class="row line" style="margin-top:10px"><div>Engadin<div class="muted">2 Tage · 4 Pässe</div></div><span class="chip">Datum</span></div>
+        <div class="row line"><div>Nufenen, Gotthard, Furka<div class="muted">Einzeltag · 3 Pässe</div></div><span class="chip">Datum</span></div>
+        <div class="btn">Offene neu vorschlagen</div>
+      </div>
+      <div class="card"><h2>Noch ohne Tour (4)</h2><div class="muted">Radtag zuordnen oder eigenen anlegen</div></div>
+    </div>
+  </figure>
+  <figure>
+    <figcaption>2. Pass nachträglich hinzufügen</figcaption>
+    <div class="phone">
+      <h1>Julierpass</h1>
+      <div class="muted">2284 m · GR · neu als Ziel markiert</div>
+      <div class="card">
+        <h2>Wie einplanen?</h2>
+        <div class="option sel"><strong>Radtag erweitern</strong><div>Engadin: neu mit Julierpass</div><div class="muted">ersetzt den Radtag ohne Datum · +35 km, +700 Hm</div></div>
+        <div class="option"><strong>Neuer Radtag aus dem Katalog</strong><div>Albula, Julier</div><div class="muted">Einzeltag · 2 Pässe</div></div>
+        <div class="option"><strong>Eigener Radtag</strong><div class="muted">Start, km und Hm selbst eintragen</div></div>
+        <div class="option"><strong>Später</strong><div class="muted">bleibt unter «Noch ohne Tour»</div></div>
+        <div class="btn primary">Übernehmen</div>
+      </div>
+      <div class="muted">Radtage mit Datum, angepasste und gefahrene bleiben unverändert.</div>
+    </div>
+  </figure>
+  <figure>
+    <figcaption>3. Radtag bestätigen</figcaption>
+    <div class="phone">
+      <h1>Radtag gefahren?</h1>
+      <div class="card">
+        <h2>Susten, Grimsel, Furka</h2>
+        <div class="muted">Sa, 12. Juni</div>
+        <div class="row line" style="margin-top:10px"><span>Sustenpass</span><span class="chip ok">✓ gefahren</span></div>
+        <div class="row line"><span>Grimselpass</span><span class="chip ok">✓ gefahren</span></div>
+        <div class="row line"><span>Furkapass</span><span class="chip">bleibt Ziel</span></div>
+        <div class="btn primary">Bestätigen</div>
+      </div>
+    </div>
+  </figure>
+</div>
+</body>
+</html>
