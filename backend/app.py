@@ -63,7 +63,7 @@ def add_missing_columns() -> None:
 FRONTEND_DIR = REPO_ROOT / "frontend" / "heute"
 SHARED_DIR = REPO_ROOT / "frontend" / "shared"
 # Seiten unter /<name>/, je ein Ordner in frontend/; die Startseite Heute liegt unter /
-PAGES: tuple[str, ...] = ("profil", "checkins", "ernaehrung", "training", "velo", "hilfe")
+PAGES: tuple[str, ...] = ("profil", "checkins", "ernaehrung", "training", "velo", "passuebersicht", "hilfe")
 
 
 def create_app(config_class: type[Config] = Config) -> Flask:
@@ -124,6 +124,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     from backend.api.intake_routes import intake_bp
     from backend.api.meal_template_routes import meal_templates_bp
     from backend.api.nutrition_review_routes import nutrition_review_bp
+    from backend.api.pass_routes import passes_bp
     from backend.api.plan_routes import plan_bp
     from backend.api.profile_routes import profile_bp
     from backend.api.intervals_routes import intervals_bp
@@ -145,6 +146,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.register_blueprint(intervals_bp)
     app.register_blueprint(benchmarks_bp)
     app.register_blueprint(events_bp)
+    app.register_blueprint(passes_bp)
     app.register_blueprint(exercises_bp)
     app.register_blueprint(day_comments_bp)
     app.register_blueprint(admin_bp)

@@ -17,8 +17,8 @@ Start-/Verlaufsparametern automatisch drei aufeinander abgestimmte Pläne ab:
 Dazu kommt eine vierte Komponente:
 
 4. **Pass-Übersicht**: durchsuchbare Ansicht der 199-Pässe-Datenbank
-   (`data/Schweizer_Alpenpaesse_Liste.xlsx`), inkl. Cluster-/Logistikplanung für die
-   Top-50-Pässe (bereits als separates Excel vorhanden).
+   (`data/passes.json`), daraus Planung von Radtagen
+   (Spec `docs/specs/2027-01-02-paesse-planung.md`).
 
 ## Kern-Workflow (das eigentliche Ziel der App)
 
