@@ -4,7 +4,7 @@ from flask import Blueprint, jsonify, request
 
 from backend.api.common import ApiError
 from backend.extensions import db
-from backend.models.passes import CustomPass, PassGoal
+from backend.models.passes import CUSTOM_KEY_PREFIX, CustomPass, PassGoal
 from backend.services.pass_catalog import all_passes
 
 passes_bp = Blueprint("passes", __name__, url_prefix="/api/passes")
@@ -64,7 +64,7 @@ def create_pass():
     """Legt einen eigenen Pass an (name, elevation_m, region, kind) und markiert ihn als Ziel."""
     payload = _json_object()
     name = _text(payload, "name", "Name", MAX_NAME_LENGTH)
-    region = _text(payload, "region", "Region", MAX_REGION_LENGTH)
+    region = _text(payload, "region", "Region", MAX_REGION_LENGTH).upper()
     elevation = payload.get("elevation_m")
     if (
         isinstance(elevation, bool)
@@ -90,7 +90,7 @@ def delete_pass(key: str):
     """Loescht einen eigenen Pass samt Ziel; Paesse der festen Liste bleiben."""
     if not _find(key)["custom"]:
         raise ApiError("nur eigene Pässe lassen sich löschen", 400)
-    custom = next(c for c in CustomPass.query.all() if c.key == key)
+    custom = db.session.get(CustomPass, int(key.removeprefix(CUSTOM_KEY_PREFIX)))
     goal = db.session.get(PassGoal, key)
     if goal is not None:
         db.session.delete(goal)

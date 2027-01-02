@@ -82,6 +82,16 @@ def test_own_pass_must_not_repeat_an_existing_name(client):
     assert client.post("/api/passes", json=OWN).status_code == 409
 
 
+def test_key_of_a_deleted_own_pass_is_never_reused(client):
+    first = client.post("/api/passes", json=OWN).get_json()["key"]
+    client.delete(f"/api/passes/{first}")
+    assert client.post("/api/passes", json=OWN).get_json()["key"] != first
+
+
+def test_own_pass_region_is_stored_in_upper_case(client):
+    assert client.post("/api/passes", json={**OWN, "region": "gr-i"}).get_json()["region"] == "GR-I"
+
+
 def test_listed_pass_cannot_be_deleted(client):
     assert client.delete("/api/passes/furkapass").status_code == 400
     assert client.delete("/api/passes/eigen-99").status_code == 404

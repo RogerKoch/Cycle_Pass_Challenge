@@ -1,4 +1,6 @@
 /* Ergaenzt shared/shared.css */
+/* Meldung bleibt sichtbar, auch wenn weit unten in der Liste getippt wurde */
+#page-msg { position: sticky; top: 8px; z-index: 2; padding: 10px 14px; border: 1px solid var(--danger); border-radius: var(--radius); background: var(--card); }
 .goals-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .goal-count { margin: 4px 0 0; color: var(--muted); }
 .goal-count b { color: var(--accent); font: 700 1.6rem var(--font-head); }

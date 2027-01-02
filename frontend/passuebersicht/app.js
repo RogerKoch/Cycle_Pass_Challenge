@@ -2,12 +2,13 @@
 
 // Passliste: suchen, filtern, als Ziel markieren, eigene Paesse ergaenzen (Helfer aus shared/core.js)
 
-const COUNTRIES = { I: "Italien", F: "Frankreich", FL: "Liechtenstein", CH: "Schweiz" };
+const COUNTRIES = { I: "Italien", F: "Frankreich", FL: "Liechtenstein" };
 let passes = [];
 
 // "Flüela" und "fluela", "Cœur" und "coeur" finden dasselbe
 const plain = (text) => text.toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const regionsOf = (pass) => pass.region.split("-").map((part) => part.trim()).filter(Boolean);
+// "CH" steht nur bei einem Grenzpass und taugt nicht als Filter
+const regionsOf = (pass) => pass.region.split("-").map((part) => part.trim()).filter((part) => part && part !== "CH");
 
 function matches(pass) {
   const region = $("filter-region").value;
@@ -33,7 +34,7 @@ function renderRegions() {
 }
 
 function passRow(pass) {
-  const box = el("input", { type: "checkbox" });
+  const box = el("input", { type: "checkbox", id: `goal-${pass.key}` });
   box.checked = pass.status === "ziel";
   box.addEventListener("change", () => setGoal(pass, box));
   const facts = [`${pass.elevation_m} m`, pass.region, pass.kind === "sackgasse" && "Sackgasse", pass.custom && "eigener Pass"];
@@ -73,7 +74,8 @@ async function setGoal(pass, box) {
   box.disabled = false;
   box.focus({ preventScroll: true });
   if (ok) pass.status = data.status;
-  else box.checked = !goal;
+  // Suche oder Filter koennen die Zeile inzwischen neu gebaut haben
+  for (const current of [box, $(box.id)]) if (current) current.checked = pass.status === "ziel";
   $("page-msg").textContent = ok ? "" : `${pass.name} nicht gespeichert: ${data.error || "Fehler"}`;
   renderGoalCount();
 }

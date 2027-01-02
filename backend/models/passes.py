@@ -20,6 +20,8 @@ class CustomPass(db.Model):
     """Vom Nutzer ergaenzter Pass, der nicht in der Passliste steht."""
 
     __tablename__ = "custom_passes"
+    # ids nie wiederverwenden: Ziele (und spaeter Radtage) verweisen ueber den Schluessel auf den Pass
+    __table_args__ = {"sqlite_autoincrement": True}
 
     id: int = db.Column(db.Integer, primary_key=True)
     name: str = db.Column(db.String(80), nullable=False)

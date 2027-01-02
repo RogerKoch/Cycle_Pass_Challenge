@@ -285,7 +285,8 @@ Formstand und Verläufe aus den Fahrten von intervals.icu (Zwift, Garmin).
 <a id="paesse"></a>
 
 ### Pässe
-Liste mit 199 Schweizer Pässen und Sackgassen, nach Höhe sortiert. Am Handy unter **Mehr**.
+Liste mit 199 Schweizer Pässen und Sackgassen, nach Höhe sortiert. Am Handy unter **Mehr**; im Läufer-Profil
+ausgeblendet.
 
 - **Ziel:** antippen markiert einen Pass, den du fahren willst. Gespeichert wird sofort.
 - **Filter:** Name, Kanton oder Nachbarland, Mindesthöhe und Status lassen sich kombinieren.
